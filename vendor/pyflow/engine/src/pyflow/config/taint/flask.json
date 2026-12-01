@@ -1,0 +1,804 @@
+{
+  "schema_version": 2,
+  "framework": "flask",
+  "version": "1.0",
+  "description": "Flask taint models (extracted from root rule pack)",
+  "entrypoints": {"taint_parameters": true},
+  "detection": {
+    "imports": [
+      "flask",
+      "quart",
+      "Flask(",
+      "@app.route",
+      "@blueprint.route",
+      "flask_login"
+    ],
+    "patterns": [
+      "render_template",
+      "flask.request",
+      "flask.redirect",
+      "flask.abort"
+    ]
+  },
+  "models": [
+    {
+      "call": "flask.Flask",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "render_template_string",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sink_behavior": "jinja-autoescape",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": "all"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.args",
+      "aliases": ["quart.request.args"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.form",
+      "aliases": ["quart.request.form"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.json",
+      "aliases": ["quart.request.json"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.data",
+      "aliases": ["quart.request.data"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.headers",
+      "aliases": ["quart.request.headers"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.cookies",
+      "aliases": ["quart.request.cookies"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.files",
+      "aliases": ["quart.request.files"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.values",
+      "aliases": ["quart.request.values"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.get_data",
+      "aliases": ["quart.request.get_data"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.get_json",
+      "aliases": ["quart.request.get_json"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.args.get",
+      "aliases": ["quart.request.args.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.form.get",
+      "aliases": ["quart.request.form.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.headers.get",
+      "aliases": ["quart.request.headers.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.cookies.get",
+      "aliases": ["quart.request.cookies.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.files.get",
+      "aliases": ["quart.request.files.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.request.values.get",
+      "aliases": ["quart.request.values.get"],
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.datastructures.MultiDict.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.datastructures.ImmutableMultiDict.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.render_template_string",
+      "sink_behavior": "jinja-autoescape",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.redirect",
+      "sinks": [
+        {
+          "kind": "redirect",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.url_for",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.make_response",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.jsonify",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.Markup",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.security.generate_password_hash",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.current_app.logger.info",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.current_app.logger.warning",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.current_app.logger.error",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.send_file",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.send_from_directory",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.globals.session",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.wrappers.JSONMixin.get_json",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.wrappers.Request.view_args",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.datastructures.Headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.args",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.base_url",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.cookies",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.data",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.files",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.form",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.full_path",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.get_data",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.headers",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.method",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.path",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.query_string",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.url",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseRequest.values",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseResponse.get_data",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.CommonRequestDescriptorsMixin.content_type",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.CommonRequestDescriptorsMixin.referrer",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.CommonResponseDescriptorsMixin.location",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.UserAgentMixin.user_agent",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "flask.helpers.make_response",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.helpers.send_file",
+      "aliases": ["send_file"],
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.json.jsonify",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "flask.templating.render_template_string",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sink_behavior": "jinja-autoescape",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.utils.redirect",
+      "cwe": "CWE-601",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "redirect",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseResponse.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseResponse.set_cookie",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.wrappers.BaseResponse.set_data",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-FLASK-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FLASK-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FLASK-REDIRECT",
+      "cwe": "CWE-601",
+      "title": "Untrusted data reaches redirect sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "redirect"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FLASK-SSTI",
+      "cwe": "CWE-1336",
+      "title": "Untrusted data reaches ssti sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssti"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FLASK-XSS",
+      "cwe": "CWE-79",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

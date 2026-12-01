@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "framework": "concurrency",
+  "version": "1.0",
+  "description": "Concurrency framework detection (no taint models \u2014 see typestate/concurrency.json)",
+  "type": "taint",
+  "detection": {
+    "imports": [
+      "threading",
+      "multiprocessing",
+      "asyncio",
+      "tempfile",
+      "subprocess",
+      "import threading",
+      "import asyncio"
+    ],
+    "patterns": [
+      "Lock()",
+      "RLock()",
+      "TemporaryFile(",
+      "TemporaryDirectory("
+    ]
+  },
+  "models": [],
+  "rules": []
+}

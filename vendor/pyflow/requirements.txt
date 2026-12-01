@@ -1,0 +1,10 @@
+# Observed PyFlow analysis environment, Python 3.11.17
+asciitree==1.0.0
+graphviz==0.21
+mypy-extensions==1.2.0
+networkx==3.6.1
+packaging==26.3
+psutil==6.1.1
+rstr==3.2.2
+typing-extensions==4.16.0
+typing-inspect==0.9.0

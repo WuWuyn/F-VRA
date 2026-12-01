@@ -1,0 +1,1123 @@
+{
+  "schema_version": 2,
+  "framework": "django",
+  "version": "1.0",
+  "description": "Django taint models (extracted from root rule pack)",
+  "entrypoints": {"taint_parameters": true},
+  "detection": {
+    "imports": [
+      "django",
+      "from django",
+      "import django",
+      "django.db",
+      "django.conf",
+      "django.http"
+    ],
+    "patterns": [
+      "HttpResponse",
+      "JsonResponse",
+      "render(",
+      "get_object_or_404"
+    ]
+  },
+  "models": [
+    {
+      "call": "extra.update",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "suggestion": "Allowlist SQL EXPLAIN option names before constructing the prefix.",
+      "sinks": [
+        {
+          "kind": "django_explain_sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "request.GET.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "request.POST.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "request.body",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "request.headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.GET.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.GET.getlist",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.POST.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.POST.getlist",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.body",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.COOKIES.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.FILES.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpRequest.META.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.shortcuts.render",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 3
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.template.Template.render",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpResponse",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.JsonResponse",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.HttpResponseRedirect",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.files.storage.Storage._save",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Validate storage names before dispatching to backend file writes.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.files.utils.validate_file_name",
+      "aliases": [
+        "validate_file_name"
+      ],
+      "sanitizers": [
+        {
+          "kinds": [
+            "user_input",
+            "network",
+            "file",
+            "untrusted",
+            "userdata"
+          ],
+          "from": {
+            "parameter": 0
+          },
+          "to": {
+            "parameter": 0
+          },
+          "mutates_input": true,
+          "assumptions": [
+            "Successful return establishes Django's file-name validation postcondition for the checked value."
+          ]
+        }
+      ]
+    },
+    {
+      "call": "django.shortcuts.redirect",
+      "cwe": "CWE-601",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "redirect",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.strip_tags",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.format_html",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ],
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.http.url_has_allowed_host_and_scheme",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.text.get_valid_filename",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.db.connection.cursor",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.connection.cursor.execute",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.files.uploadedfile.UploadedFile.read",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.core.files.uploadedfile.UploadedFile.chunks",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.core.files.uploadedfile.UploadedFile.name",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.contrib.sessions.backends.base.SessionBase._session_key",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.contrib.sessions.backends.base.SessionBase.session_key",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.core.cache.backends.base.BaseCache.get",
+      "sources": [
+        {
+          "kind": "cache",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.core.cache.backends.base.BaseCache.get_many",
+      "sources": [
+        {
+          "kind": "cache",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.COOKIES",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.GET",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ],
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.META",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.POST",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ],
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.REQUEST",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.__repr__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.body",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.build_absolute_uri",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.get_full_path",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.get_signed_cookie",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.user_agent",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.user_agent_string",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.build_request_repr",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.__bytes__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.__iter__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.content",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.getvalue",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.serialize",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.__bytes__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.__getitem__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.cookies",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.items",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.serialize_headers",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.DATA",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.FILES",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.POST",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.QUERY_PARAMS",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.content_type",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.data",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.query_params",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "rest_framework.request.Request.stream",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.core.cache.backends.base.BaseCache.set",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "cache",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.cache.backends.base.BaseCache.set_many",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "cache",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.backends.mysql.base.CursorWrapper.execute",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.backends.mysql.base.CursorWrapper.executemany",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.backends.utils.CursorWrapper.execute",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.backends.utils.CursorWrapper.executemany",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.db.models.manager.Manager.raw",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponse.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.__setitem__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseBase.setdefault",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.response.HttpResponseRedirect.__init__",
+      "cwe": "CWE-601",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "redirect",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.format_html_join",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.http.request.HttpRequest.is_secure",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.safestring.mark_safe",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mark_safe",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-DJANGO-EXPLAIN-SQL",
+      "title": "Untrusted EXPLAIN options reach a SQL prefix boundary",
+      "sources": [
+        "user_input",
+        "untrusted"
+      ],
+      "sinks": [
+        "django_explain_sql"
+      ],
+      "severity": "high",
+      "cwe": "CWE-89"
+    },
+    {
+      "id": "PYFLOW-DJANGO-CACHE",
+      "title": "Untrusted data reaches cache sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "cache"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "PYFLOW-DJANGO-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-DJANGO-REDIRECT",
+      "cwe": "CWE-601",
+      "title": "Untrusted data reaches redirect sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "redirect"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-DJANGO-SQL",
+      "cwe": "CWE-89",
+      "title": "Untrusted data reaches sql sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "sql"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-DJANGO-SSRF",
+      "cwe": "CWE-918",
+      "title": "Untrusted data reaches ssrf sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssrf"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-DJANGO-USER_INPUT",
+      "title": "Untrusted data reaches user_input sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "user_input"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-DJANGO-XSS",
+      "cwe": "CWE-79",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

@@ -17,6 +17,7 @@ dependencies = [
     "requests>=2.31",
     "tenacity>=8.2",
     "tqdm>=4.66",
+    "ijson==3.4.0",
     "packaging>=24",
     "PyYAML>=6",
 ]
@@ -31,7 +32,11 @@ experiments = [
     "openpyxl>=3.1",
     "matplotlib>=3.8",
 ]
-
+reachability = [
+    "neo4j>=6,<7",
+    "psutil>=5.9",
+    "tqdm>=4.66",
+]
 [project.scripts]
 pyshare = "pyshare.cli.main:app"
 

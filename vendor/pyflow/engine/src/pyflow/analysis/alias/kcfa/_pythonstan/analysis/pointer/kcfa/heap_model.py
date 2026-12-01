@@ -1,0 +1,276 @@
+"""Heap model and field abstraction for pointer analysis.
+
+This module defines the abstraction of heap storage including field keys
+for attribute access, container elements, and dictionary values.
+"""
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Optional, Dict, Tuple, Set, TYPE_CHECKING
+
+from .variable import VariableKind
+
+if TYPE_CHECKING:
+    from .object import AbstractObject, FunctionObject
+    from .variable import Variable, FieldAccess
+    from .context import AbstractContext, Ctx, Scope, AllocSite
+
+__all__ = [
+    "FieldKind",
+    "Field",
+    "attr",
+    "elem",
+    "elem_only",
+    "key",
+    "value",
+    "unknown",
+    "HeapModel",
+]
+
+
+class FieldKind(Enum):
+    """Kinds of heap fields."""
+
+    ATTRIBUTE = "attr"
+    ELEMENT = "elem"
+    #: Values that were added without a statically known key/position
+    #: (append, extend, update, starred unpacking, ...).  Literal containers
+    #: keep this cell empty so constant-index reads can stay precise.
+    ELEMENT_ONLY = "elem_only"
+    VALUE = "value"
+    UNKNOWN = "unknown"
+    POSITION = "position"
+    KEY = "key"
+
+
+@dataclass(frozen=True)
+class Field:
+    """Heap field key for object field access.
+
+    Fields abstract over different kinds of object field access:
+    - ATTRIBUTE: Named attribute access (obj.name)
+    - ELEMENT: Container element access (list/set/tuple elements)
+    - VALUE: Dictionary value access (dict values, key-insensitive)
+    - UNKNOWN: Dynamic/unknown attribute access
+
+    Attributes:
+        kind: Type of field access
+        name: Field name for ATTRIBUTE kind, None otherwise
+    """
+
+    kind: FieldKind
+    name: Optional[str] = None
+    index: Optional[int] = None
+
+    def __post_init__(self):
+        """Validate field constraints."""
+        if self.kind == FieldKind.ATTRIBUTE and self.name is None:
+            raise ValueError("ATTRIBUTE field must have name")
+        if self.kind == FieldKind.KEY and self.name is None:
+            raise ValueError("KEY field must have name")
+        if self.kind == FieldKind.POSITION and self.index is None:
+            raise ValueError("POSITION field must have index")
+        if self.kind in [
+            FieldKind.ELEMENT,
+            FieldKind.ELEMENT_ONLY,
+            FieldKind.VALUE,
+            FieldKind.UNKNOWN,
+        ]:
+            if self.name is not None or self.index is not None:
+                raise ValueError(f"{self.kind.value} field should not have name or index")
+
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        if self.kind == FieldKind.ATTRIBUTE:
+            return f".{self.name}"
+        if self.kind == FieldKind.POSITION:
+            return f"[{self.index}]"
+        if self.kind == FieldKind.KEY:
+            return f"['{self.name}']"
+        return f".{self.kind.value}"
+
+
+def key(key_name: str) -> Field:
+    """Create key field for specific key/index access. Used for dictionary and list/tuple elements.
+
+    Used for dict["key"] where key is statically known constant.
+
+    Args:
+        key_name: Dictionary key as string
+
+    Returns:
+        Field for specific key access
+    """
+    if isinstance(key_name, bool):
+        # Python treats ``False``/``True`` as integer keys 0/1.
+        key_name = str(int(key_name))
+    elif not isinstance(key_name, str):
+        key_name = str(key_name)
+    return Field(FieldKind.KEY, key_name, None)
+
+
+def attr(name: str) -> Field:
+    """Create attribute field key.
+
+    Args:
+        name: Attribute name
+
+    Returns:
+        Field for obj.name access
+
+    Example:
+        >>> attr("foo")
+        Field(kind=FieldKind.ATTRIBUTE, name="foo")
+    """
+    return Field(FieldKind.ATTRIBUTE, name, None)
+
+
+def elem() -> Field:
+    """Create element field key for containers.
+
+    Used for dict/list/tuple/set elements where we abstract over all indices.
+
+    Returns:
+        Field for generic container element access
+
+    Example:
+        >>> elem()
+        Field(kind=FieldKind.ELEMENT, name=None, index=None)
+    """
+    return Field(FieldKind.ELEMENT, None, None)
+
+
+def elem_only() -> Field:
+    """Return the cell for elements whose position is not statically known."""
+    return Field(FieldKind.ELEMENT_ONLY, None, None)
+
+
+def value() -> Field:
+    """Create value field key for dictionaries.
+
+    Used for dict values where we abstract over all keys.
+
+    Returns:
+        Field for generic dictionary value access
+
+    Example:
+        >>> value()
+        Field(kind=FieldKind.VALUE, name=None, index=None)
+    """
+    return Field(FieldKind.VALUE, None, None)
+
+
+#: Name used for the attribute cell that holds writes whose attribute name
+#: could not be determined statically (``setattr(obj, key, value)``).
+DYNAMIC_ATTR_NAME = "<unknown>"
+
+
+def is_dunder_name(name: Optional[str]) -> bool:
+    """Return True for protocol dunder names such as ``__setattr__``."""
+    return bool(name) and len(name) > 4 and name.startswith("__") and name.endswith("__")
+
+
+#: Name of the synthetic field that holds the *key objects* stored in a
+#: mapping.  ``dict.keys()``/``items()``/iteration need the keys themselves,
+#: which the per-name ``key(name)`` cells cannot enumerate.
+DICT_KEYS_FIELD_NAME = "*keys*"
+
+
+def dict_keys() -> Field:
+    """Return the synthetic field enumerating a mapping's key objects."""
+    return Field(FieldKind.KEY, DICT_KEYS_FIELD_NAME, None)
+
+
+def dynamic_attr() -> Field:
+    """Return the shared field for dynamically-named attribute writes/reads."""
+    return Field(FieldKind.ATTRIBUTE, DYNAMIC_ATTR_NAME, None)
+
+
+def unknown() -> Field:
+    """Create unknown field key for dynamic access.
+
+    Used when attribute name cannot be determined statically.
+
+    Returns:
+        Field for unknown attribute access
+
+    Example:
+        >>> unknown()
+        Field(kind=FieldKind.UNKNOWN, name=None)
+    """
+    return Field(FieldKind.UNKNOWN, None, None)
+
+
+class HeapModel:
+    """Heap model for pointer analysis.
+
+    Maintains the heap and field accesses.
+    """
+
+    heap: "Dict[Tuple[Scope, AbstractContext], Dict[Tuple[str, VariableKind], Ctx[Variable]]]"
+    prev_scope: "Dict[Scope, Scope]"
+    objects: "Dict[Tuple[Scope, AbstractContext, AllocSite], AbstractObject]"
+    cell_vars: "Dict[FunctionObject, Dict[str, Set[Ctx[Variable]]]]"
+    global_vars: "Dict[FunctionObject, Dict[str, Set[Ctx[Variable]]]]"
+    nonlocal_vars: "Dict[FunctionObject, Dict[str, Set[Ctx[Variable]]]]"
+
+    def __init__(self):
+        self.heap = {}
+        self.field_accesses = {}
+        self.objects = {}
+        self.cell_vars = {}
+        self.global_vars = {}
+        self.nonlocal_vars = {}
+
+    def get_variable(
+        self, scope: "Scope", context: "AbstractContext", var: "Variable"
+    ) -> Optional["Ctx[Variable]"]:
+        ctx_key = self._get_var_key(scope, context, var)
+
+        registers = self.heap.get(ctx_key, {})
+        return registers.get(var.name, None)
+
+    def set_variable(
+        self, scope: "Scope", context: "AbstractContext", var: "Variable", ctx_var: "Ctx[Variable]"
+    ):
+        ctx_key = self._get_var_key(scope, context, var)
+
+        registers = self.heap.get(ctx_key, None)
+        if registers is None:
+            registers = {}
+            self.heap[ctx_key] = registers
+        registers[var.name] = ctx_var  # TODO whether use context or scope.context?
+
+    def _get_var_key(self, scope: "Scope", context: "AbstractContext", var: "Variable"):
+        if var.kind == VariableKind.TEMPORARY:
+            return (context, scope)
+
+        if var.kind == VariableKind.GLOBAL:
+            return (scope.module,)
+        return (context, scope)
+
+    def get_all_variables(self, scope: "Scope", context: "AbstractContext") -> Set["Ctx[Variable]"]:
+        variables = set(self.heap.get((context, scope), {}).values())
+        if scope is scope.module:
+            variables.update(self.heap.get((scope.module,), {}).values())
+        return variables
+
+    def set_obj(
+        self, scope: "Scope", context: "AbstractContext", c: "AllocSite", o: "AbstractObject"
+    ):
+        # print(f"New object: {o}")
+        self.objects[(context, c.stmt, c.kind)] = o
+
+    def get_obj(
+        self, scope: "Scope", context: "AbstractContext", c: "AllocSite"
+    ) -> Optional["AbstractObject"]:
+        return self.objects.get((context, c.stmt, c.kind), None)
+
+    def get_cell_vars(self, obj: "FunctionObject") -> "Dict[str, Ctx[Variable]]":
+        return self.cell_vars.get(obj, {})
+
+    def get_global_vars(self, obj: "FunctionObject") -> "Dict[str, Ctx[Variable]]":
+        return self.global_vars.get(obj, {})
+
+    def get_nonlocal_vars(self, obj: "FunctionObject") -> "Dict[str, Ctx[Variable]]":
+        return self.nonlocal_vars.get(obj, {})

@@ -1,0 +1,440 @@
+{
+  "schema_version": 2,
+  "framework": "nosql",
+  "version": "1.0",
+  "description": "Nosql taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [
+      "pymongo",
+      "redis",
+      "elasticsearch",
+      "cassandra",
+      "couchdb",
+      "import pymongo",
+      "import redis",
+      "from redis"
+    ],
+    "patterns": [
+      "MongoClient(",
+      "Redis(",
+      "Elasticsearch(",
+      "Cluster("
+    ]
+  },
+  "models": [
+    {
+      "call": "pymongo.collection.Collection.find",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.find_one",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.aggregate",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.update_one",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.update_many",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.delete_one",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.delete_many",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.insert_one",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pymongo.collection.Collection.insert_many",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.execute_command",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.eval",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.evalsha",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.StrictRedis.execute_command",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.publish",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.lpush",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.rpush",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.xadd",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.set",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.hset",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.brpop",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.blpop",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.lpop",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.rpop",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.xread",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "redis.Redis.xreadgroup",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "elasticsearch.Elasticsearch.search",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "elasticsearch.Elasticsearch.index",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "elasticsearch.Elasticsearch.update",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "elasticsearch.Elasticsearch.delete",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "couchdb.Database.view",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "couchdb.Database.find",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "cassandra.cluster.Session.execute",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "cassandra.cluster.Session.execute_async",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-NOSQL-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-NOSQL-RCE",
+      "title": "Untrusted data reaches rce sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "rce"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-NOSQL-SQL",
+      "title": "Untrusted data reaches sql sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "sql"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

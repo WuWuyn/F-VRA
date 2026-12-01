@@ -1,0 +1,632 @@
+{
+  "schema_version": 2,
+  "framework": "aiohttp",
+  "version": "1.0",
+  "description": "Aiohttp taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [
+      "aiohttp",
+      "from aiohttp",
+      "import aiohttp"
+    ]
+  },
+  "models": [
+    {
+      "call": "aiohttp.client.ClientSession.delete",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.head",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.options",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.patch",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.post",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.put",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.request",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.client.ClientSession.ws_connect",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.__getitem__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.__iter__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.__repr__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.content",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.cookies",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.forwarded",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.headers",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.http_range",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.path",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.path_qs",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.query",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.query_string",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.raw_headers",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.raw_path",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.rel_url",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.BaseRequest.url",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.Request.app",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.Request.config_dict",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_request.Request.match_info",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.StreamResponse.cookies",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.StreamResponse.headers",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_ws.WebSocketResponse.__aiter__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_exceptions.HTTPException.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_exceptions.HTTPMethodNotAllowed.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_exceptions.HTTPUnavailableForLegalReasons.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_exceptions._HTTPMove.__init__",
+      "cwe": "CWE-601",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "redirect",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.Response.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.Response.body",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.Response.text",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.StreamResponse.__init__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.web_response.json_response",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-AIOHTTP-REDIRECT",
+      "title": "Untrusted data reaches redirect sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "redirect"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-AIOHTTP-SSRF",
+      "title": "Untrusted data reaches ssrf sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssrf"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-AIOHTTP-USER_INPUT",
+      "title": "Untrusted data reaches user_input sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "user_input"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-AIOHTTP-XSS",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

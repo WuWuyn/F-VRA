@@ -1,0 +1,3788 @@
+{
+  "schema_version": 2,
+  "framework": "stdlib",
+  "version": "1.0",
+  "description": "Stdlib taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [],
+    "patterns": [
+      "open(",
+      "input(",
+      "eval(",
+      "exec("
+    ]
+  },
+  "models": [
+    {
+      "call": "copy.copy",
+      "propagations": [
+        {"from": {"parameter": 0}, "to": "return"}
+      ]
+    },
+    {
+      "call": "copy.deepcopy",
+      "propagations": [
+        {"from": {"parameter": 0}, "to": "return"}
+      ]
+    },
+    {
+      "call": "open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "io.open",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "input",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "sys.stdin.read",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "sys.stdin.readline",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "sys.argv",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.environ.get",
+      "sources": [
+        {
+          "kind": "env",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.environ",
+      "sources": [
+        {
+          "kind": "env",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.getenv",
+      "sources": [
+        {
+          "kind": "env",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "eval",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "suggestion": "Avoid dynamic code execution; use explicit dispatch tables or parsers for user-controlled expressions.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "exec",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "suggestion": "Avoid dynamic code execution; use explicit dispatch tables or parsers for user-controlled expressions.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "compile",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "suggestion": "Avoid dynamic code execution; use explicit dispatch tables or parsers for user-controlled expressions.",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "__import__",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.system",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.popen",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.run",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.call",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.Popen",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.check_call",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.check_output",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Pass argument lists to subprocess with shell=False and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.getoutput",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Avoid shell command strings and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.getstatusoutput",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "suggestion": "Avoid shell command strings and validate user-controlled command components.",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "sys.stdout.write",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "sys.stderr.write",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.debug",
+      "cwe": "CWE-117",
+      "severity": "medium",
+      "suggestion": "Normalize or encode untrusted text before writing it to logs.",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.info",
+      "cwe": "CWE-117",
+      "severity": "medium",
+      "suggestion": "Normalize or encode untrusted text before writing it to logs.",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.warning",
+      "cwe": "CWE-117",
+      "severity": "medium",
+      "suggestion": "Normalize or encode untrusted text before writing it to logs.",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.error",
+      "cwe": "CWE-117",
+      "severity": "medium",
+      "suggestion": "Normalize or encode untrusted text before writing it to logs.",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.critical",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.log",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.loads",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "suggestion": "Use safe data formats or safe loaders, and avoid deserializing untrusted bytes.",
+      "sinks": [
+        {
+          "kind": "unsafe_deserialization",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.load",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "suggestion": "Use safe data formats or safe loaders, and avoid deserializing untrusted bytes.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "unsafe_deserialization",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "yaml.load",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "suggestion": "Use safe data formats or safe loaders, and avoid deserializing untrusted bytes.",
+      "sinks": [
+        {
+          "kind": "unsafe_deserialization",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "json.loads",
+      "propagations": [{"from": "all", "to": "return"}]
+    },
+    {
+      "call": "json.load",
+      "propagations": [{"from": "all", "to": "return"}]
+    },
+    {
+      "call": "marshal.loads",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "suggestion": "Use safe data formats or safe loaders, and avoid deserializing untrusted bytes.",
+      "sinks": [
+        {
+          "kind": "unsafe_deserialization",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "marshal.load",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "suggestion": "Use safe data formats or safe loaders, and avoid deserializing untrusted bytes.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "unsafe_deserialization",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "json.dumps",
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "repr",
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "str",
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "int",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "float",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "bool",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "html.escape",
+      "suggestion": "Use context-specific encoding for the output context.",
+      "sanitizers": [
+        {
+          "kinds": [
+            "user_input"
+          ],
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.quote",
+      "suggestion": "Use context-specific encoding for the output context.",
+      "sanitizers": [
+        {
+          "kinds": [
+            "user_input"
+          ],
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.quote_plus",
+      "suggestion": "Use context-specific encoding for the output context.",
+      "sanitizers": [
+        {
+          "kinds": [
+            "user_input"
+          ],
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "shlex.quote",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "re.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.path.basename",
+      "suggestion": "Validate normalized paths against an allowed base directory.",
+      "sanitizers": [
+        {
+          "kinds": [
+            "file",
+            "user_input"
+          ],
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.path.normpath",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.path.realpath",
+      "suggestion": "Validate normalized paths against an allowed base directory.",
+      "sanitizers": [
+        {
+          "kinds": [
+            "file",
+            "user_input"
+          ],
+          "port": "return"
+        }
+      ],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.utils.secure_filename",
+      "aliases": ["secure_filename"],
+      "suggestion": "Use a framework-provided filename canonicalizer before joining untrusted names to server paths.",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "hashlib.md5",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "hashlib.sha1",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "hashlib.sha256",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "hashlib.sha512",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "str.strip",
+      "aliases": [
+        "str.capitalize",
+        "str.casefold",
+        "str.encode",
+        "str.expandtabs",
+        "str.lower",
+        "str.lstrip",
+        "str.rstrip",
+        "str.swapcase",
+        "str.title",
+        "str.upper",
+        "str.zfill"
+      ],
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        },
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "str.replace",
+      "aliases": [
+        "str.removeprefix",
+        "str.removesuffix",
+        "str.translate"
+      ],
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        },
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "BaseException.__repr__",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "BaseException.__str__",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "argparse.ArgumentParser.parse_args",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.BaseHandler.error_output",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        },
+        {
+          "kind": "xss",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.BaseHandler.start_response",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        },
+        {
+          "kind": "xss",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.SimpleHandler.get_stderr",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.SimpleHandler.get_stdin",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.read_environ",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.__bytes__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.__getitem__",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.get_all",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.items",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.values",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.simple_server.WSGIRequestHandler.get_environ",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.util.application_uri",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.util.request_uri",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.util.shift_path_info",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "BaseException.__init__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "PIL.Image.Image.save",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "PIL.Image.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "aiofiles.threadpool.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "bz2.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.mail.message.EmailMessage.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.core.mail.send_mail",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.contentmanager.ContentManager.set_content",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.MIMEPart.add_alternative",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.MIMEPart.add_attachment",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.MIMEPart.add_related",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.MIMEPart.set_content",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.__setitem__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.add_header",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.attach",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.epilogue",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.preamble",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.replace_header",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.set_param",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.set_payload",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message.Message.set_unixfrom",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message_from_bytes",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.message_from_string",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.mime.application.MIMEApplication.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.mime.audio.MIMEAudio.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.mime.image.MIMEImage.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.mime.message.MIMEMessage.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.mime.text.MIMEText.__init__",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.parser.BytesHeaderParser.parsebytes",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.parser.BytesParser.parsebytes",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.parser.HeaderParser.parsestr",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "email.parser.Parser.parsestr",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.get",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.put",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.transfer.Transfer.get",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.transfer.Transfer.put",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric2.transfer.Transfer.get",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric2.transfer.Transfer.put",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "getattr",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "reflection",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "gzip.GzipFile.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "gzip.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "linecache.getline",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "linecache.lazycache",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.critical",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.debug",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.error",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.exception",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.info",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.log",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.Logger.warning",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.critical",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.debug",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.error",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.exception",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.info",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.log",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.warn",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.LoggerAdapter.warning",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.exception",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "logging.warn",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.Markdown.convertFile",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.markdownFromFile",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "marshal.dump",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.access",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.chdir",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.chflags",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.chmod",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.chown",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.chroot",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.fwalk",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.lchflags",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.lchmod",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.lchown",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.link",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 3
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 4
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.makedirs",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.mkdir",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.putenv",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.remove",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.removedirs",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.removexattr",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.rename",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.renames",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.replace",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.rmdir",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.setxattr",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.truncate",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.unlink",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.unsetenv",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.utime",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.walk",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.__new__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.chmod",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.lchmod",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.mkdir",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.read_bytes",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.read_text",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.rename",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.replace",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.rglob",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.rmdir",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.symlink_to",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.touch",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.unlink",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.write_bytes",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.Path.write_text",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.PurePath.__new__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.PurePath.__rtruediv__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pathlib.PurePath.__truediv__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.Unpickler.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shelve.DbfilenameShelf.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shelve.open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.chown",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copy",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copy2",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copyfile",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copymode",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copystat",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.copytree",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.make_archive",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.move",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.rmtree",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shutil.unpack_archive",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "smtplib.SMTP.sendmail",
+      "cwe": "CWE-93",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "email",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "str.format",
+      "severity": "medium",
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        },
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "formatstring",
+          "port": "receiver"
+        }
+      ]
+    },
+    {
+      "call": "os.path.join",
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "os.path.abspath",
+      "aliases": [
+        "os.path.commonpath",
+        "os.path.commonprefix",
+        "os.path.dirname",
+        "os.path.expanduser",
+        "os.path.expandvars",
+        "os.path.relpath",
+        "os.path.splitext",
+        "re.sub"
+      ],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "str.join",
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        },
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "str.split",
+      "aliases": [
+        "str.partition",
+        "str.rpartition",
+        "str.rsplit",
+        "str.splitlines"
+      ],
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        },
+        {
+          "from": "receiver",
+          "to": {
+            "kind": "return",
+            "path": [
+              "[*]"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "call": "re.match",
+      "aliases": [
+        "re.fullmatch",
+        "re.search",
+        "re.Pattern.fullmatch",
+        "re.Pattern.match",
+        "re.Pattern.search"
+      ],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "re.Match.group",
+      "aliases": [
+        "re.Match.groupdict",
+        "re.Match.groups"
+      ],
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "io.BytesIO",
+      "aliases": [
+        "io.StringIO"
+      ],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "io.BytesIO.getvalue",
+      "aliases": [
+        "io.StringIO.getvalue"
+      ],
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "interpreter_enter",
+      "propagations": [
+        {
+          "from": {"parameter": 0},
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "map",
+      "aliases": ["filter", "zip", "enumerate", "reversed", "iter"],
+      "propagations": [
+        {
+          "from": "all",
+          "to": "yield"
+        }
+      ]
+    },
+    {
+      "call": "list",
+      "aliases": ["tuple", "set", "frozenset", "dict"],
+      "propagations": [
+        {
+          "from": "all",
+          "to": {"kind": "return", "path": ["[*]"]}
+        },
+        {
+          "from": "all",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "interpreter_aenter",
+      "propagations": [
+        {
+          "from": {"parameter": 0},
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "__enter__",
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "__aenter__",
+      "propagations": [
+        {
+          "from": "receiver",
+          "to": "return"
+        }
+      ]
+    },
+    {
+      "call": "tarfile.TarFile.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "tarfile.TarFile.open",
+      "aliases": [
+        "tarfile.open"
+      ],
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ],
+      "propagations": [
+        {
+          "from": {
+            "parameter": 0
+          },
+          "to": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "tarfile.TarFile.getnames",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "tarfile.TarFile.extract",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Validate archive member names and extraction destinations before writing files.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "tarfile.TarFile.extractall",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Validate archive member names and extraction destinations before writing files.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": "receiver"
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.NamedTemporaryFile",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 5
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 6
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.SpooledTemporaryFile.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 6
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 7
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.TemporaryDirectory.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.TemporaryFile",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 5
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 6
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.mkdtemp",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "tempfile.mkstemp",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.urlopen",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.urlretrieve",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.BaseHandler.log_exception",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "logging",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.BaseHandler.write",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.handlers.SimpleHandler._write",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.__setitem__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.add_header",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "wsgiref.headers.Headers.setdefault",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "user_input",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.dom.minidom.parse",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.dom.minidom.parseString",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.dom.pulldom.parse",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.dom.pulldom.parseString",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.etree.ElementTree.XML",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.etree.ElementTree.XMLParser.feed",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.etree.ElementTree.iterparse",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "xml.etree.ElementTree.parse",
+      "cwe": "CWE-611",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xxe",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "zipfile.ZipFile.__init__",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "zipfile.ZipFile.namelist",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "zipfile.ZipFile.extract",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Validate archive member names and extraction destinations before writing files.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "zipfile.ZipFile.extractall",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Validate archive member names and extraction destinations before writing files.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": "receiver"
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "len",
+      "aliases": [
+        "all",
+        "any",
+        "hasattr",
+        "isinstance",
+        "issubclass",
+        "os.path.exists",
+        "os.path.isdir",
+        "os.path.isfile",
+        "os.path.islink",
+        "os.path.ismount",
+        "os.path.lexists",
+        "range"
+      ],
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "type.__init__",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "type.__new__",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "socket.recv",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "socket.socket.makefile",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "socket.recvfrom",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-STDLIB-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-EMAIL",
+      "title": "Untrusted data reaches email sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "email"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-FORMATSTRING",
+      "title": "Untrusted data reaches formatstring sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "formatstring"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-LOGGING",
+      "title": "Untrusted data reaches logging sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "logging"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "PYFLOW-STDLIB-RCE",
+      "title": "Untrusted data reaches rce sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "rce"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-REFLECTION",
+      "cwe": "CWE-470",
+      "title": "Untrusted data reaches reflection sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "reflection"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-UNSAFE_DESERIALIZATION",
+      "title": "Untrusted data reaches unsafe_deserialization sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "unsafe_deserialization"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-USER_INPUT",
+      "title": "Untrusted data reaches user_input sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "user_input"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-XSS",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-STDLIB-XXE",
+      "title": "Untrusted data reaches xxe sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xxe"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

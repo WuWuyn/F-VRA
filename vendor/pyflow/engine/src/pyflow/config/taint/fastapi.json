@@ -1,0 +1,453 @@
+{
+  "schema_version": 2,
+  "framework": "fastapi",
+  "version": "1.0",
+  "description": "Fastapi taint models (extracted from root rule pack)",
+  "entrypoints": {"taint_parameters": true},
+  "detection": {
+    "imports": [
+      "fastapi",
+      "from fastapi",
+      "import fastapi",
+      "FastAPI(",
+      "APIRouter("
+    ],
+    "patterns": [
+      "Depends(",
+      "@router.",
+      "Query(",
+      "Path(",
+      "Header(",
+      "Cookie("
+    ]
+  },
+  "models": [
+    {
+      "call": "TemplateResponse",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": "all"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.query_params.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.path_params.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.cookies.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.json",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.body",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Request.form",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.query_params.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.path_params.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.headers.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.cookies.get",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.json",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.body",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.requests.Request.form",
+      "sources": [
+        {
+          "kind": "user_input",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "fastapi.Response",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fastapi.responses.JSONResponse",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fastapi.responses.HTMLResponse",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "suggestion": "Escape or sanitize user-controlled content before returning HTML.",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fastapi.responses.RedirectResponse",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fastapi.responses.FileResponse",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Resolve paths against a trusted base directory and reject traversal outside it.",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "FileResponse",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Resolve paths against a trusted base directory and reject traversal outside it.",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "starlette.datastructures.UploadFile.read",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "starlette.datastructures.UploadFile.filename",
+      "sources": [
+        {
+          "kind": "file",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "suggestion": "Validate outbound URLs against an allowlist and block private network ranges.",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.post",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "suggestion": "Validate outbound URLs against an allowlist and block private network ranges.",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "httpx.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "suggestion": "Validate outbound URLs against an allowlist and block private network ranges.",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "httpx.post",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "suggestion": "Validate outbound URLs against an allowlist and block private network ranges.",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "httpx.AsyncClient.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "suggestion": "Validate outbound URLs against an allowlist and block private network ranges.",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "starlette.responses.FileResponse",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Resolve paths against a trusted base directory and reject traversal outside it.",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "open",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "suggestion": "Resolve paths against a trusted base directory and reject traversal outside it.",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "starlette.responses.HTMLResponse",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "suggestion": "Escape or sanitize user-controlled content before returning HTML.",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-FASTAPI-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FASTAPI-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FASTAPI-SSRF",
+      "cwe": "CWE-918",
+      "title": "Untrusted data reaches ssrf sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssrf"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-FASTAPI-XSS",
+      "cwe": "CWE-79",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

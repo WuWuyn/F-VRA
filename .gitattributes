@@ -1,0 +1,4 @@
+# Frozen reachability receipts bind exact source bytes.
+/src/pyshare/engine/** -text
+/tools/**/*.py -text
+/vendor/pyflow/** -text

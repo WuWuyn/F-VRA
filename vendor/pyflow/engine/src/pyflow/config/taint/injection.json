@@ -1,0 +1,1908 @@
+{
+  "schema_version": 2,
+  "framework": "injection",
+  "version": "1.0",
+  "description": "Injection taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [
+      "jinja2",
+      "mako",
+      "bleach",
+      "markupsafe",
+      "nh3",
+      "shlex"
+    ],
+    "patterns": [
+      "Template(",
+      "render(",
+      "from_string(",
+      "bleach.clean(",
+      "escape("
+    ]
+  },
+  "models": [
+    {
+      "call": "jinja2.Template.render",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jinja2.Environment.from_string",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "from_string",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mako.template.Template.render",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.template.Template.render",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.shortcuts.render",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.Markup.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.Markup.striptags",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "bleach.clean",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "bleach.linkify",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "nh3.clean",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.strip_tags",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.html.format_html",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "html.escape",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "shlex.quote",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "shlex.split",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "pipes.quote",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "subprocess.list2cmdline",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.http.parse_options_header",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "email.header.Header.encode",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "email.utils.formataddr",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.urlencode",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.urlparse",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.urlsplit",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.parse.urljoin",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.urls.url_parse",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.urls.url_encode",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.http.url_has_allowed_host_and_scheme",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.http.is_safe_url",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "werkzeug.utils.secure_filename",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "django.utils.text.get_valid_filename",
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "Cheetah.Template.Template.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "__import__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execimportsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "airspeed.Template.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "amazon.api.AmazonAPI.__init__",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "asyncio.events.AbstractEventLoop.subprocess_exec",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "asyncio.events.AbstractEventLoop.subprocess_shell",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto.s3.connection.S3Connection.__init__",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "chameleon.template.BaseTemplate.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "chevron.renderer.render",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "code.InteractiveConsole.push",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "code.InteractiveInterpreter.runcode",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "code.InteractiveInterpreter.runsource",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "code.compile_command",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.template.base.Template.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "django.template.engine.Engine.from_string",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "eval",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "exec",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.connection.Connection.local",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.connection.Connection.run",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.connection.Connection.sudo",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.local",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.reboot",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.run",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric.operations.sudo",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric2.connection.Connection.local",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric2.connection.Connection.run",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "fabric2.connection.Connection.sudo",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "genshi.template.base.Template.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "importlib.import_module",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execimportsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jinja2.environment.Environment.compile_expression",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "jinja2.environment.Environment.from_string",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jinja2.environment.Template.__new__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "jinja2.filters.do_mark_safe",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.backend.JSONBackend.load_backend",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.decode",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.loads",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.unpickler.decode",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.unpickler.loadclass",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "reflection",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.unpickler.loadrepr",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "jsonpickle.util.is_installed",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mako.template.Template.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.Markdown.convert",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.Markdown.convertFile",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.markdown",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "markdown.core.markdownFromFile",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "markupsafe.Markup.__new__",
+      "cwe": "CWE-79",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "xss",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "marshal.load",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "marshal.loads",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execl",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execle",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execlp",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execlpe",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execv",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execve",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execvp",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.execvpe",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.popen",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnl",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnle",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnlp",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnlpe",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnv",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnve",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 3
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnvp",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.spawnvpe",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 2
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "execenvsink",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "os.system",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "paramiko.channel.Channel.exec_command",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "paramiko.client.SSHClient.exec_command",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "paramiko.proxy_command.ProxyCommand.__init__",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pexpect.spawn.__init__",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pexpect.spawn.send",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pexpect.spawn.sendline",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.Unpickler.__init__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.load",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "pickle.loads",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "s3fs.core.S3FileSystem.__init__",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "shelve.open",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.Popen.__new__",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.call",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.check_call",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.check_output",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.getoutput",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.getstatusoutput",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "subprocess.run",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execargsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "trender.trender.TRender.__init__",
+      "cwe": "CWE-94",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssti",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "yaml.load",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "yaml.load_all",
+      "severity": "medium",
+      "sinks": [
+        {
+          "kind": "execdeserializationsink",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-INJECTION-AUTH",
+      "title": "Untrusted data reaches auth sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "auth"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-EXECARGSINK",
+      "title": "Untrusted data reaches execargsink sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "execargsink"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-EXECDESERIALIZATIONSINK",
+      "title": "Untrusted data reaches execdeserializationsink sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "execdeserializationsink"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-EXECENVSINK",
+      "title": "Untrusted data reaches execenvsink sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "execenvsink"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-EXECIMPORTSINK",
+      "title": "Untrusted data reaches execimportsink sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "execimportsink"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-RCE",
+      "title": "Untrusted data reaches rce sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "rce"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-REFLECTION",
+      "cwe": "CWE-470",
+      "title": "Untrusted data reaches reflection sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "reflection"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-SSTI",
+      "title": "Untrusted data reaches ssti sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssti"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-INJECTION-XSS",
+      "title": "Untrusted data reaches xss sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "xss"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

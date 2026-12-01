@@ -1,0 +1,712 @@
+{
+  "schema_version": 2,
+  "framework": "cloud",
+  "version": "1.0",
+  "description": "Cloud taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [
+      "boto3",
+      "google.cloud",
+      "azure.storage",
+      "azure.cosmos",
+      "import boto3",
+      "from google.cloud",
+      "from azure"
+    ],
+    "patterns": [
+      "boto3.client(",
+      "boto3.resource(",
+      "storage.Client(",
+      "BlobServiceClient("
+    ]
+  },
+  "models": [
+    {
+      "call": "boto3.client.s3.upload_file",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.s3.upload_fileobj",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.s3.put_object",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.resource.s3.Object.put",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.dynamodb.put_item",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.dynamodb.update_item",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.dynamodb.batch_write_item",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.dynamodb.query",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.sqs.send_message",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.sqs.send_message_batch",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.sns.publish",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "boto3.client.sns.publish_batch",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.storage.Client.bucket",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.storage.Bucket.blob",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.storage.Blob.upload_from_string",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.storage.Blob.upload_from_filename",
+      "sinks": [
+        {
+          "kind": "file",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.datastore.Client.put",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.firestore.Client.collection",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.firestore.CollectionReference.add",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.firestore.CollectionReference.document",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.firestore.DocumentReference.set",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.firestore.DocumentReference.update",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "azure.storage.blob.BlobServiceClient.get_blob_client",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "azure.storage.blob.BlobClient.upload_blob",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "azure.cosmos.CosmosClient.get_database_client",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "azure.cosmos.DatabaseProxy.get_container_client",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "azure.cosmos.ContainerProxy.create_item",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.pubsub_v1.SubscriberClient.pull",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "google.cloud.pubsub_v1.PublisherClient.publish",
+      "sinks": [
+        {
+          "kind": "dangerous",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_acm.client.ACMClient.export_certificate",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_amplifybackend.client.AmplifyBackendClient.create_token",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_amplifybackend.client.AmplifyBackendClient.get_backend_auth",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_amplifybackend.client.AmplifyBackendClient.get_token",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.create_api_key",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.get_api_key",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.get_api_keys",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.get_authorizer",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.get_client_certificate",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apigateway.client.APIGatewayClient.get_client_certificates",
+      "sources": [
+        {
+          "kind": "secrets",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_application_insights.client.ApplicationInsightsClient.list_configuration_history",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_application_insights.client.ApplicationInsightsClient.list_log_pattern_sets",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_application_insights.client.ApplicationInsightsClient.list_log_patterns",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_application_insights.client.ApplicationInsightsClient.list_problems",
+      "sources": [
+        {
+          "kind": "exception",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_apprunner.client.AppRunnerClient.create_service",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_athena.client.AthenaClient.create_named_query",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_athena.client.AthenaClient.create_prepared_statement",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_braket.client.BraketClient.create_quantum_task",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_lambda.client.LambdaClient.create_function",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_lambda.client.LambdaClient.update_function_code",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "rce",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_rds_data.client.RDSDataServiceClient.batch_execute_statement",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_rds_data.client.RDSDataServiceClient.execute_sql",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_rds_data.client.RDSDataServiceClient.execute_statement",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_redshift_data.client.RedshiftDataAPIServiceClient.batch_execute_statement",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "mypy_boto3_redshift_data.client.RedshiftDataAPIServiceClient.execute_statement",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "sql",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-CLOUD-DANGEROUS",
+      "title": "Untrusted data reaches dangerous sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "dangerous"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-CLOUD-FILE",
+      "title": "Untrusted data reaches file sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "file"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-CLOUD-RCE",
+      "title": "Untrusted data reaches rce sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "rce"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-CLOUD-SQL",
+      "title": "Untrusted data reaches sql sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "sql"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

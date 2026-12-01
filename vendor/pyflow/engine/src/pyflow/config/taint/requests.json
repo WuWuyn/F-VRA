@@ -1,0 +1,869 @@
+{
+  "schema_version": 2,
+  "framework": "requests",
+  "version": "1.0",
+  "description": "Requests taint models (extracted from root rule pack)",
+  "detection": {
+    "imports": [
+      "requests",
+      "import requests",
+      "from requests",
+      "httpx",
+      "import httpx",
+      "from httpx"
+    ],
+    "patterns": [
+      "requests.get(",
+      "requests.post(",
+      "requests.Session"
+    ]
+  },
+  "models": [
+    {
+      "call": "requests.get",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.post",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.put",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.patch",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.delete",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.head",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.request",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 1}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.urlopen",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "network",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.urlretrieve",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "network",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        },
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 3
+          }
+        }
+      ]
+    },
+    {
+      "call": "httpx.get",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "httpx.post",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 0}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "httpx.request",
+      "cwe": "CWE-918",
+      "sinks": [
+        {"kind": "ssrf", "port": {"parameter": 1}}
+      ],
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.ClientSession.get",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.ClientSession.post",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "aiohttp.ClientSession.request",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "http.client.HTTPConnection.getresponse",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        }
+      ],
+      "sanitizers": [
+        {
+          "kinds": "all",
+          "port": "return"
+        }
+      ]
+    },
+    {
+      "call": "requests.api.delete",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.head",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.options",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.patch",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.post",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.put",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.api.request",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.delete",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.get",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.head",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.options",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.patch",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.post",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.put",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.sessions.Session.request",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.URLopener.open",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.URLopener.open_unknown",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "urllib.request.URLopener.retrieve",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sources": [
+        {
+          "kind": "network",
+          "port": "return"
+        },
+        {
+          "kind": "ssrf",
+          "port": "return"
+        }
+      ],
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        },
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 4
+          }
+        }
+      ]
+    },
+    {
+      "call": "_socket.socket.connect",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "_socket.socket.connect_ex",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "_socket.socket.send",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "_socket.socket.sendall",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "call": "pycurl.Curl.setopt",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 2
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.models.PreparedRequest.prepare",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "requests.models.Request.__init__",
+      "cwe": "CWE-287",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "auth",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "call": "socket.create_connection",
+      "cwe": "CWE-918",
+      "severity": "high",
+      "sinks": [
+        {
+          "kind": "ssrf",
+          "port": {
+            "parameter": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "PYFLOW-REQUESTS-AUTH",
+      "title": "Untrusted data reaches auth sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "auth"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-REQUESTS-NETWORK",
+      "title": "Untrusted data reaches network sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "network"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "PYFLOW-REQUESTS-SSRF",
+      "title": "Untrusted data reaches ssrf sink",
+      "sources": [
+        "user_input",
+        "network",
+        "file",
+        "env",
+        "database",
+        "secrets",
+        "cache",
+        "userdata",
+        "untrusted",
+        "exception"
+      ],
+      "sinks": [
+        "ssrf"
+      ],
+      "severity": "high"
+    }
+  ],
+  "type": "taint"
+}

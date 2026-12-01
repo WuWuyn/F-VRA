@@ -1,0 +1,3 @@
+# Design
+
+Use the sealed 50,000-iteration RQ1 cohort, source manifests, root runs, package receipts, and reviewed VF operation ledger. Freeze projects by build evidence before consulting labels. Ground all canonical IDs of the included projects, including rows with pending targets. Rerun the no-unbound-same-name traversal, replay exact source and fact evidence on its candidate paths, and rerun the existing finite closure operator. Recheck the existing declarative DI and case-guided source bindings as supplemental observations on the same IDs. Preserve open boundaries and attestations, and join frozen reference labels after the paths and input dispositions have been recorded. Store the new operator under tools and its receipts under artifacts/research/reachability.
