@@ -1,5 +1,12 @@
-from pyshare.core.models import ExternalNode, LibrarySummary
+from pathlib import Path
+from textwrap import dedent
+
+from pyshare.analysis.callgraph.project_builder import build_project_graph
+from pyshare.analysis.package.callgraph import LibraryAnalyzer
+from pyshare.analysis.package.summary import build_library_summary
+from pyshare.core.models import ExternalNode, LibrarySummary, Verdict
 from pyshare.reachability.engine import ReachabilityQueryEngine
+from pyshare.reachability.service import check_transitive_reachability
 
 
 def test_reachability_matches_direct_vulnerable_usage():
@@ -70,4 +77,75 @@ def test_reachability_follows_transitive_outer_summaries():
         "mocklib_a.safe_entry",
         "mocklib_b.bridge",
         "mockvuln.dangerous_sink",
+    ]
+
+
+def test_reachability_keeps_internal_and_external_method_targets(tmp_path: Path):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "app.py").write_text(
+        dedent("""\
+            from reader_ext import RemoteReader
+
+            class BaseReader:
+                def read(self):
+                    return "local"
+
+            class FastReader(BaseReader):
+                pass
+
+            def run(use_remote):
+                obj = FastReader()
+                if use_remote:
+                    obj = RemoteReader()
+                return obj.read()
+
+            if __name__ == "__main__":
+                run(True)
+        """),
+        encoding="utf-8",
+    )
+    package_root = tmp_path / "packages"
+    package = package_root / "reader_ext"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text(
+        dedent("""\
+            class RemoteReader:
+                def __init__(self):
+                    self.value = "remote"
+
+                def read(self):
+                    return self._parse()
+
+                def _parse(self):
+                    return self.value
+        """),
+        encoding="utf-8",
+    )
+
+    analyzer = LibraryAnalyzer()
+    package_graph = analyzer.build_library_graph(package_root)
+    summary = build_library_summary(package_graph, analyzer.index.public_api)
+    graph, usage_index = build_project_graph(project)
+    target = "reader_ext.RemoteReader._parse"
+    report = check_transitive_reachability(
+        project,
+        {target},
+        summaries={"reader_ext": summary},
+        project_graph=graph,
+        usage_index=usage_index,
+    )
+
+    assert report.verdict is Verdict.REACHABLE
+    assert {
+        (edge.callee.qualified_name, edge.callee.is_external)
+        for edge in graph.edges
+        if edge.caller.qualified_name == "app.run" and edge.call_expr == "obj.read()"
+    } == {
+        ("app.BaseReader.read", False),
+        ("reader_ext.RemoteReader.read", True),
+    }
+    assert "reader_ext.RemoteReader.read" in report.usage_index
+    assert [path.tpl_chain for path in report.paths] == [
+        ["app.run", "reader_ext.RemoteReader.read", target],
     ]

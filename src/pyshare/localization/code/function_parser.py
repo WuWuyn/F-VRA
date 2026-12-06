@@ -63,13 +63,10 @@ def _target_names(node: ast.AST) -> set[str]:
 
 @lru_cache(maxsize=1)
 def _python2_refactorer():
-    """Load the stdlib Python-2 grammar only when an old source file needs it."""
-    try:
-        from lib2to3.refactor import RefactoringTool, get_fixers_from_package
+    """Load the Python 2 grammar only when an old source file needs it."""
+    from fissix.refactor import RefactoringTool, get_fixers_from_package
 
-        return RefactoringTool(get_fixers_from_package("lib2to3.fixes"))
-    except (ImportError, ModuleNotFoundError):
-        return None
+    return RefactoringTool(get_fixers_from_package("fissix.fixes"))
 
 
 class _FunctionCollector(ast.NodeVisitor):
@@ -176,8 +173,6 @@ def extract_functions_from_file(path: Path, repo_root: Path) -> list[FunctionInf
         # files rejected by the native parser, then keep source line numbers and
         # function bodies from the original text for patch-to-function mapping.
         refactorer = _python2_refactorer()
-        if refactorer is None:
-            return []
         try:
             converted = str(refactorer.refactor_string(source if source.endswith("\n") else source + "\n", str(path)))
             tree = ast.parse(converted, filename=str(path))

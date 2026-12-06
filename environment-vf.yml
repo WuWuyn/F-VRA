@@ -15,6 +15,7 @@ dependencies:
       - requests>=2.31
       - tenacity>=8.2
       - tqdm>=4.66
+      - fissix>=26.10.29
       - packaging>=24
       - PyYAML>=6
       - pytest>=8

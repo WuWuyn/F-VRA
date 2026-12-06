@@ -2579,9 +2579,19 @@ class CallGraphConstructionPipeline:
             self._drop_type_graphs()
         callees: List[FunctionNode] = []
         for site_id, cands in sites.items():
-            resolved = self.resolve_call_site(cands, pt.get(site_id))
+            receiver_pt = pt.get(site_id)
+            resolved = self.resolve_call_site(cands, receiver_pt)
             for callee in resolved:
                 self._record_edge_evidence(caller, callee, self._evidence_for(callee, cands))
+            if isinstance(cands, LazyMethodCandidates) and receiver_pt:
+                # Local method candidates can coexist with receivers from another package.
+                external_types = sorted(typ for typ in receiver_pt if _is_external_type(typ))
+                if external_types:
+                    call = self._unresolved_call(caller, cands.call_node)
+                    for typ in external_types:
+                        callee, evidence = self._external_method_candidate(call, cands.method, typ)
+                        self._record_edge_evidence(caller, callee, evidence)
+                        resolved.append(callee)
             self.last_changed_entry_functions.update(
                 self._record_parameter_flows(caller, resolved, analyzer.call_arg_types.get(site_id, []))
             )
@@ -2593,19 +2603,6 @@ class CallGraphConstructionPipeline:
                 pattern.extend(self._pattern_candidates(unresolved, node, pt.get(site_id)))
             for callee, evidence in pattern:
                 self._record_edge_evidence(caller, callee, evidence)
-                if evidence.get("resolver") == "external_type_model":
-                    if self.retain_analysis_details:
-                        self.external_model_facts.append(
-                            {
-                                "function": caller_name,
-                                "target": getattr(callee, "identity_string", "") or (callee.qualified_name or callee.function_name),
-                                "kind": "method",
-                                "line_number": evidence.get("line_number", 0),
-                                "call_expr": evidence.get("call_expr", ""),
-                                "return_types": list(evidence.get("return_types", [])),
-                                "reason": "deterministic external type model",
-                            }
-                        )
                 callees.append(callee)
             self.last_changed_entry_functions.update(
                 self._record_parameter_flows(caller, [callee for callee, _evidence in pattern], analyzer.call_arg_types.get(site_id, []))
@@ -2650,6 +2647,18 @@ class CallGraphConstructionPipeline:
         self.edge_evidence[(caller_name, callee_name)] = {
             key: value for key, value in evidence.items() if key in allowed
         }
+        if self.retain_analysis_details and evidence.get("resolver") == "external_type_model":
+            self.external_model_facts.append(
+                {
+                    "function": caller_name,
+                    "target": getattr(callee, "identity_string", "") or callee_name,
+                    "kind": "method",
+                    "line_number": evidence.get("line_number", 0),
+                    "call_expr": evidence.get("call_expr", ""),
+                    "return_types": list(evidence.get("return_types", [])),
+                    "reason": "deterministic external type model",
+                }
+            )
 
     def _evidence_for(self, callee: FunctionNode, candidates: List[Candidate]) -> dict:
         for candidate in candidates:
@@ -2679,6 +2688,23 @@ class CallGraphConstructionPipeline:
             "line_number": getattr(candidate.call_node, "lineno", 0),
         }
 
+    def _external_method_candidate(
+        self, call: UnresolvedCall, method: str, receiver_type: str,
+    ) -> Tuple[ExternalNode, dict]:
+        target = _external_type_name(receiver_type)
+        model_key = (target, method)
+        if model_key in EXTERNAL_METHOD_RETURN_TYPES:
+            resolver = "external_type_model"
+            reason = f"method resolved using deterministic external type model for {target}"
+            confidence = 0.95
+        else:
+            resolver = "external_constructor_receiver"
+            reason = f"receiver propagated from external constructor {target}"
+            confidence = 0.8
+        evidence = self._pattern_evidence(call, "confirmed_type", resolver, reason, confidence)
+        evidence["return_types"] = sorted(EXTERNAL_METHOD_RETURN_TYPES.get(model_key) or set())
+        return _make_external_node(target, method, call.line_number), evidence
+
     def _pattern_candidates(
         self,
         unresolved: UnresolvedCall,
@@ -2692,31 +2718,7 @@ class CallGraphConstructionPipeline:
         if receiver_pt:
             for typ in sorted(receiver_pt):
                 if _is_external_type(typ):
-                    target = _external_type_name(typ)
-                    model_key = (target, method)
-                    resolver = "external_type_model" if model_key in EXTERNAL_METHOD_RETURN_TYPES else "external_constructor_receiver"
-                    reason = (
-                        f"method resolved using deterministic external type model for {target}"
-                        if resolver == "external_type_model"
-                        else f"receiver propagated from external constructor {target}"
-                    )
-                    confidence = 0.95 if resolver == "external_type_model" else 0.8
-                    returns = EXTERNAL_METHOD_RETURN_TYPES.get(model_key) or set()
-                    out.append(
-                        (
-                            _make_external_node(target, method, unresolved.line_number),
-                            {
-                                **self._pattern_evidence(
-                                unresolved,
-                                "confirmed_type",
-                                resolver,
-                                reason,
-                                confidence,
-                                ),
-                                "return_types": sorted(returns),
-                            },
-                        )
-                    )
+                    out.append(self._external_method_candidate(unresolved, method, typ))
                 elif typ.startswith("factory:"):
                     out.append(
                         (

@@ -13,10 +13,10 @@
 version: 1
 metadata:
   content_hash:
-    linux-64: 13ae88ae57b291574bcc1d4d7c842742d5d7f3899db18d090303e538e24b4c35
-    win-64: 5fc4ec5f83775445e33261dedd3488b1d437e0a2ba59f6ff0f1ab51325bb0d75
-    osx-64: 4255343665239a4b270829e9868d64a4ddadf6095a80ff3f40526318f02aff48
-    osx-arm64: 4fd60503ff46a9e158c0a20848543b8ff5d9540a9f8b0b53233d16a80f1c33e7
+    linux-64: 266a1916ea23fb9fef2f7466057cfca9ed2f34a2c22d75226598bd51da40dc4e
+    win-64: 61208cdf83a65fe32e70c44f973dbc8d427fea5c1d7a76d32de902f5ba68f6f8
+    osx-64: 6f378941e02ee87a85121a379d5cc575707fd7a6befe9aab2c7d6a1f650b18d8
+    osx-arm64: e453d6c72655b199b47a7c96063f62745db53f7f1dee2c3773c0058e4e0b2ebb
   channels:
   - url: conda-forge
     used_env_vars: []
@@ -1320,6 +1320,50 @@ package:
     sha256: 4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
   category: main
   optional: false
+- name: fissix
+  version: 26.10.29
+  manager: pip
+  platform: linux-64
+  dependencies:
+    platformdirs: '>=4.4.0'
+  url: https://files.pythonhosted.org/packages/78/62/088c808a2fc4a9f1b6499aee5e3c3c04bcada4a08caaa549f5d6843a676f/fissix-26.10.29-py3-none-any.whl
+  hash:
+    sha256: 3cdd26fe5ab4f4435dbd84cc3a90641e3cffc8f15fd87a98e974af6fcfae163d
+  category: main
+  optional: false
+- name: fissix
+  version: 26.10.29
+  manager: pip
+  platform: osx-64
+  dependencies:
+    platformdirs: '>=4.4.0'
+  url: https://files.pythonhosted.org/packages/78/62/088c808a2fc4a9f1b6499aee5e3c3c04bcada4a08caaa549f5d6843a676f/fissix-26.10.29-py3-none-any.whl
+  hash:
+    sha256: 3cdd26fe5ab4f4435dbd84cc3a90641e3cffc8f15fd87a98e974af6fcfae163d
+  category: main
+  optional: false
+- name: fissix
+  version: 26.10.29
+  manager: pip
+  platform: osx-arm64
+  dependencies:
+    platformdirs: '>=4.4.0'
+  url: https://files.pythonhosted.org/packages/78/62/088c808a2fc4a9f1b6499aee5e3c3c04bcada4a08caaa549f5d6843a676f/fissix-26.10.29-py3-none-any.whl
+  hash:
+    sha256: 3cdd26fe5ab4f4435dbd84cc3a90641e3cffc8f15fd87a98e974af6fcfae163d
+  category: main
+  optional: false
+- name: fissix
+  version: 26.10.29
+  manager: pip
+  platform: win-64
+  dependencies:
+    platformdirs: '>=4.4.0'
+  url: https://files.pythonhosted.org/packages/78/62/088c808a2fc4a9f1b6499aee5e3c3c04bcada4a08caaa549f5d6843a676f/fissix-26.10.29-py3-none-any.whl
+  hash:
+    sha256: 3cdd26fe5ab4f4435dbd84cc3a90641e3cffc8f15fd87a98e974af6fcfae163d
+  category: main
+  optional: false
 - name: h11
   version: 0.16.0
   manager: pip
@@ -1774,6 +1818,46 @@ package:
   url: https://files.pythonhosted.org/packages/f2/01/32baec3bdb83d36da27281d7eeac2647241345cf8ff538bc21d1013ddeec/openai-3.24.0-py3-none-any.whl
   hash:
     sha256: b59703a3e3b5df78b269e90049d383a1dda58c90104cc4be59db21078db4b7a4
+  category: main
+  optional: false
+- name: platformdirs
+  version: 4.14.9
+  manager: pip
+  platform: linux-64
+  dependencies: {}
+  url: https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl
+  hash:
+    sha256: d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
+  category: main
+  optional: false
+- name: platformdirs
+  version: 4.14.9
+  manager: pip
+  platform: osx-64
+  dependencies: {}
+  url: https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl
+  hash:
+    sha256: d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
+  category: main
+  optional: false
+- name: platformdirs
+  version: 4.14.9
+  manager: pip
+  platform: osx-arm64
+  dependencies: {}
+  url: https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl
+  hash:
+    sha256: d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
+  category: main
+  optional: false
+- name: platformdirs
+  version: 4.14.9
+  manager: pip
+  platform: win-64
+  dependencies: {}
+  url: https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl
+  hash:
+    sha256: d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
   category: main
   optional: false
 - name: pluggy

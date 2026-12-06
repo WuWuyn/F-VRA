@@ -256,7 +256,12 @@ def test_pairwise_ranking_uses_configured_provider(monkeypatch):
     captured = {}
 
     monkeypatch.setattr("pyshare.localization.ranking.methods.pairwise.settings.local_llm_api_key", "test-key")
+    monkeypatch.setattr(
+        "pyshare.localization.ranking.methods.pairwise.settings.local_llm_base_url",
+        "https://llm.example.invalid/v1",
+    )
     monkeypatch.setattr("pyshare.localization.ranking.methods.pairwise.settings.local_llm_model", "qwen3-coder")
+    monkeypatch.delenv("LLM_MODEL_OVERRIDE", raising=False)
 
     def fake_chat(messages, model=None, temperature=0.0):
         captured["messages"] = messages

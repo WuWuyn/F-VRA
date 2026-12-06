@@ -222,26 +222,35 @@ def test_index_shards_reuse_preinstalled_artifacts_and_merge(tmp_path: Path):
     assert merged["result_counts"]["P_DUAL_PRESENT"] == 2
 
 
-def test_resolve_frozen_windows_paths_against_local_vf_artifacts():
-    input_id = "vf-input-aa79242b904b7c68"
-    inputs_dir = Path(__file__).parents[2] / "experiments" / "vf" / "inputs" / input_id
-    if not inputs_dir.is_dir():
-        pytest.skip("full local VF artifacts are not present")
-    catalog = next((inputs_dir / "catalogs").glob("*.json"))
-    frozen_catalog = rf"Z:\\old-checkout\\experiments\\vf\\inputs\\{input_id}\\catalogs\\{catalog.name}"
+def test_resolve_frozen_windows_paths_against_local_vf_artifacts(tmp_path: Path, monkeypatch):
+    inputs_dir = tmp_path / "bundle" / "vf-input-fixture"
+    catalog = inputs_dir / "catalogs" / "catalog.json"
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text("{}", encoding="utf-8")
+
+    checkout = tmp_path / "checkout"
+    source = checkout / "experiments" / "vf" / "source_cache" / "snapshots" / "fixture-snapshot"
+    source.mkdir(parents=True)
+    monkeypatch.setattr(
+        "pyshare.evaluation.vf_experiment.__file__",
+        str(checkout / "src" / "pyshare" / "evaluation" / "vf_experiment.py"),
+    )
+
+    frozen_catalog = rf"Z:\old-checkout\experiments\vf\inputs\{inputs_dir.name}\catalogs\{catalog.name}"
+    frozen_source = rf"Z:\old-checkout\experiments\vf\source_cache\snapshots\{source.name}"
     assert _resolve_input_path(inputs_dir, frozen_catalog) == catalog.resolve()
-    source = next((Path(__file__).parents[2] / "experiments" / "vf" / "source_cache" / "snapshots").iterdir())
-    frozen_source = rf"Z:\\old-checkout\\experiments\\vf\\source_cache\\snapshots\\{source.name}"
     assert _resolve_input_path(inputs_dir, frozen_source) == source.resolve()
 
 
-def test_resolve_frozen_user_snapshot_paths_against_local_snapshot_root():
-    snapshot_root = Path.home() / "rq3-snapshots"
-    if not snapshot_root.is_dir():
-        pytest.skip("external RQ3 snapshot cache is not present")
-    snapshot = next(path for path in snapshot_root.iterdir() if path.is_dir())
-    frozen_path = rf"C:\\old-user\\rq3-snapshots\\{snapshot.name}"
-    inputs_dir = Path(__file__).parents[2] / "experiments" / "vf" / "inputs" / "vf-input-aa79242b904b7c68"
+def test_resolve_frozen_user_snapshot_paths_against_local_snapshot_root(tmp_path: Path, monkeypatch):
+    snapshot_root = tmp_path / "snapshot-cache"
+    snapshot = snapshot_root / "fixture-snapshot"
+    snapshot.mkdir(parents=True)
+    monkeypatch.setattr("pyshare.core.config.settings.pyshare_rq3_snapshot_root", snapshot_root)
+
+    inputs_dir = tmp_path / "vf-input-fixture"
+    inputs_dir.mkdir()
+    frozen_path = rf"C:\old-user\rq3-snapshots\{snapshot.name}"
     assert _resolve_input_path(inputs_dir, frozen_path) == snapshot.resolve()
 
 
