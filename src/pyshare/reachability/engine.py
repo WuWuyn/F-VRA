@@ -365,6 +365,11 @@ class ReachabilityQueryEngine:
         paths = summary.inner_paths if inner else summary.outer_paths
         summary_path = paths.get(api_key, {}).get(target)
         if summary_path:
+            if current_path:
+                entry = current_path[-1]
+                if entry == f"{self._root_module(entry)}.{summary_path[0]}":
+                    # A package-local summary can omit the import root from its entry.
+                    summary_path = summary_path[1:]
             return self._merge_paths(current_path, summary_path)
         if target in current_path:
             return list(current_path)

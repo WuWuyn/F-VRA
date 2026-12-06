@@ -464,21 +464,35 @@ def summary_from_callgraph_report(
     return summary
 
 
+def _package_input(spec: str, kind: str) -> tuple[str, Path]:
+    root, sep, raw_path = spec.partition("=")
+    if not sep or not root.strip() or not raw_path.strip():
+        raise ValueError(f"package {kind} must use ROOT=PATH")
+    return root.strip(), Path(raw_path.strip()).expanduser()
+
+
 def load_package_report_summaries(specs: Sequence[str]) -> dict[str, LibrarySummary]:
     """Load ROOT=package-report.json specs into a summary map."""
     summaries: dict[str, LibrarySummary] = {}
     for spec in specs:
-        root, sep, raw_path = spec.partition("=")
-        if not sep or not root.strip() or not raw_path.strip():
-            raise ValueError(
-                "package report must use ROOT=PATH, for example "
-                "alpha=./alpha-callgraph-package.json"
-            )
-        path = Path(raw_path).expanduser()
-        if not path.exists():
-            raise FileNotFoundError(f"package report does not exist: {path}")
+        root, path = _package_input(spec, "report")
         report = json.loads(path.read_text(encoding="utf-8-sig"))
-        summaries[root.strip()] = summary_from_callgraph_report(report, root=root.strip())
+        if not isinstance(report, Mapping) or not {"final_edges_detail", "edges_detail"}.intersection(report):
+            raise ValueError(f"package report must contain call graph edge details: {path}")
+        edges = report.get("final_edges_detail") or report.get("edges_detail", [])
+        if not isinstance(edges, list) or any(not isinstance(edge, Mapping) for edge in edges):
+            raise ValueError(f"package report edges must be a list of objects: {path}")
+        summaries[root] = summary_from_callgraph_report(report, root=root)
+    return summaries
+
+
+def load_package_source_summaries(specs: Sequence[str]) -> dict[str, LibrarySummary]:
+    """Build summaries from ROOT=PATH specs for local Python source."""
+    summaries: dict[str, LibrarySummary] = {}
+    for spec in specs:
+        root, path = _package_input(spec, "source")
+        _, artifact = _build_package_summary_from_source(root, path, root, "")
+        summaries[root] = artifact.summary
     return summaries
 
 

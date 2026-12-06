@@ -213,10 +213,9 @@ coverage/failures, runtime and token usage, plus paired PRESENT-minus-HIDDEN
 deltas. ORACLE is generated centrally from normalized ground truth. More
 detail is in the [VF experiment guide](experiments/vf/MODE_PIPELINE.md).
 
-`pyshare scan` is already present as a CLI boundary, but the current scan
-service still returns `UNKNOWN` until the project analyzer, KB, and persisted
-package-summary loader are wired together. This product path is separate from
-the RQ3 CVE-to-VF localization experiment above.
+`pyshare scan` checks reachability for known function targets supplied through
+`--vf` or `--vf-file`. It can use local dependency source or package call graph
+reports to follow calls across libraries. See the [scan CLI guide](docs/reachability.md#cli).
 
 ## Repository Layout
 

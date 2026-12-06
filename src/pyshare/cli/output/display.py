@@ -50,6 +50,8 @@ def print_scan_result(result: ScanResult, explain: bool = False) -> None:
         style, title = "red", "REACHABLE"
     elif result.verdict == Verdict.NOT_AFFECTED:
         style, title = "green", "NOT REACHABLE"
+    elif result.verdict == Verdict.POTENTIALLY_REACHABLE:
+        style, title = "yellow", "POTENTIALLY REACHABLE"
     else:
         style, title = "yellow", "UNKNOWN"
 

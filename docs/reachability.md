@@ -50,17 +50,31 @@ The engine checks direct vulnerable calls before summary expansion, then
 follows `S_o` across package boundaries. Vulnerabilities can match either
 internal `S_i` functions or external `S_o` targets.
 
-## Current CLI Status
+## CLI
 
-`pyshare scan` exists as the product boundary, but
-`pyshare.reachability.service.query()` currently returns `UNKNOWN`. Use
-`ReachabilityQueryEngine` directly until the KB, project analyzer, and stored
-package summaries are wired into the service.
+Run reachability against a project and local dependency source:
+
+```powershell
+pyshare scan --cve CVE-EXAMPLE --project ./app --vf sample.Client.fetch --package-source sample=./packages/sample --explain --format json
+```
+
+Repeat `--vf` for multiple known targets, or supply a JSON list or JSONL file
+with `--vf-file`. The CVE ID labels the report. A scan with no target names
+returns `unknown`.
+
+Repeat `--package-source ROOT=PATH` for local package directories or `.py` files.
+Use `--package-report ROOT=PATH` when the call graph JSON already exists. `ROOT`
+is the top-level import name. The scanner uses the supplied sources and reports
+to follow calls across package boundaries.
+
+With `--explain`, the JSON output includes `call_chain`. `--output` writes the
+JSON to a file, and multiple projects from `--portfolio` produce a JSON array.
+`--fail-on-affected` exits with code 1 when any result is `reachable`.
 
 ## Test
 
 ```powershell
-pytest tests/unit/test_reachability.py
+pytest tests/unit/test_reachability.py tests/unit/test_analysis.py
 ```
 
-Tests cover direct vulnerable usage and summary-based cross-library expansion.
+Tests cover direct calls, summary-based cross-library expansion, and CLI scans.
