@@ -13,6 +13,22 @@ Use one workspace per capture under `artifacts/pipeline_runs/` or another storag
 
 `protocol.json` holds every setting that shapes the frame: the cutoff, the seed, the `discovery` block for GitHub Search and screening, and the analyzer bounds. The `rationale` entry gives the basis for each value and marks the provisional ones. With `require_clean_source: true`, a live request stops when `src/`, this folder or `pyproject.toml` has uncommitted changes. Each new receipt references `runner/source-<id>.json` with the pipeline commit. A pilot protocol can set the flag to false, and the record then keeps the changed paths and the tracked diff. Acquisition stages accept `--fetch` for missing responses. Omit it when replaying a frozen workspace. Keep the workspace on a filesystem that supports same-directory hard links for atomic publication.
 
+## Draw the CVE sample
+
+Draw the sample from the frozen Step 1 snapshot before any downstream search. The unit is a `(CVE, distribution)` pair.
+
+```powershell
+python -m experiments.reachability_pipeline.step02_cve_sample --work $work --fetch
+```
+
+A pair is `ELIGIBLE` when the CVE was published before the cutoff, it has a supported reviewed PyPI claim, at least one hashed affected file, and a VF candidate with an upstream reference. Other pairs keep their reason in `cve_sample/frame.jsonl`.
+
+Each distribution gets one group from the PyPI Trove classifiers of its newest affected release. The groups and their classifier prefixes are listed in `cve_sample.groups`, and the first match on a ` :: ` boundary wins. A distribution without a match goes to `fallback_group`. One without metadata or classifiers goes to `unclassified_group`. The metadata responses are kept with receipts under `raw/pypi-json/`.
+
+Quotas give each non-empty group `min_per_group` pairs, then split the remaining size by group frame size with largest remainders. Groups take turns drawing in `rank(seed, "cve-sample", "<CVE>|<distribution>")` order. A draw skips a pair that would exceed `max_per_cve` or `max_per_distribution`. `cve_sample/report.json` lists each group's frame size, quota, selection and shortfall, and the skips made by each cap. A group short of candidates keeps its shortfall, and other groups do not take its slots.
+
+The protocol in an existing workspace cannot change. To sample a snapshot captured under an earlier protocol, copy its `raw/` directory into a new workspace and replay Step 1 offline with the current protocol.
+
 ## Configure and run collection on Windows
 
 Set `GITHUB_TOKEN` in the Git-ignored `.env` at the repository root for live GitHub requests. On a fresh checkout, create the local file from the template.
@@ -132,6 +148,7 @@ See the stage commands below for those inputs. Replay calibration using the save
 | Module | Inputs | Outputs |
 |---|---|---|
 | `step01_cves` | CVE-to-VF seed, pinned reviewed OSV archive, CVE List snapshot, PyPI file records | CVE scope, affected file hashes, VF candidates, exclusions |
+| `step02_cve_sample` | Step 1 snapshot, `cve_sample` protocol block, PyPI JSON metadata of the newest affected release | Sampling frame with eligibility, rule-based groups, frozen CVE sample and allocation report |
 | `step02_eda` | Frozen CVE package list, GitHub Repository Search and default-branch snapshots | Search frame, screening of up to 300 candidates and an EDA report |
 | `step03_cohort` | Frozen filtered EDA, declared quotas and pinned source archives | Primary and disjoint development cohorts with a hash-linked selection plan |
 | `step02_downstream` | GH Archive hourly evidence and GitHub metadata, tree and source snapshots | Independent activity frame and optional development capture |

@@ -16,6 +16,7 @@ from experiments.reachability_pipeline import (
     collection,
     common,
     step01_cves,
+    step02_cve_sample,
     step02_downstream,
     step02_eda,
     step03_cohort,
@@ -111,12 +112,13 @@ def work(tmp_path):
     return Workspace(tmp_path / "work", protocol)
 
 
-def cve_fixture(work, artifact=ARTIFACT):
+def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None):
     seed = work.path("raw/seed/seed.jsonl")
     write_rows(
         seed,
         [
-            {
+            ({"vulnerable_ref": vulnerable_ref} if vulnerable_ref else {})
+            | {
                 "advisory_id": GHSA,
                 "package_name": "Fixture_Lib",
                 "ecosystem": "PIP",
@@ -1054,3 +1056,120 @@ def test_capture_runtime_checks_installed_wheel_bytes(work, tmp_path):
     (installed / "fixture_lib.py").write_text("def api(): return 99", encoding="utf-8")
     with pytest.raises(ValueError, match="could not verify a unique locked wheel"):
         capture_runtime.capture(export, lock, runtime, installed, wheel.parent, output)
+
+
+SAMPLE_CONFIG = {
+    "size": 7,
+    "min_per_group": 2,
+    "max_per_cve": 1,
+    "max_per_distribution": 2,
+    "groups": [
+        {
+            "name": "web_http",
+            "classifier_prefixes": ["Topic :: Internet :: WWW/HTTP", "Framework :: Django"],
+        },
+        {"name": "data", "classifier_prefixes": ["Topic :: Database"]},
+    ],
+    "fallback_group": "other",
+    "unclassified_group": "unclassified",
+}
+
+
+def test_cve_sample_classifies_on_classifier_boundaries():
+    classify = step02_cve_sample.classify
+    assert classify(["Framework :: Pytest"], SAMPLE_CONFIG) == ("other", None)
+    assert classify(["Topic :: Internet :: WWW/HTTPS"], SAMPLE_CONFIG) == ("other", None)
+    assert classify(
+        ["Topic :: Database", "Topic :: Internet :: WWW/HTTP :: WSGI"], SAMPLE_CONFIG
+    ) == ("web_http", "Topic :: Internet :: WWW/HTTP :: WSGI")
+    assert classify(["Framework :: Django :: 4.2"], SAMPLE_CONFIG)[0] == "web_http"
+
+
+def test_cve_sample_quotas_keep_floor_then_largest_remainder():
+    quotas = step02_cve_sample.quotas
+    assert quotas({"a": 10, "b": 5, "c": 1, "d": 0}, 7, 2) == {"a": 3, "b": 3, "c": 1}
+    assert quotas({"a": 2, "b": 1}, 10, 2) == {"a": 2, "b": 1}
+    with pytest.raises(ValueError, match="cannot give 2 pairs"):
+        quotas({"a": 5, "b": 5, "c": 5}, 5, 2)
+
+
+def test_cve_sample_draw_applies_cve_and_distribution_caps():
+    def row(cve, dist):
+        return {"cve_id": cve, "distribution": dist}
+
+    candidates = {
+        "web_http": [
+            row("CVE-1", "django"),
+            row("CVE-2", "django"),
+            row("CVE-3", "django"),
+            row("CVE-6", "django"),
+            row("CVE-4", "flask"),
+        ],
+        "data": [row("CVE-1", "sqlalchemy"), row("CVE-5", "sqlalchemy")],
+    }
+    selected, skipped = step02_cve_sample.draw(
+        candidates, {"web_http": 3, "data": 2}, SAMPLE_CONFIG
+    )
+    assert [(item["cve_id"], item["distribution"]) for item in selected] == [
+        ("CVE-1", "sqlalchemy"),
+        ("CVE-2", "django"),
+        ("CVE-5", "sqlalchemy"),
+        ("CVE-3", "django"),
+        ("CVE-4", "flask"),
+    ]
+    assert skipped == {"web_http:CVE_CAP": 1, "web_http:DISTRIBUTION_CAP": 1}
+    assert [item["sample_order"] for item in selected] == list(range(1, len(selected) + 1))
+
+
+def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"size": 2})
+    args, _ = cve_fixture(work, vulnerable_ref=REV)
+    step01_cves.collect(work, **args)
+    stored(
+        work,
+        "pypi-json/fixture-lib/1.0.json",
+        "https://pypi.org/pypi/fixture-lib/1.0/json",
+        {
+            "info": {
+                "name": "Fixture_Lib",
+                "classifiers": ["Framework :: Django", "Topic :: Database"],
+            }
+        },
+        accept="application/json",
+    )
+    monkeypatch.setattr(
+        "requests.Session.get",
+        lambda *args, **kwargs: pytest.fail("sample must replay recorded metadata"),
+    )
+    saved = step02_cve_sample.collect(work, fetch=False)
+    assert step02_cve_sample.collect(work, fetch=False) == saved
+    [frame] = work.rows("cve_sample", "frame.jsonl")
+    assert (frame["status"], frame["group"], frame["vf_candidates"]) == ("ELIGIBLE", "web_http", 1)
+    [klass] = work.rows("cve_sample", "classification.jsonl")
+    assert (klass["version"], klass["rule"], klass["matched_classifier"]) == (
+        "1.0",
+        "CLASSIFIER_PREFIX",
+        "Framework :: Django",
+    )
+    [picked] = work.rows("cve_sample", "sample.jsonl")
+    assert (picked["cve_id"], picked["distribution"]) == (CVE, "fixture-lib")
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    assert report["groups"]["web_http"] == {
+        "frame_pairs": 1,
+        "frame_distributions": 1,
+        "quota": 1,
+        "selected": 1,
+        "shortfall": 0,
+    }
+    assert report["groups"]["data"]["frame_pairs"] == 0
+    assert "cve_sample" in step09_lookup.verify(work)["verified_stages"]
+
+
+def test_cve_sample_without_upstream_reference_is_not_eligible(work, monkeypatch):
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"size": 1})
+    args, _ = cve_fixture(work)
+    step01_cves.collect(work, **args)
+    step02_cve_sample.collect(work, fetch=False)
+    [frame] = work.rows("cve_sample", "frame.jsonl")
+    assert frame["status"] == "NO_VF_CANDIDATE"
+    assert work.rows("cve_sample", "sample.jsonl") == []

@@ -2,7 +2,8 @@
   "protocol_id": "pyshare-reachability-v2-draft",
   "frozen_on": null,
   "changelog": [
-    "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source."
+    "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source.",
+    "v2-draft (2026-12-09): added the cve_sample block for rule-based CVE sampling (step02_cve_sample)."
   ],
   "cutoff": "2026-12-01T00:00:00Z",
   "activity_start": "2026-11-01T00:00:00Z",
@@ -21,7 +22,11 @@
     "repository_scope": "in:readme language:Python is:public archived:false pushed:>={since}",
     "activity_window_days": 7,
     "search_created_from": "1970-01-01T00:00:00Z",
-    "search_page": {"per_page": 100, "sort": "updated", "order": "desc"},
+    "search_page": {
+      "per_page": 100,
+      "sort": "updated",
+      "order": "desc"
+    },
     "screen_limit": 300,
     "screen_limit_cap": 2500,
     "repo_target": 97
@@ -32,6 +37,45 @@
     "max_depth": 25,
     "pyflow_iterations": 50000,
     "pycg_iterations": 256
+  },
+  "cve_sample": {
+    "size": 12,
+    "min_per_group": 2,
+    "max_per_cve": 1,
+    "max_per_distribution": 2,
+    "groups": [
+      {
+        "name": "web_http",
+        "classifier_prefixes": [
+          "Topic :: Internet :: WWW/HTTP",
+          "Framework :: Django",
+          "Framework :: Flask",
+          "Framework :: FastAPI",
+          "Framework :: Pyramid",
+          "Framework :: Tornado",
+          "Framework :: Zope",
+          "Framework :: Plone",
+          "Framework :: Wagtail",
+          "Framework :: Bottle",
+          "Framework :: CherryPy",
+          "Framework :: Twisted"
+        ]
+      },
+      {
+        "name": "data",
+        "classifier_prefixes": [
+          "Topic :: Database"
+        ]
+      },
+      {
+        "name": "parsing_serialization",
+        "classifier_prefixes": [
+          "Topic :: Text Processing"
+        ]
+      }
+    ],
+    "fallback_group": "other",
+    "unclassified_group": "unclassified"
   },
   "rationale": {
     "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
@@ -48,6 +92,12 @@
     "discovery.repo_target": "PROVISIONAL. Mirrors repo_limit for the Wilson-bound screening estimate.",
     "analysis.max_depth": "PROVISIONAL. Shared depth bound for every backend. Hits are reported as abstentions.",
     "analysis.pyflow_iterations": "PROVISIONAL. Choose from the development-cohort saturation curve with equal time and memory for all backends (section III.5).",
-    "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends."
+    "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends.",
+    "cve_sample.size": "PILOT. 12 pairs to measure funnel yields before the main size is derived (proposal sections V and III.6).",
+    "cve_sample.min_per_group": "Floor of 2 pairs per non-empty group so every group yields at least two observations in the pilot; the rest is proportional to group frame size.",
+    "cve_sample.max_per_cve": "One slot per CVE, so a CVE affecting several distributions does not take several slots.",
+    "cve_sample.max_per_distribution": "At most 2 CVEs per distribution, so large frameworks with many advisories do not dominate the sample (proposal III.1).",
+    "cve_sample.groups": "Rule-based grouping by PyPI Trove classifiers of the newest affected release; the first matching group wins on a ' :: ' boundary. Web frameworks are listed by name because 'Framework ::' also covers non-web frameworks such as Pytest or Sphinx. 'Software Development :: Libraries :: Python Modules' is not used for parsing because most packages carry it.",
+    "cve_sample.unclassified_group": "Distributions without PyPI metadata or without classifiers form their own stratum and are reported, not dropped."
   }
 }

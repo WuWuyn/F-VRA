@@ -24,7 +24,7 @@ Trạng thái: ✅ đã chạy trên dữ liệu thật · 🟢 có code, chưa 
 |---|---|---|---|---|
 | 0 | Dọn nền: commit sạch, gom tham số vào protocol | Snapshot truy được về mã nguồn | 🆕 | II |
 | 1 | Snapshot CVE + PyPI tại cutoff | 1.605 cặp CVE–distribution, 175.001 version bị lỗi | ✅ | — |
-| 2 | Chọn mẫu CVE | Danh sách CVE khóa cứng | 🆕 | III.1 |
+| 2 | Chọn mẫu CVE | Danh sách CVE khóa cứng | 🟢 | III.1 |
 | 3 | Tìm repo qua manifest/lockfile | Ứng viên kèm version khai báo, đường cong share | 🟡 | III.2 |
 | 4 | Sàng và khóa cohort dev/main | `downstream/projects.jsonl` | 🟡 | III.3 |
 | 5 | Dựng môi trường, xác nhận exposure, tính loại dependency | Profile, exposure, độ sâu dependency | 🟡 | III.4 |
@@ -106,6 +106,12 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 ## III. Thiết kế theo từng bước
 
 ### III.1. Bước 2 — Chọn mẫu CVE
+
+> **Đã triển khai (09/12/2026)** trong [step02_cve_sample.py](step02_cve_sample.py), tham số nằm trong khối `cve_sample` của protocol. Điểm khác so với đề xuất:
+> - **Nhóm web/HTTP** liệt kê từng framework web (`Framework :: Django`, `Flask`, `FastAPI`…) thay cho `Framework ::*`, vì tiền tố này gồm cả Pytest và Sphinx.
+> - **Không dùng `Libraries :: Python Modules`** cho nhóm parsing, vì phần lớn package đều mang classifier này.
+> - **Thêm `max_per_cve = 1`**, để một CVE ảnh hưởng nhiều distribution chỉ chiếm một suất.
+> - **Bốc mẫu xoay vòng giữa các nhóm.** Nhóm thiếu ứng viên giữ nguyên phần thiếu và báo trong report, không chuyển suất sang nhóm khác.
 
 **Vấn đề.** Pilot 12 ca hiện dùng bốn nhóm chức năng do người phân loại, khó bảo vệ tính khách quan. Quota 3 ca mỗi nhóm không gắn với phân phối thật của 1.605 cặp.
 
