@@ -1,0 +1,218 @@
+# Reproducible CVE reachability benchmark
+
+This folder implements the CVE-to-VF protocol from frozen public sources through independently labeled structural reachability queries. Run the modules from the repository root with PyShare installed. Install the `reachability` extra for the bounded workers. PyCG is an optional installation and PyFlow loads from the vendored source.
+
+```powershell
+python -m pip install -e ".[dev,reachability]"
+python -m pip install -e vendor/pyflow/engine "pycg==0.0.8"
+```
+
+The second command prepares both comparison backends. PyShare alone uses the first command.
+
+Use one workspace per capture under `artifacts/pipeline_runs/` or another storage directory. The first command saves `protocol.json`. Every stage writes its output and a hash-linked manifest.
+
+`protocol.json` holds every setting that shapes the frame: the cutoff, the seed, the `discovery` block for GitHub Search and screening, and the analyzer bounds. The `rationale` entry gives the basis for each value and marks the provisional ones. With `require_clean_source: true`, a live request stops when `src/`, this folder or `pyproject.toml` has uncommitted changes. Each new receipt references `runner/source-<id>.json` with the pipeline commit. A pilot protocol can set the flag to false, and the record then keeps the changed paths and the tracked diff. Acquisition stages accept `--fetch` for missing responses. Omit it when replaying a frozen workspace. Keep the workspace on a filesystem that supports same-directory hard links for atomic publication.
+
+## Configure and run collection on Windows
+
+Set `GITHUB_TOKEN` in the Git-ignored `.env` at the repository root for live GitHub requests. On a fresh checkout, create the local file from the template.
+
+```powershell
+if (-not (Test-Path -LiteralPath '.env')) {
+    Copy-Item -LiteralPath '.env.example' -Destination '.env'
+}
+notepad .env
+```
+
+The PowerShell scripts load the root file through uv for live runs. Set `UV_ENV_FILE` to supply a different file. [uv environment file option](https://docs.astral.sh/uv/reference/cli/#uv-run--env-file)
+
+Run the following checkpoints from the repository root in PowerShell 7. Keep the same `-WorkDir` for a capture and review each report before continuing.
+
+```powershell
+$work = Join-Path $PWD 'artifacts\pipeline_runs\reachability'
+$captureArgs = @{ WorkDir = $work }
+
+# 1. Freeze the CVE and PyPI release evidence
+.\experiments\reachability_pipeline\run_collection.ps1 -Step 1 @captureArgs
+
+# 2a. Acquire and deduplicate the GitHub Search frame
+.\experiments\reachability_pipeline\run_downstream_eda.ps1 -DiscoveryOnly @captureArgs
+
+# 2b. Screen a seeded sample after reviewing discovery coverage
+.\experiments\reachability_pipeline\run_downstream_eda.ps1 @captureArgs
+```
+
+| Checkpoint | Evidence to retain under `$work` | Report to review |
+|---|---|---|
+| CVE and PyPI snapshot | `protocol.json`, `cves/`, and the archived CVE, advisory and PyPI inputs in `raw/` | `cves/collection-summary.json` |
+| GitHub discovery | `downstream-eda-filtered/protocol.json`, `downstream-eda-filtered/discovery/`, and the raw search pages and receipts | `downstream-eda-filtered/discovery/report.json` |
+| Screening | `downstream-eda-filtered/` and the raw repository metadata, default-branch commits and trees | `downstream-eda-filtered/report.json` |
+| Explicit cohort selection | `downstream/selection_plan.json`, `downstream/projects.jsonl`, the manifest and source archive receipts | `downstream/manifest.json` |
+
+Step 1 uses every row in the repository's CVE-to-VF seed, the same CVE List and reviewed advisory commits as the pilot, and PyPI Simple Index records captured in the workspace. Use `-CveArchive` to supply the complete codeload ZIP from the pinned revision. The five-record pilot ZIP is insufficient for this step.
+
+Discovery takes normalized distribution names with valid claims from the frozen CVE scope. For each package, GitHub searches the README for the evidence terms in `discovery.readme_evidence_terms`, by default `pip install <package>`, `uv add <package>`, `poetry add <package>`, or `pypi.org/project/<package>`. Each query uses `discovery.repository_scope`, with `pushed:>=` set to `activity_window_days` before the cutoff. If the combined search terms exceed the query length limit, the collector searches for each phrase and deduplicates the combined results. This EDA frame covers documented package references. Projects that declare the dependency only in a manifest can be absent from the frame.
+
+Discovery bounds repository creation time by the cutoff and captures pages of up to 100 results. Queries at the 1,000-result ceiling are split into disjoint creation-time ranges. The report records deduplicated counts, keyword overlap, and coverage exceptions. The exact queries and responses are retained with receipts in `raw/github/downstream-eda-filtered/`. When an original keyword capture exists, filtered Discovery reuses its creation-time bound if that bound precedes the cutoff, and saves its own protocol and receipts. The original keyword search can be replayed but not started again. The report sets `search_window_exceeds_cutoff` for a replayed capture whose bound falls after the cutoff.
+
+After each Search page, the console shows the current keyword, query status and match count for the current range, page counts, valid rows before deduplication, unique repository IDs, and the count and share of duplicate rows.
+
+Screening checks up to `discovery.screen_limit` candidates ordered by `rank(seed, "repo", repo_id)`. It records repository archive status and pins the default branch at the last commit before the cutoff. A head committed at or after the cutoff is replaced by the newest commit that the commits API lists with `until=<cutoff>`, and `revision_source` records `head_before_cutoff` or `history_walk`. The API orders that list by history rather than first parent. Repositories created after the cutoff are screened out. The row keeps the pinned SHA, committer date and the tree used to check Python source and dependency manifests. Package exposure is evaluated later against the resolved environment and the affected PyPI release. The report gives the screening outcomes, size distributions, and proposed screening budget for the main cohort.
+
+## Freeze the GitHub Search cohorts after EDA
+
+Review the filtered screening report and set `$mainQuota` and `$devQuota` to the chosen limits. Run the explicit selection command from the prepared collector environment.
+
+```powershell
+python -m experiments.reachability_pipeline.step03_cohort --work $work --repo-limit $mainQuota --dev-limit $devQuota --fetch
+```
+
+Selection takes up to the main quota of `ELIGIBLE_PROJECT` rows in the EDA seed order. It then ranks the remaining repo IDs with the `dev` namespace and takes up to the development quota. Reserve enough eligible repositories for development when choosing quotas for a benchmark with calibration. The manifest reports the quotas and the actual counts.
+
+`downstream/selection_plan.json` records the seed, input manifest hashes, selected repo IDs, commit SHAs and tree SHAs before source capture starts. `--fetch` allows requests for missing archives at those exact commits. Archive failures keep their slots and receipts. The stage publishes `downstream/projects.jsonl`, `manifest.json` and `manifest.sha256`. Step 4 reads those projects, Step 5 calibrates on `dev`, and Step 6 samples the primary cohort declared in the manifest as `github_search_eda`.
+
+## Replay a frozen capture
+
+Copy the complete workspace and check out the exact pipeline source used for capture. For a dirty checkout, include the relevant local changes and untracked pipeline files when saving the source. Share `.env.example` as the configuration template. Retain the raw response bodies and receipts with the manifests.
+
+When the bundle includes `runner/toolchain.json` and `runner/requirements.txt`, use the recorded Python version and package pins with both PowerShell scripts. Prepare the uv cache once on a fresh machine before using `-Offline`. [uv runner options](https://docs.astral.sh/uv/reference/cli/#uv-run)
+
+```powershell
+$toolchain = Get-Content -LiteralPath (Join-Path $work 'runner/toolchain.json') -Raw | ConvertFrom-Json
+$env:UV_PYTHON = $toolchain.python
+$captureArgs.RunnerRequirements = Join-Path $work 'runner/requirements.txt'
+$pinHash = (Get-FileHash -LiteralPath $captureArgs.RunnerRequirements -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($pinHash -ne $toolchain.requirements_sha256) {
+    throw 'Collector requirements hash mismatch.'
+}
+
+uv run --no-project --with-editable . --with-requirements $captureArgs.RunnerRequirements python --version
+```
+
+Check the saved evidence, then replay the completed checkpoints offline. If the bundle has collector pins, include them for the verification step as well.
+
+```powershell
+$verifyArgs = @('run', '--no-project', '--offline', '--with-editable', '.')
+if ($captureArgs.RunnerRequirements) {
+    $verifyArgs += @('--with-requirements', $captureArgs.RunnerRequirements)
+}
+uv @verifyArgs python -m experiments.reachability_pipeline.step09_lookup --work $work --verify
+
+.\experiments\reachability_pipeline\run_collection.ps1 -Step 1 -Offline @captureArgs
+.\experiments\reachability_pipeline\run_downstream_eda.ps1 -DiscoveryOnly -Offline @captureArgs
+.\experiments\reachability_pipeline\run_downstream_eda.ps1 -Offline @captureArgs
+```
+
+For a completed cohort capture, replay the selection with its saved quotas and archive receipts.
+
+```powershell
+$selection = Get-Content -LiteralPath (Join-Path $work 'downstream/selection_plan.json') -Raw | ConvertFrom-Json
+uv @verifyArgs python -m experiments.reachability_pipeline.step03_cohort --work $work --repo-limit $selection.repo_limit --dev-limit $selection.dev_limit
+```
+
+The saved `manifest.sha256` for each collection checkpoint is the expected SHA-256 of its `manifest.json`. Offline replay uses the saved bytes and checks write-once outputs. A new capture in a fresh workspace records its own GitHub results and capture times.
+
+For a completed capture using the original keyword search under `downstream-eda/`, add `-LegacySearch` to the offline Discovery or screening command to select those receipts explicitly.
+
+## Checkpoints after screening
+
+The runtime-profile stage consumes the frozen `downstream/projects.jsonl` with selected repo and commit IDs and hashed source archives.
+
+| Checkpoint | Evidence to retain |
+|---|---|
+| Cohort and runtime | Selection rules and membership, commit and source archive hashes, lockfiles, resolver and marker environment, installed wheel hashes and profile manifests |
+| Calibration and queries | Calibration trials and limits, runtime fingerprint, reviewed VF bindings, query IDs, sample and review queue |
+| Reviews | Reviewer inputs, path or frontier evidence, disagreements and adjudicated labels |
+| Evaluation | Run manifest, backend and runtime fingerprints, query order, budgets, outcomes and timings |
+
+See the stage commands below for those inputs. Replay calibration using the saved trials for the same profiles and runtime. For repeated timing runs, choose a new run name and retain its runtime fingerprint.
+
+## Stage entry points
+
+| Module | Inputs | Outputs |
+|---|---|---|
+| `step01_cves` | CVE-to-VF seed, pinned reviewed OSV archive, CVE List snapshot, PyPI file records | CVE scope, affected file hashes, VF candidates, exclusions |
+| `step02_eda` | Frozen CVE package list, GitHub Repository Search and default-branch snapshots | Search frame, screening of up to 300 candidates and an EDA report |
+| `step03_cohort` | Frozen filtered EDA, declared quotas and pinned source archives | Primary and disjoint development cohorts with a hash-linked selection plan |
+| `step02_downstream` | GH Archive hourly evidence and GitHub metadata, tree and source snapshots | Independent activity frame and optional development capture |
+| `step03_comparison` | Frozen activity heads, CVE distribution roster, reverse index or GitHub Search pages, optional deps.dev export | Alternative cohorts and page or screening audit |
+| `capture_runtime` | Hashed lock export, prepared installation and its wheelhouse | Verified active lock, installed inventory and copied wheels |
+| `step04_profiles` | Selected project snapshots and reviewed runtime captures | Verified environments, active lock evidence and scope sizes |
+| `step05_calibrate` | Development profiles and compute budget | App, package and environment limits and recorded trials |
+| `step06_queries` | Frozen captures and approved release VF bindings | Exposures, query IDs, stratified sample, review queues and reuse workload |
+| `step07_reviews` | Independent scored source reviews | Adjudicated labels and reviewer ledger |
+| `step08_evaluate` | Frozen query workload and optional independent labels | Tool decisions, traces, time, memory, source coverage and cache reuse |
+| `step09_lookup` | One CVE, repo, package or query ID | Joined evidence, or integrity verification with `--verify` |
+
+### Collect an independent activity frame for comparison
+
+Use a reviewed Git archive from `github/advisory-database` and a CVE List V5 baseline captured for the cutoff. `--advisory-git` or `--cve-git` can archive a full commit already available in a local Git checkout. Provide the full SHA so the script can validate the advisory Git archive comment and check the date when archiving from Git. Use `--cve-source-url` to record the baseline's release URL and keep its acquisition date with the archive. The default input seed is `data/pyshare_cve_vf_benchmark.jsonl`.
+
+```powershell
+$work = 'artifacts/pipeline_runs/reachability-activity'
+$advisorySha = '<full SHA of the pinned advisory commit>'
+python -m experiments.reachability_pipeline.step01_cves --work $work --advisories reviewed.zip --advisory-revision $advisorySha --cve-list cve-list.zip --fetch
+python -m experiments.reachability_pipeline.step02_downstream --work $work --screen-limit 1000 --dev-limit 20 --fetch
+python -m experiments.reachability_pipeline.step03_comparison --work $work --reverse-pages 150 --github-pages 100 --screen-limit 1000 --fetch
+```
+
+The command numbers are examples of operational budgets. Register the actual screening, page and development budgets before acquisition. The activity protocol defaults to activity observed in November 2026 UTC, seed `pyshare-reachability-v1`, and at most 97 projects and 97 reviewed queries. Each raw response records the request, capture time, content hash and outcome. The comparison uses the activity workspace's saved default-branch heads and keeps unfinished pagination and incomplete search shards visible. Existing activity captures use `activity` as the primary sample cohort on replay.
+
+A protocol can set `"activity_archive_source": "opendigger"` to use the independently collected OpenDigger hourly archives with the same push-event filters. Keep this in a separate workspace from the GH Archive cohort. Step 2 captures the provider manifest and verifies its compressed size and SHA-256 before reading the events. Optional UTC hour boundaries `activity_archive_start` and `activity_archive_end` select the hourly files by provider archive time. The event's `created_at` must still fall between `activity_start` and the exclusive `cutoff`.
+
+Supply `--alfadel python-projects-dataset.csv` to include the historical cohort as another comparison. Extract the CSV from the versioned dataset archive and preserve its original checksum. The comparison applies the same activity and pinned-commit rules to that catalog.
+
+For deps.dev, export JSONL from `bigquery-public-data.deps_dev_v1.Dependencies` at one `SnapshotAt` before the cutoff. Keep `System=PYPI`, `Dependency.System=PYPI` and rows whose dependency name and version occur in `cves/affected_releases.jsonl`. Include `SnapshotAt`, `System`, `Name`, `Version`, `Dependency`, `MinimumDepth` and `relatedProjects` from the version metadata. A source relationship uses `relationType: SOURCE_REPO` and `projectKey.id: github.com/OWNER/REPO`. Pass the export with `--deps-dev` and the timestamp with `--deps-dev-snapshot`. Reverse discovery results are candidate evidence and use the common GH Archive rule to verify the downstream head.
+
+### Capture a runtime profile
+
+Create one `profiles.jsonl` row per selected repo and commit with an evidenced default profile. The step accepts normalized runtime evidence from a prepared uv, Poetry or pip environment. It can also read real `pip inspect` and `pip install --report` JSON. All report and file references are `{path, sha256}`, relative to the input JSONL. The lockfile and application prefix are paths inside the GitHub source archive and include its wrapper directory when present.
+
+| Profile field | Required evidence |
+|---|---|
+| `repo_id`, `commit_sha` | Exact keys from `downstream/projects.jsonl` or `comparison/projects.jsonl` |
+| `lockfile`, `lockfile_sha256` | Lock at the recorded commit |
+| `profile` | `name`, `command`, `application_prefix`, and qualified `entry_points` |
+| `profile_evidence` | Capture of the profile documentation or deployment configuration |
+| `environment` | `python_version`, `image_digest`, `resolver`, `python_abi`, `sys_platform`, `platform_machine`, `wheel_tags`, plus the active extras, groups and markers |
+| `active_lock` | JSON with the same `environment`, `lockfile_sha256` and exact `packages` |
+| `installed` | JSON with the same `environment`, exact `packages` and `capture_method` |
+| `pip_inspect`, `pip_install_report` | Alternative to `installed`. `bootstrap_packages` explicitly identifies bootstrap tools in the inspection when needed |
+| `wheels` | Map from installed wheel SHA-256 to a file reference. A PyPI wheel may also be retrieved by its locked hash when `--fetch` is enabled |
+
+Each package in the inventory has `distribution`, `version`, `artifact_sha256`, and optionally `dependency_type` with value `direct`, `transitive`, or `unknown`. A captured sdist installation can provide `built_wheel_sha256` in the installed inventory and the built file in `wheels`. This links the installed source to its original PyPI sdist. A release with missing source remains in the exposure audit.
+
+The wheel-based helper can create the neutral evidence from a hashed requirements export made by the project's locked resolver. Supply `environment.json` with the target's complete PEP 508 marker environment in `markers`, supported `wheel_tags`, and the same fields listed above. The helper compares installed files and `.dist-info` metadata against the exact hashed wheels. It reads a prepared environment without executing the application. Log the resolver command and version in the profile evidence. Use `direct_dependencies` for an explicit normalized direct set when available.
+
+```powershell
+python -m experiments.reachability_pipeline.capture_runtime --export runtime-requirements.txt --lockfile uv.lock --environment environment.json --site-packages captured-env/Lib/site-packages --wheelhouse wheelhouse --output evidence/runtime
+python -m experiments.reachability_pipeline.step04_profiles --work $work --profiles profiles.jsonl --fetch
+python -m experiments.reachability_pipeline.step05_calibrate --work $work --worker-hours 8 --scheduled-slots 240 --memory-mib 1536
+```
+
+The calibration example allocates 8 worker-hours across 240 scheduled jobs, yielding 120 seconds per job. Declare the actual budget and machine before measuring. The memory limit is checked using worker RSS samples. The calibration locks the largest passing size prefix per dimension. `--trials` can import an archived `trials.jsonl` from another workspace with its original calibration `manifest.json` beside it. Keep the original measurements for exact replay.
+
+### Freeze VF bindings and adjudicate queries
+
+```powershell
+python -m experiments.reachability_pipeline.step06_queries --work $work --preview
+python -m experiments.reachability_pipeline.step06_queries --work $work --vf-bindings vf-bindings.jsonl
+python -m experiments.reachability_pipeline.step07_reviews --work $work --reviews reviewed-queries.jsonl
+```
+
+Review `vf_preview/vf_review_queue.jsonl` against the exact installed source. A VF binding JSONL row contains `cve_id`, `distribution`, `version`, `artifact_sha256`, `reviewer`, `complete`, an `evidence` file reference, and `targets` entries with `file` and `qualified_name`. Use the actual wheel member path. The binder verifies wheel identity and records the definition hash and line range. The query builder publishes all confirmed exposures and a sample of eligible queries from the frozen primary cohort. Its manifest reports nested `exposure_levels`. `EXPOSURE_CONFIRMED` requires the installed artifact hash, a PyPI origin and a compatible Python and platform. `ARTIFACT_MATCH` adds affected files that the profile's Python or platform cannot install. `LOCK_MATCH` adds locks without a verified environment or PyPI origin. It records scope and size failures in the same cohort.
+
+Give two independent reviewers `queries/review_queue.jsonl` with the pinned evidence. Each review JSONL row requires `query_stage_id` from `queries/manifest.json`, `query_id`, `reviewer`, `decision`, `reason`, and an `evidence` file reference. Use `REACHABLE` with a root-to-VF `path` and `target_vf_id`. Use `UNREACHABLE_IN_SCOPE` with `frontier_complete: true` and all `covered_vf_ids`. Use `UNKNOWN` for incomplete evidence. A third reader can submit `role: adjudicator` when the two decisions disagree. A new review release can use `--name reviews-v2`.
+
+### Evaluate and inspect
+
+```powershell
+python -m experiments.reachability_pipeline.step08_evaluate --work $work --name run-cold --backend pyshare --backend pyflow --backend pycg --reviews reviews
+python -m experiments.reachability_pipeline.step08_evaluate --work $work --name run-reuse --backend pyshare --policy progressive-shared --workload reuse
+python -m experiments.reachability_pipeline.step09_lookup --work $work --cve CVE-2025-43859 --reviews reviews --run run-cold
+python -m experiments.reachability_pipeline.step09_lookup --work $work --verify
+```
+
+Use `--repo`, `--package` with optional `--version`, or `--query-id` for other views. Each evaluation starts from recorded source with an empty analysis cache. PyShare `project-local` retains summaries within a project environment. `eager-shared` builds compatible import-root summaries before queries and includes that time in the total. `progressive-shared` requests the same summaries as the search encounters their import roots. Reuse records the package key, API demand, actual reads and builds, and stored bytes. PyFlow and PyCG run fresh from the same staged source. A backend timeout or missing graph evidence is an abstention and does not change the reference label.
+
+Copy the frozen workspace with its raw evidence and exact analysis code revision for reproduction. Use `step09_lookup --verify` before replay. The collected membership, query IDs and labels are content-addressed. Repeated timing runs use distinct run names and record the runtime fingerprint. The [offline regression fixture](../../tests/unit/test_cve_reachability_pipeline.py) exercises the whole pipeline on temporary inputs.

@@ -80,6 +80,7 @@ class ReachabilityQueryEngine:
         *,
         max_depth: int = 25,
         max_paths: int = 100,
+        exact_targets: bool = False,
     ) -> None:
         if max_depth < 1:
             raise ValueError("max_depth must be at least 1")
@@ -90,6 +91,7 @@ class ReachabilityQueryEngine:
         self.vulnerabilities = vulnerabilities
         self.max_depth = max_depth
         self.max_paths = max_paths
+        self.exact_targets = exact_targets
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -249,6 +251,8 @@ class ReachabilityQueryEngine:
         """
         if target in self.vulnerabilities:
             return target
+        if self.exact_targets:
+            return None
 
         best: Optional[str] = None
         best_score = 0

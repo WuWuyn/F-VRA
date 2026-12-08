@@ -1,0 +1,53 @@
+{
+  "protocol_id": "pyshare-reachability-v2-draft",
+  "frozen_on": null,
+  "changelog": [
+    "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source."
+  ],
+  "cutoff": "2026-12-01T00:00:00Z",
+  "activity_start": "2026-11-01T00:00:00Z",
+  "seed": "pyshare-reachability-v1",
+  "require_clean_source": true,
+  "repo_limit": 97,
+  "query_limit": 97,
+  "discovery": {
+    "source": "github-repository-search",
+    "readme_evidence_terms": [
+      "pip install {package}",
+      "uv add {package}",
+      "poetry add {package}",
+      "pypi.org/project/{package}"
+    ],
+    "repository_scope": "in:readme language:Python is:public archived:false pushed:>={since}",
+    "activity_window_days": 7,
+    "search_created_from": "1970-01-01T00:00:00Z",
+    "search_page": {"per_page": 100, "sort": "updated", "order": "desc"},
+    "screen_limit": 300,
+    "screen_limit_cap": 2500,
+    "repo_target": 97
+  },
+  "analysis": {
+    "backend": "pyshare",
+    "ast_adapter": "stdlib-ast",
+    "max_depth": 25,
+    "pyflow_iterations": 50000,
+    "pycg_iterations": 256
+  },
+  "rationale": {
+    "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
+    "seed": "Public string for every hash ranking, fixed before any sample was drawn.",
+    "require_clean_source": "A live capture must record a committed pipeline revision so the code that produced the evidence can be checked out again. Pilot protocols may set false; receipts then record the dirty state and the patch.",
+    "repo_limit": "PROVISIONAL. 97 equals the Cochran size for one proportion at 95% confidence and a 10% margin (1.96^2 x 0.25 / 0.1^2 = 96.04). That size applies to labeled queries, not repositories. Replace after the pilot (proposal section III.6).",
+    "query_limit": "PROVISIONAL. Same origin as repo_limit. Replace with the query target derived from the pilot design effect (proposal section III.6).",
+    "discovery.readme_evidence_terms": "PROVISIONAL. README installation phrases from the earlier EDA. The proposal replaces this source with manifest and lockfile search (section III.2).",
+    "discovery.activity_window_days": "PROVISIONAL. 7 days reproduces the earlier pushed:>=2026-11-24 filter. Choose from the 30/90/365-day sensitivity analysis before freezing (section III.3).",
+    "discovery.search_created_from": "Lower bound used only to split Repository Search into disjoint creation-time shards below the 1,000-result ceiling.",
+    "discovery.search_page": "GitHub maximum page size. The sort order affects which repositories fill truncated shards, so truncation is reported per query.",
+    "discovery.screen_limit": "PROVISIONAL. Operational budget for the first screening round, without a statistical basis.",
+    "discovery.screen_limit_cap": "PROVISIONAL. Upper bound on the recommended screening budget, set by request cost.",
+    "discovery.repo_target": "PROVISIONAL. Mirrors repo_limit for the Wilson-bound screening estimate.",
+    "analysis.max_depth": "PROVISIONAL. Shared depth bound for every backend. Hits are reported as abstentions.",
+    "analysis.pyflow_iterations": "PROVISIONAL. Choose from the development-cohort saturation curve with equal time and memory for all backends (section III.5).",
+    "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends."
+  }
+}

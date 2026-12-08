@@ -14,6 +14,8 @@ from pyshare.evaluation.environment import EnvironmentResolver, build_environmen
 from pyshare.evaluation.io import read_parquet, write_json, write_parquet
 from pyshare.evaluation.metrics import vf_input_quality
 from pyshare.evaluation.oracle import adjudicate_oracle, import_oracle
+from pyshare.evaluation.reachability_dataset import freeze_reachability_dataset
+from pyshare.evaluation.reachability_run import BACKENDS, OPTIONS, run_reachability_dataset
 from pyshare.evaluation.reports import generate_report
 from pyshare.evaluation.runner import ExperimentRunner
 from pyshare.evaluation.rq3 import (
@@ -66,6 +68,47 @@ def freeze(
         REPO_ROOT, output_dir, manifest=projects, benchmark=benchmark,
         protocol=protocol, resolved_packages=resolved_packages,
     ), indent=2))
+
+
+@app.command("freeze-reachability")
+def freeze_reachability(
+    inputs: Path = typer.Option(..., help="Archived cohort, environment and advisory captures."),
+    inputs_sha256: str = typer.Option(..., help="Recorded SHA-256 of the capture file."),
+    output: Path = typer.Option(..., help="New directory for the cohort, review queue and labels."),
+    reviews: Path | None = typer.Option(None, help="Archived independent review log."),
+    reviews_sha256: str | None = typer.Option(None, help="Recorded SHA-256 of the review log."),
+) -> None:
+    """Replay a new reachability benchmark cohort and its frozen reviews."""
+    try:
+        result = freeze_reachability_dataset(inputs, inputs_sha256, output, reviews=reviews, reviews_sha256=reviews_sha256)
+    except (OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps(result, indent=2))
+
+
+@app.command("run-reachability")
+def run_reachability(
+    dataset: Path = typer.Option(..., help="Directory published by freeze-reachability."),
+    manifest_sha256: str = typer.Option(..., help="Recorded SHA-256 of the dataset manifest."),
+    inputs: Path = typer.Option(..., help="Original capture file beside its source archives."),
+    output: Path = typer.Option(..., help="New directory for observations and wall times."),
+    backend: list[str] = typer.Option(list(BACKENDS), "--backend"),
+    query_id: list[str] = typer.Option([], "--query-id"),
+    timeout: float = typer.Option(45, "--timeout-s"),
+    repeats: int = typer.Option(1),
+    max_depth: int = typer.Option(OPTIONS["max_depth"], help="Shared search depth bound for every backend."),
+    pyflow_iterations: int = typer.Option(OPTIONS["pyflow_iterations"], help="PyFlow fixpoint iteration bound."),
+    pycg_iterations: int = typer.Option(OPTIONS["pycg_iterations"], help="PyCG iteration bound."),
+) -> None:
+    """Run a frozen source-only benchmark with the selected backends."""
+    options = {"max_depth": max_depth, "pyflow_iterations": pyflow_iterations, "pycg_iterations": pycg_iterations}
+    try:
+        result = run_reachability_dataset(dataset, manifest_sha256, inputs, output, backends=tuple(backend),
+                                         query_ids=tuple(query_id), timeout_s=timeout, repeats=repeats,
+                                         options=options)
+    except (OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps(result, indent=2))
 
 
 @app.command("build-env")

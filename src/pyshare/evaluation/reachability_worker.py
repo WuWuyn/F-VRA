@@ -1,0 +1,156 @@
+"""Source-only backends used by the reachability benchmark worker process."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import platform
+import sys
+import tokenize
+from collections import deque
+from pathlib import Path
+
+
+def _graph_observations(adjacency, roots, targets) -> dict:
+    available = roots & adjacency.keys()
+    parents = dict.fromkeys(available)
+    queue = deque(sorted(available))
+    while queue:
+        caller = queue.popleft()
+        for callee in sorted(set(adjacency.get(caller, ())) - parents.keys()):
+            parents[callee] = caller
+            queue.append(callee)
+    hits = sorted(targets & parents.keys())
+    paths = []
+    for target in hits:
+        chain = [target]
+        while (caller := parents[chain[-1]]) is not None:
+            chain.append(caller)
+        paths.append({"target": target, "chain": chain[::-1]})
+    callees = {callee for outgoing in adjacency.values() for callee in outgoing}
+    return {
+        "matched_entry_points": sorted(available), "vf_nodes": sorted(targets & (adjacency.keys() | callees)),
+        "vf_with_incoming": sorted(targets & callees), "vf_hits": hits, "paths": paths,
+        "graph_nodes": len(adjacency),
+        "graph_edges": sum(map(len, adjacency.values())),
+    }
+
+
+def _pyshare(source: Path, entry_files, roots, targets, options) -> dict:
+    from pyshare.analysis.callgraph.project_builder import ProjectIndex, WorklistProjectAnalyzer
+    from pyshare.reachability.engine import ReachabilityQueryEngine
+    from pyshare.reachability.service import load_package_source_summaries
+
+    app = source / "app"
+    index = ProjectIndex(app).build()
+    seeds = [node for node in index.def_registry if node.qualified_name in roots]
+    graph, usage = WorklistProjectAnalyzer(index).run(seeds)
+    summaries = load_package_source_summaries([
+        f"{path.stem}={path}" for path in sorted((source / "deps").iterdir()) if path.is_dir() or path.suffix == ".py"
+    ])
+    query = ReachabilityQueryEngine(usage, summaries, targets, max_depth=options["max_depth"], exact_targets=True)
+    answer = query.check_reachability()
+    recorded = {node.identity_string for node in usage}
+    for summary in summaries.values():
+        recorded.update(summary.inner_summary)
+        for callees in (*summary.inner_summary.values(), *summary.outer_summary.values()):
+            recorded.update(callees)
+    return {
+        "matched_entry_points": sorted({node.qualified_name for node in seeds}),
+        "vf_nodes": sorted(targets & recorded), "vf_hits": sorted({path.vulnerable_target for path in answer.paths}),
+        "app_graph_edges": len(graph.edges), "package_summaries": len(summaries),
+        "unresolved_frontier": len(answer.unresolved_frontier),
+    }
+
+
+def _source(path: Path) -> str:
+    with tokenize.open(path) as stream:
+        return stream.read()
+
+
+def _pyflow(source: Path, entry_files, roots, targets, options) -> dict:
+    from pyflow.analysis.callgraph.constraint_based.engine import ConstraintCallGraphBuilder
+    from pyflow.analysis.callgraph.constraint_based.model import AnalysisOptions
+
+    tree = source / "tree"
+    entry = tree / min(entry_files)
+    builder = ConstraintCallGraphBuilder(
+        _source(entry), entry_path=str(entry), project_root=str(tree), canonical_entry_names=True,
+        additional_sources={str(path): _source(path) for path in sorted(tree.rglob("*.py")) if path != entry},
+        options=AnalysisOptions(
+            context_sensitive=True, context_depth=1, allow_fixture_graph_loading=False,
+            analyze_reachable_only=True, explicit_seed_scope_names=tuple(sorted(roots)),
+            skip_external_modules=True, skip_stdlib_modules=True, fixpoint_max_seconds=None,
+            fixpoint_max_iterations=options["pyflow_iterations"],
+        ),
+    )
+    adjacency = builder.build().get()
+    return _graph_observations(adjacency, roots, targets) | {
+        "indexed_modules": len(builder.modules), "solver_converged": not builder.fixpoint_truncated,
+    }
+
+
+def _pycg(source: Path, entry_files, roots, targets, options) -> dict:
+    if importlib.util.find_spec("pycg") is None:
+        import PyCG
+        sys.modules["pycg"] = PyCG
+    from pycg import utils
+    from pyflow.analysis.callgraph import pycg_based
+
+    normalize = utils.to_mod_name
+    utils.to_mod_name = lambda name, *args: normalize(name.replace("\\", "/"), *args)
+    tree = source / "tree"
+    entry = tree / min(entry_files)
+    files = sorted(str(path) for path in tree.rglob("*.py"))
+    telemetry = {}
+
+    class FullScope(pycg_based.CallGraphGeneratorPyCG):
+        def __init__(self, entry_points, package, max_iter, operation):
+            super().__init__(files, package, options["pycg_iterations"], operation)
+
+        def do_pass(self, processor, *args, **kwargs):
+            if processor.__name__ == "CallGraphProcessor":
+                telemetry["solver_converged"] = self.has_converged()
+            super().do_pass(processor, *args, **kwargs)
+
+        def analyze(self):
+            super().analyze()
+            telemetry.update(_graph_observations(self.output(), roots, targets))
+            indexed = {Path(row["filename"]).as_posix() for row in self.output_internal_mods().values() if row["filename"]}
+            telemetry["indexed_files"] = len(indexed & {Path(path).relative_to(tree).as_posix() for path in files})
+
+    pycg_based.CallGraphGeneratorPyCG = FullScope
+    pycg_based.extract_call_graph_pycg(
+        _source(entry), source_path=str(entry), project_root=str(tree), max_import_depth=None, use_fixture_fallback=False,
+    )
+    return telemetry
+
+
+def install_source_guard(source: Path) -> None:
+    source = source.resolve()
+
+    def guard(event, args):
+        if event == "exec" and args and hasattr(args[0], "co_filename"):
+            filename = args[0].co_filename
+            if filename and not filename.startswith("<") and Path(filename).resolve().is_relative_to(source):
+                raise RuntimeError("analysis input must not execute")
+        if event in {"socket.connect", "subprocess.Popen"}:
+            raise RuntimeError("benchmark worker is source-only")
+
+    platform.machine()
+    sys.addaudithook(guard)
+
+
+def main() -> None:
+    backend, source_path, request_path = sys.argv[1:]
+    source = Path(source_path).resolve()
+    request = json.loads(Path(request_path).read_bytes())
+    install_source_guard(source)
+    adapter = {"pyshare": _pyshare, "pyflow": _pyflow, "pycg": _pycg}[backend]
+    result = adapter(source, request["entry_files"], set(request["entry_points"]),
+                     set(request["vf_targets"]), request["options"])
+    print("RESULT " + json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
