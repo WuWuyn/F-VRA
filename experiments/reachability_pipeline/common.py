@@ -21,8 +21,13 @@ from pyshare.evaluation.contracts import digest
 DEFAULT_PROTOCOL = Path(__file__).with_name("protocol.json")
 HTTP_TIMEOUT = (15, 120)
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Code whose bytes decide what a capture records.
-SOURCE_PATHS = ("src", "experiments/reachability_pipeline", "pyproject.toml")
+# Code whose bytes decide what a capture records. Markdown notes are excluded.
+SOURCE_PATHS = (
+    "src",
+    "experiments/reachability_pipeline",
+    "pyproject.toml",
+    ":(exclude,glob)**/*.md",
+)
 
 
 class EvidenceError(ValueError):
@@ -306,7 +311,8 @@ class RawCapture:
         ):
             raise EvidenceError(
                 "live capture requires committed pipeline source "
-                f"({', '.join(SOURCE_PATHS)}); commit the changes or use a pilot "
+                f"({', '.join(p for p in SOURCE_PATHS if not p.startswith(':'))}); "
+                "commit the changes or use a pilot "
                 "protocol with require_clean_source set to false"
             )
         record = {key: state[key] for key in ("source_commit", "source_dirty")}
