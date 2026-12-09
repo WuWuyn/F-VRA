@@ -161,9 +161,12 @@
     "sbom.request_interval_seconds": "0.65 s keeps below GitHub's dependency_sbom limit of 100 requests per minute.",
     "sbom.web_frameworks": "PyPI distributions of web frameworks and web UI servers; one of them must be in the dependency graph. Step 4 still requires a framework entry point in runtime code.",
     "sbom.max_pypi_packages": "Above 150 PyPI packages in the SBOM or the largest lockfile a repository is labelled large_environment and kept (changed from an exclusion on 2026-12-09, before any Step 4 result). Its environment may not install or its call graph may not converge; its pairs are then reported and discussed, not counted as reachable or unreachable.",
-    "lockfiles": "Step 3c lists the git tree at the last default-branch commit before the cutoff and reads the dependency files in the root and in the folders where Step 3a found one, at that commit, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, the locked release is pure Python (the study builds and analyses the vulnerable package itself), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
-    "lockfiles.request_interval_seconds": "0.75 s between contents API requests, below GitHub's secondary limits for one token.",
-    "lockfiles.max_files": "At most 20 dependency files read per repository, shallowest first. Files come from one git tree listing at the commit before the cutoff, in the root and in the folders where Step 3a found a dependency file (added on 2026-12-09 after reachability-v5: Code Search had returned only pyproject.toml for repositories whose SBOM showed a lockfile, losing 45 CVEs).",
+    "lockfiles": "Step 3c lists the git tree (GraphQL, many repositories per request) at the last default-branch commit before the cutoff and reads the dependency files in the root and in the folders where Step 3a found one, at that commit, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, the locked release is pure Python (the study builds and analyses the vulnerable package itself), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
+    "lockfiles.request_interval_seconds": "0.75 s between GraphQL requests per worker thread.",
+    "lockfiles.max_folders": "At most 10 folders listed per repository: the root and the shallowest folders where Step 3a found a dependency file.",
+    "lockfiles.tree_batch_size": "25 repositories per GraphQL tree request; 25 repositories with three files each answered in 5 s at cost 1 on 2026-12-09.",
+    "lockfiles.blob_batch_size": "20 files per GraphQL blob request, so a response stays near a few MB when lockfiles reach 300 KB; a failed request is split in half.",
+    "lockfiles.max_files": "At most 20 dependency files read per repository, shallowest first. Files come from a GraphQL git tree listing (two levels) at the commit before the cutoff, in the root and in the folders where Step 3a found a dependency file (added on 2026-12-09 after reachability-v5: Code Search had returned only pyproject.toml for repositories whose SBOM showed a lockfile, losing 45 CVEs).",
     "lockfiles.compiled_suffixes": "Files in an sdist that need a compiler or ship native code; a release without wheels that holds any of them is not pure Python.",
     "lockfiles.extension_markers": "Text in setup.py that declares a compiled extension; a release without wheels whose setup.py holds any of them is not pure Python."
   },
@@ -313,6 +316,9 @@
     "request_interval_seconds": 0.75,
     "compiled_suffixes": [".c", ".cc", ".cpp", ".cxx", ".h", ".pyx", ".pxd", ".rs", ".f90", ".so", ".pyd"],
     "max_files": 20,
+    "max_folders": 10,
+    "tree_batch_size": 25,
+    "blob_batch_size": 20,
     "extension_markers": ["Extension(", "ext_modules", "cythonize", "setuptools_rust", "RustExtension", "cffi_modules"]
   },
   "screen": {

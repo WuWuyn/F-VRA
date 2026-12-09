@@ -2,15 +2,19 @@
 
 Input repositories are those that pass Step 3b and either pass the SBOM screen
 or have no SBOM (`SBOM_UNAVAILABLE`, GitHub keeps no dependency graph for them,
-mostly repositories created in 2025-2026). For each, the git tree at the last
-default-branch commit before the cutoff (Step 3b) is listed once
-(`raw/github/trees/`), and every dependency file (requirements files,
-`pyproject.toml`, `Pipfile`, `poetry.lock`, `uv.lock`, `Pipfile.lock`) in the
-root or in a folder where Step 3a found one is read through the contents API at
-that commit (`raw/github/contents/`), at most `lockfiles.max_files` per
-repository, shallowest first. Code Search misses many lockfiles beside a
-manifest it does return. When the tree cannot be listed, the files Step 3a
-found and the root `pyproject.toml` are read.
+mostly repositories created in 2025-2026). Everything is read through GitHub
+GraphQL `object(expression: "<commit>:<path>")` at the last default-branch
+commit before the cutoff (Step 3b), many repositories per request, with
+receipts under `raw/github/graphql/tree/` and `raw/github/graphql/blob/`; a
+failed request is split in half. First, two levels of the tree under the root
+and under each folder where Step 3a found a dependency file (at most
+`lockfiles.max_folders`, `lockfiles.tree_batch_size` repositories per request).
+Then every dependency file (requirements files, `pyproject.toml`, `Pipfile`,
+`poetry.lock`, `uv.lock`, `Pipfile.lock`) in those folders or a `requirements/`
+folder below them, at most `lockfiles.max_files` per repository, shallowest
+first (`lockfiles.blob_batch_size` files per request). Code Search misses many
+lockfiles beside a manifest it does return. When no tree is returned, the
+files Step 3a found and the root `pyproject.toml` are read.
 
 A repository keeps the first rule it fails, or `PASS`:
 
@@ -53,11 +57,12 @@ import ast
 import io
 import json
 import tarfile
+import threading
 import tomllib
 import zipfile
 from collections import Counter, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
-from urllib.parse import quote
 
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
@@ -72,12 +77,12 @@ from .common import (
     print_result,
     read_json,
 )
-from .step03_discovery import EXACT, PARSERS, get, match_level
+from .step03_discovery import EXACT, PARSERS, match_level
+from .step03b_repos import post
 
 STAGE = "lockfiles"
-CONTENTS_URL = "https://api.github.com/repos/{repo}/contents/{path}"
-TREE_URL = "https://api.github.com/repos/{repo}/git/trees/{sha}"
-SETTING_KEYS = ("request_interval_seconds", "compiled_suffixes", "extension_markers", "max_files")
+SETTING_KEYS = ("request_interval_seconds", "compiled_suffixes", "extension_markers", "max_files", "tree_batch_size", "blob_batch_size", "max_folders")
+TREE_FRAGMENT = "fragment T on Tree { entries { path type object { ... on Tree { entries { path type } } } } }"
 LOCKS = ("poetry.lock", "uv.lock", "Pipfile.lock")
 MANIFESTS = ("pyproject.toml", "requirements.txt", "Pipfile")
 RANK = {"LOCK_MATCH": 2, "CONSTRAINT_MATCH": 1, "NO_MATCH": 0}
@@ -154,16 +159,87 @@ def depth(graph: dict, roots: set, target: str) -> int | None:
     return seen.get(target)
 
 
-def tree_paths(raw: RawCapture, repo: dict, interval: float) -> tuple[list[str] | None, dict]:
-    """Blob paths at the commit before the cutoff, or None when the tree cannot be listed."""
-    url = TREE_URL.format(repo=repo["full_name"], sha=repo["head_before_cutoff"])
-    path, receipt = get(raw, f"github/trees/{repo['repo_id']}.json", url, params={"recursive": "1"}, accept="application/vnd.github+json", min_interval=interval)
-    record = {"http_status": receipt["status"], "receipt": raw.evidence(path)}
-    if receipt["status"] != 200:
-        return None, record
-    data = read_json(path)
-    record["truncated"] = bool(data.get("truncated"))
-    return [item["path"] for item in data.get("tree") or [] if item.get("type") == "blob"], record
+def tree_query(batch: list[tuple[dict, list[str]]]) -> str:
+    """Two levels of the git tree under each folder, per repository, at the commit before the cutoff."""
+    parts = []
+    for index, (repo, folders) in enumerate(batch):
+        sha = repo["head_before_cutoff"]
+        trees = " ".join(
+            f"t{number}: object(expression: {json.dumps(sha + ':' + ('' if folder == '.' else folder))}) {{ ...T }}"
+            for number, folder in enumerate(folders)
+        )
+        parts.append(f"a{index}: node(id: {json.dumps(repo['node_id'])}) {{ ... on Repository {{ {trees} }} }}")
+    return "query { " + " ".join(parts) + " rateLimit { cost } }\n" + TREE_FRAGMENT
+
+
+def blob_query(batch: list[tuple[dict, str]]) -> str:
+    """The text of each (repository, path) at the commit before the cutoff."""
+    parts = [
+        f"a{index}: node(id: {json.dumps(repo['node_id'])}) {{ ... on Repository {{ "
+        f"object(expression: {json.dumps(repo['head_before_cutoff'] + ':' + path)}) {{ ... on Blob {{ byteSize isTruncated isBinary text }} }} }} }}"
+        for index, (repo, path) in enumerate(batch)
+    ]
+    return "query { " + " ".join(parts) + " rateLimit { cost } }"
+
+
+def fetch_aliases(raw: RawCapture, kind: str, batch: list, build, interval: float, calls: list) -> list:
+    """(data, receipt, alias) per item; a failed or incomplete request is split in half, recursively."""
+    body = {"query": build(batch)}
+    path, receipt = post(raw, f"github/graphql/{kind}/{digest(body)}.json", body, interval)
+    data = {}
+    if receipt["status"] == 200:
+        try:
+            data = read_json(path)
+        except ValueError:
+            data = {}
+    found = data.get("data") or {}
+    complete = all(f"a{index}" in found for index in range(len(batch)))
+    calls.append({"pass": kind, "items": len(batch), "http_status": receipt["status"], "receipt": raw.evidence(path), "resolved": complete})
+    if complete:
+        return [(found[f"a{index}"], raw.evidence(path), f"a{index}") for index in range(len(batch))]
+    if len(batch) == 1:
+        return [(None, raw.evidence(path), None)]
+    middle = len(batch) // 2
+    return fetch_aliases(raw, kind, batch[:middle], build, interval, calls) + fetch_aliases(raw, kind, batch[middle:], build, interval, calls)
+
+
+def run_batches(work: Workspace, fetch: bool, workers: int, kind: str, items: list, size: int, build, interval: float) -> tuple[list, list]:
+    """fetch_aliases over fixed batches in threads; results keep item order."""
+    chunks = [items[start : start + size] for start in range(0, len(items), size)]
+    local = threading.local()
+
+    def run(chunk):
+        if not hasattr(local, "raw"):
+            local.raw = RawCapture(work, fetch)
+        calls: list = []
+        return fetch_aliases(local.raw, kind, chunk, build, interval, calls), calls
+
+    results, calls = [], []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for number, (found, chunk_calls) in enumerate(pool.map(run, chunks), start=1):
+            results.extend(found)
+            calls.extend(chunk_calls)
+            if number % 20 == 0 or number == len(chunks):
+                print(f"Step 3c   {kind}   {number}/{len(chunks)} batches", flush=True)
+    return results, calls
+
+
+def blob_paths(node: dict | None, folders: list[str]) -> list[str] | None:
+    """Blob paths in the listed folders and one level below, or None when no tree was returned."""
+    trees = [((node or {}).get(f"t{number}"), folder) for number, folder in enumerate(folders)]
+    if not any(tree for tree, _ in trees):
+        return None
+    paths = set()
+    for tree, folder in trees:
+        prefix = "" if folder == "." else folder + "/"
+        for entry in (tree or {}).get("entries") or []:
+            name = entry["path"] if entry["path"].startswith(prefix) else prefix + entry["path"]
+            if entry["type"] == "blob":
+                paths.add(name)
+            for child in ((entry.get("object") or {}).get("entries") or []) if entry["type"] == "tree" else []:
+                if child["type"] == "blob":
+                    paths.add(child["path"] if child["path"].startswith(name + "/") else f"{name}/{child['path']}")
+    return sorted(paths)
 
 
 def choose_paths(tree: list[str] | None, hit_paths: set[str], limit: int) -> list[str]:
@@ -175,18 +251,6 @@ def choose_paths(tree: list[str] | None, hit_paths: set[str], limit: int) -> lis
     chosen = {path for path in tree if kind_of(path) and (str(PurePosixPath(path).parent) in folders or str(PurePosixPath(path).parent.parent) in folders and PurePosixPath(path).parent.name == "requirements")}
     chosen |= {path for path in hit_paths if path in set(tree)}
     return sorted(chosen, key=lambda path: (path.count("/"), path))[:limit]
-
-
-def read_file(raw: RawCapture, repo: dict, path: str, interval: float):
-    url = CONTENTS_URL.format(repo=repo["full_name"], path=quote(path))
-    return get(
-        raw,
-        f"github/contents/{repo['repo_id']}/{digest({'path': path, 'ref': repo['head_before_cutoff']})}",
-        url,
-        params={"ref": repo["head_before_cutoff"]},
-        accept="application/vnd.github.raw+json",
-        min_interval=interval,
-    )
 
 
 def archive_names(data: bytes, filename: str) -> dict[str, bytes]:
@@ -290,7 +354,7 @@ def release_check(raw: RawCapture, rows: list[dict], vfs: list[dict], config: di
     }
 
 
-def collect(work: Workspace, *, fetch: bool) -> dict:
+def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     config = settings(work)
     frameworks = {canonicalize_name(name) for name in work.config["sbom"]["web_frameworks"]}
     max_packages = work.config["sbom"]["max_pypi_packages"]
@@ -321,21 +385,38 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             hits[row["repo_id"]].append(row)
     candidates = sorted(key for key, row in sbom.items() if row["status"] in ("PASS", "SBOM_UNAVAILABLE"))
 
+    interval = config["request_interval_seconds"]
+    hit_paths = {key: {row["path"] for row in hits[key] if kind_of(row["path"])} for key in candidates}
+    folders = {
+        key: sorted({"."} | {str(PurePosixPath(path).parent) for path in hit_paths[key]}, key=lambda folder: (folder.count("/"), folder))[: config["max_folders"]]
+        for key in candidates
+    }
+    tree_items = [(repos[key], folders[key]) for key in candidates]
+    tree_results, tree_calls = run_batches(work, fetch, workers, "tree", tree_items, config["tree_batch_size"], tree_query, interval)
+    tree_of, tree_record = {}, {}
+    for key, (node, receipt, alias) in zip(candidates, tree_results, strict=True):
+        tree_of[key] = blob_paths(node, folders[key]) if alias else None
+        tree_record[key] = {"status": "OK" if tree_of[key] is not None else ("FAILED" if alias is None else "MISSING"), "receipt": receipt, "alias": alias}
+    chosen = {key: choose_paths(tree_of[key], hit_paths[key], config["max_files"]) for key in candidates}
+    blob_items = [(repos[key], path) for key in candidates for path in chosen[key]]
+    blob_results, blob_calls = run_batches(work, fetch, workers, "blob", blob_items, config["blob_batch_size"], blob_query, interval)
+    blob_of = {(repo["repo_id"], path): result for (repo, path), result in zip(blob_items, blob_results, strict=True)}
+
     raw = RawCapture(work, fetch)
     checks: dict = {}
     screening, pairs = [], []
     for number, repo_id in enumerate(candidates, start=1):
-        if number % 50 == 0 or number == len(candidates):
-            print(f"Step 3c   {number}/{len(candidates)}", flush=True)
+        if number % 200 == 0 or number == len(candidates):
+            print(f"Step 3c   pairs   {number}/{len(candidates)}", flush=True)
         repo = repos[repo_id]
-        hit_paths = {row["path"] for row in hits[repo_id] if kind_of(row["path"])}
-        tree, tree_record = tree_paths(raw, repo, config["request_interval_seconds"])
         files = []
-        for path in choose_paths(tree, hit_paths, config["max_files"]):
-            file_path, receipt = read_file(raw, repo, path, config["request_interval_seconds"])
-            record = {"path": path, "kind": kind_of(path), "http_status": receipt["status"], "receipt": raw.evidence(file_path)}
-            if receipt["status"] == 200:
-                text = file_path.read_bytes().decode("utf-8", errors="replace")
+        for path in chosen[repo_id]:
+            node, receipt, alias = blob_of[repo_id, path]
+            blob = (node or {}).get("object")
+            status = "FAILED" if alias is None else ("MISSING" if not blob else ("TRUNCATED" if blob["isTruncated"] or blob["text"] is None else "OK"))
+            record = {"path": path, "kind": kind_of(path), "status": status, "receipt": receipt, "alias": alias}
+            if status == "OK":
+                text = blob["text"]
                 try:
                     record["entries"] = parse(path, text)
                     record["graph"] = lock_graph(record["kind"], text) if record["kind"] in ("poetry.lock", "uv.lock") else None
@@ -428,7 +509,7 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                 "web_frameworks": web,
                 "lock_packages": max(lock_sizes) if lock_sizes else None,
                 "large_environment": max(lock_sizes + [sbom[repo_id].get("pypi_packages") or 0]) > max_packages,
-                "tree": tree_record,
+                "tree": tree_record[repo_id],
                 "passing_pairs": len(passing),
                 "python_bytes": repo["python_bytes"],
             }
@@ -480,7 +561,10 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "passed_repositories": len(winners),
         "large_environment_repositories": sum(1 for row in winners.values() if row["large_environment"]),
         "large_environment_pairs": sum(1 for pair in kept if winners[pair["repo_id"]]["large_environment"]),
-        "trees": dict(Counter(str(row["tree"]["http_status"]) + (" truncated" if row["tree"].get("truncated") else "") for row in screening)),
+        "trees": dict(Counter(row["tree"]["status"] for row in screening)),
+        "files_read": dict(Counter(item["status"] for row in screening for item in row["files"])),
+        "graphql_requests": {"tree": len(tree_calls), "blob": len(blob_calls)},
+        "split_requests": sum(1 for call in tree_calls + blob_calls if not call["resolved"]),
         "passed_pairs": len(kept),
         "cves_covered": len(kept_cves),
         "cves_covered_by_group": dict(Counter(row["group"] for row in sample if row["cve_id"] in kept_cves)),
@@ -504,12 +588,13 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
 
 def main() -> None:
     arg = parser(__doc__, network=True)
+    arg.add_argument("--workers", type=int, default=4, help="Concurrent GraphQL requests")
     args = arg.parse_args()
     if not (args.work / "sbom/manifest.json").is_file():
         arg.error(f"run the SBOM screen in {args.work} first")
     work = Workspace(args.work, args.protocol)
     try:
-        manifest = collect(work, fetch=args.fetch)
+        manifest = collect(work, fetch=args.fetch, workers=args.workers)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))

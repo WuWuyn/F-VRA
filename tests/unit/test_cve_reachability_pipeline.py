@@ -1722,20 +1722,25 @@ LOCKFILES_CONFIG = {
     "compiled_suffixes": [".c", ".pyx", ".rs"],
     "extension_markers": ["Extension(", "ext_modules"],
     "max_files": 20,
+    "max_folders": 10,
+    "tree_batch_size": 25,
+    "blob_batch_size": 20,
 }
 
 
-def stored_contents(work, repo_id, full_name, path, text, *, status=200):
-    ref = "f" * 40
-    stored(
-        work,
-        f"github/contents/{repo_id}/{digest({'path': path, 'ref': ref})}",
-        step03c_lockfiles.CONTENTS_URL.format(repo=full_name, path=path),
-        text.encode(),
-        params={"ref": ref},
-        accept="application/vnd.github.raw+json",
-        status=status,
+def stored_lockfile_graphql(work, kind, batch, data, *, status=200):
+    build = step03c_lockfiles.tree_query if kind == "tree" else step03c_lockfiles.blob_query
+    body = {"query": build(batch)}
+    path = work.path(f"raw/github/graphql/{kind}/{digest(body)}.json")
+    write_once(path, json_bytes({"data": data | {"rateLimit": {"cost": 1}}}) if data is not None else b"")
+    write_once(
+        path.with_name(path.name + ".receipt.json"),
+        json_bytes({"request": {"url": step03b_repos.GRAPHQL_URL, "method": "POST", "body": body}, "artifact": work.ref(path), "captured_at": "2026-12-09T00:00:00Z", "status": status, "headers": {}}),
     )
+
+
+def blob(text):
+    return {"object": {"byteSize": len(text), "isTruncated": False, "isBinary": False, "text": text}}
 
 
 def wheel_bytes(files):
@@ -1758,23 +1763,17 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
         accept="application/vnd.github+json",
     )
     step03b_sbom.collect(work, fetch=False)
-    stored_contents(
-        work,
-        1,
-        "acme/app",
-        "poetry.lock",
+    [app] = [row for row in work.rows("repos", "repositories.jsonl") if row.get("repo_id") == 1]
+    lock = (
         '[[package]]\nname = "flask"\nversion = "3.0.0"\n[package.dependencies]\nfixture-lib = "*"\n\n'
-        '[[package]]\nname = "fixture_lib"\nversion = "1.0"\n',
+        '[[package]]\nname = "fixture_lib"\nversion = "1.0"\n'
     )
-    stored_contents(work, 1, "acme/app", "pyproject.toml", '[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n')
-    stored(
-        work,
-        "github/trees/1.json",
-        step03c_lockfiles.TREE_URL.format(repo="acme/app", sha="f" * 40),
-        {"tree": [{"path": "poetry.lock", "type": "blob"}, {"path": "pyproject.toml", "type": "blob"}, {"path": "app.py", "type": "blob"}], "truncated": False},
-        params={"recursive": "1"},
-        accept="application/vnd.github+json",
-    )
+    entries = [{"path": name, "type": "blob", "object": {}} for name in ("app.py", "poetry.lock", "pyproject.toml")]
+    stored_lockfile_graphql(work, "tree", [(app, ["."])], {"a0": {"t0": {"entries": entries}}})
+    files = [(app, "poetry.lock"), (app, "pyproject.toml")]
+    stored_lockfile_graphql(work, "blob", files, None, status=502)
+    stored_lockfile_graphql(work, "blob", files[:1], {"a0": blob(lock)})
+    stored_lockfile_graphql(work, "blob", files[1:], {"a0": blob('[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n')})
     stored(
         work,
         f"pypi-files/{ARTIFACT}/fixture_lib-1.0-py3-none-any.whl",
@@ -1794,6 +1793,7 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     assert (order["rank"], order["full_name"], order["new_cves"]) == (1, "acme/app", 1)
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
     assert (report["passed_repositories"], report["passed_pairs"], report["cves_covered"]) == (1, 1, 1)
+    assert report["graphql_requests"] == {"tree": 1, "blob": 3} and report["split_requests"] == 1
 
 
 def test_lockfile_helpers_purity_vf_and_depth():
@@ -1818,5 +1818,8 @@ def test_lockfile_helpers_purity_vf_and_depth():
     assert step03c_lockfiles.choose_paths(tree, {"api/pyproject.toml"}, 20) == ["pyproject.toml", "uv.lock", "api/poetry.lock", "api/pyproject.toml", "requirements/base.txt"]
     assert step03c_lockfiles.choose_paths(None, {"api/poetry.lock"}, 20) == ["api/poetry.lock", "pyproject.toml"]
     assert step03c_lockfiles.choose_paths(tree, set(), 2) == ["pyproject.toml", "uv.lock"]
+    node = {"t0": {"entries": [{"path": "uv.lock", "type": "blob", "object": {}}, {"path": "requirements", "type": "tree", "object": {"entries": [{"path": "requirements/base.txt", "type": "blob"}]}}]}, "t1": None}
+    assert step03c_lockfiles.blob_paths(node, [".", "api"]) == ["requirements/base.txt", "uv.lock"]
+    assert step03c_lockfiles.blob_paths({"t0": None}, ["."]) is None
     dev_reqs = step03c_lockfiles.parse("requirements-dev.txt", "pytest==8.0\n")
     assert dev_reqs["pytest"][0]["section"] == "dev"
