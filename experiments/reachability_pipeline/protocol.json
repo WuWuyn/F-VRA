@@ -143,7 +143,7 @@
     "cve_sample": "No sampling. Every (CVE, distribution) pair of the seed CVE-to-VF records that passes the Step 1 checks and was published before the cutoff is kept (1,503 pairs over 366 distributions in the main run). The frame is small enough to search in full, so a census replaces any draw or stop rule: the CVE set follows from the seed and the cutoff alone, and nothing depends on a random order. Weakness group, severity and package type label each pair for reporting; they select nothing. Because a few distributions carry many CVEs (Django 140, Airflow 91), results are reported per CVE and per distribution.",
     "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only.",
     "repo_metadata": "Step 3b looks up every repository found in Step 3a (forks and the distribution's own upstream excluded) through GitHub GraphQL before any dependency file is read, and filters nothing: it records metadata and the funnel each candidate rule would give, so thresholds are fixed from metadata alone (never from versions or reachability) before Step 3c. Rules follow the repository-selection practice of Kalliamvakou et al. (MSR 2014, perils of mining GitHub: inactive, personal and non-software repositories), Munaiah et al. (EMSE 2017, Reaper: engineered-project dimensions such as history and activity) and Dabic et al. (MSR 2021, SEART GitHub Search: language, commits, activity and fork/archive flags as sampling criteria).",
-    "repo_metadata.batch_size": "GraphQL `nodes(ids:)` accepts at most 100 IDs per request. A request the server times out is split in half recursively and every attempt is kept with a receipt.",
+    "repo_metadata.batch_size": "GraphQL `nodes(ids:)` accepts up to 100 IDs, but the two commit-history counts per repository make large requests time out: in a test on 2026-12-09, 100 IDs returned 502, 50 IDs succeeded once in two tries (about 9 s), and 25 IDs succeeded each time (about 5 s, 1 point). A request the server times out is split in half recursively, and every attempt is kept with a receipt.",
     "repo_metadata.request_interval_seconds": "Pacing below GitHub's secondary rate limits; GraphQL point cost is recorded per request.",
     "repo_metadata.language_limit": "Top languages by byte size; Python bytes stand in for lines of code (GitHub reports bytes, not lines).",
     "repo_metadata.topic_limit": "Topics recorded per repository.",
@@ -184,7 +184,7 @@
     "search_interval_seconds": 6.5
   },
   "repo_metadata": {
-    "batch_size": 100,
+    "batch_size": 25,
     "request_interval_seconds": 1.0,
     "language_limit": 10,
     "topic_limit": 20,

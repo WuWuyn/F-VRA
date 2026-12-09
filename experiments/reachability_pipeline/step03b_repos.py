@@ -1,7 +1,9 @@
 """Step 3b: repository metadata for every Step 3a hit, before any dependency file is read.
 
 Repositories are looked up through the GitHub GraphQL API by node ID,
-`repo_metadata.batch_size` per request, in sorted node-ID order. A request that
+`repo_metadata.batch_size` per request, in sorted node-ID order. Batches run
+in parallel threads (`--workers`); results are assembled in batch order, so
+the output does not depend on the thread count. A request that
 the server times out is recorded and split in half until it succeeds or holds
 one repository, so a replay takes the same splits. For each repository the
 stage records, as of the cutoff where GitHub allows it:
@@ -27,7 +29,9 @@ from __future__ import annotations
 import json
 import re
 import statistics
+import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from time import sleep, time
 
@@ -202,7 +206,7 @@ def funnel(rows: list[dict], cutoff) -> list[dict]:
     return out
 
 
-def collect(work: Workspace, *, fetch: bool) -> dict:
+def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     config = settings(work)
     search_ref = work.stage_ref("search")
     if work.path(f"{STAGE}/manifest.json").is_file():
@@ -219,15 +223,28 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
     }
     web = (term_pattern(config["web_terms"]), config["web_terms"])
     nonapp = (term_pattern(config["nonapp_terms"]), config["nonapp_terms"])
-    raw = RawCapture(work, fetch)
-    calls, rows = [], []
     size = config["batch_size"]
-    for start in range(0, len(ids), size):
-        if start // size % 20 == 0:
-            print(f"Step 3b   {start}/{len(ids)} repositories", flush=True)
-        chunk = ids[start : start + size]
-        found = fetch_batch(raw, chunk, variables, config["request_interval_seconds"], calls)
-        rows.extend(describe(node_id, found.get(node_id), web, nonapp) for node_id in chunk)
+    chunks = [ids[start : start + size] for start in range(0, len(ids), size)]
+    local = threading.local()
+    done = [0]
+    guard = threading.Lock()
+
+    def run(chunk: list[str]) -> tuple[dict, list]:
+        if not hasattr(local, "raw"):
+            local.raw = RawCapture(work, fetch)
+        chunk_calls: list = []
+        found = fetch_batch(local.raw, chunk, variables, config["request_interval_seconds"], chunk_calls)
+        with guard:
+            done[0] += 1
+            if done[0] % 50 == 0:
+                print(f"Step 3b   {done[0]}/{len(chunks)} batches", flush=True)
+        return found, chunk_calls
+
+    calls, rows = [], []
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for chunk, (found, chunk_calls) in zip(chunks, pool.map(run, chunks)):
+            calls.extend(chunk_calls)
+            rows.extend(describe(node_id, found.get(node_id), web, nonapp) for node_id in chunk)
     ok = [row for row in rows if row["status"] == "OK"]
     hits_per_repo = Counter(row["node_id"] for row in hits)
     report = {
@@ -260,12 +277,13 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
 
 def main() -> None:
     arg = parser(__doc__, network=True)
+    arg.add_argument("--workers", type=int, default=4, help="parallel GraphQL requests; output does not depend on it")
     args = arg.parse_args()
     if not (args.work / "search/manifest.json").is_file():
         arg.error(f"run Step 3a search in {args.work} first")
     work = Workspace(args.work, args.protocol)
     try:
-        manifest = collect(work, fetch=args.fetch)
+        manifest = collect(work, fetch=args.fetch, workers=args.workers)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))
