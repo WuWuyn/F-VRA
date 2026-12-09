@@ -1,13 +1,5 @@
 {
-  "protocol_id": "pyshare-reachability-v2-draft",
   "frozen_on": null,
-  "changelog": [
-    "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source.",
-    "v2-draft (2026-12-09): added the cve_sample block for rule-based CVE sampling (step02_cve_sample).",
-    "v2-draft (2026-12-09): added 'Environment :: Web Environment' to the web_http group; the pilot draw found 23 web distributions (sanic, flask-admin, websockets ...) that declare only this classifier and fell into 'other'.",
-    "v2-draft (2026-12-09): stratify the CVE sample by CWE weakness type instead of PyPI package type. CWE IDs come from the reviewed GitHub advisories and map to groups through the CWE-1000 hierarchy of the pinned MITRE catalog v5.0. Package type stays as a recorded attribute.",
-    "v2-draft (2026-12-09): dropped the separate pilot. The CVE sample is the main sample, drawn as an ordered list of 10 waves of 21 pairs (floor 2 per stratum per wave) with a stop rule, so the number of CVEs processed follows the query target instead of a guessed funnel yield. Added CWE-1000 pillar counts as a secondary breakdown."
-  ],
   "cutoff": "2026-12-01T00:00:00Z",
   "activity_start": "2026-11-01T00:00:00Z",
   "seed": "pyshare-reachability-v1",
@@ -146,7 +138,7 @@
     "cve_sample.max_per_distribution": "At most 2 CVEs per distribution, so large frameworks with many advisories do not dominate the sample (proposal III.1).",
     "cve_sample.groups": "Strata are weakness types because the sampling unit is a CVE and the outcome (reachability of the vulnerable function) depends on what the vulnerable code does. A pair's CWE IDs are the union of database_specific.cwe_ids over the reviewed advisories that support it. Each CWE maps to the first group, in protocol order, whose anchor is the CWE or one of its ChildOf ancestors in view CWE-1000 of the pinned catalog. Anchors are class-level nodes chosen by mechanism: CWE-74 injection (XSS, SQL, OS command, code), CWE-706 incorrectly resolved name or reference (path traversal, link following), CWE-610 externally controlled reference (SSRF, open redirect, XXE), CWE-400 uncontrolled resource consumption (DoS, ReDoS), CWE-284 improper access control (pillar; authentication and authorization). Narrow mechanisms come before the broad access-control pillar. CWEs outside every anchor form other_weakness; pairs with no CWE form no_cwe. Deprecated or category IDs are kept, reported as unmapped, and match only through no ancestor. The anchor set was chosen after looking at the CWE distribution of this frame and is fixed before any downstream search. As a sensitivity check the report also counts pairs by CWE-1000 pillar, which involves no choice.",
     "cve_sample.cwe_catalog": "MITRE CWE List v5.0 (released 2026-10-27, before the cutoff), fetched once with a receipt; the loader checks the XML Version attribute.",
-    "cve_sample.package_types": "PyPI Trove classifier rule from the previous draft, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
+    "cve_sample.package_types": "PyPI Trove classifier rule over the newest affected release, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
     "cve_sample.wave_size": "21 pairs = floor 2 for each of the 7 strata (14) plus 7 allocated proportionally to stratum frame size. Each wave is a complete stratified draw, so any prefix of waves is a valid stratified sample. PROVISIONAL: chosen so that one wave fits one working batch of discovery and review.",
     "cve_sample.waves": "Upper bound of the ordered list (210 pairs). Drawing more waves costs nothing; the stop rule decides how many are processed. No pilot measured the funnel yield, so the wave design replaces a fixed sample size.",
     "cve_sample.stop_rule": "Ties the number of processed CVEs to the query target (query_limit) without looking at reachability labels or analyzer results, which come after Step 6."

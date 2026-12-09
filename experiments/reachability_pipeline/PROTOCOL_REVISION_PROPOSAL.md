@@ -42,7 +42,7 @@ Số bước ở đây là bước của quy trình, không trùng với số mo
 Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính, bốc thành danh sách có thứ tự gồm nhiều đợt (wave). Mỗi đợt là một mẫu phân tầng đầy đủ.
 1. **Xử lý từng đợt trọn vẹn** qua bước 3 → 8, theo đúng thứ tự đợt.
 2. **Quy tắc dừng** (`cve_sample.stop_rule`): sau mỗi đợt, nếu tổng query đủ điều kiện đạt `query_limit` thì dừng, nếu chưa thì sang đợt kế. Không xử lý dở một đợt. Quy tắc này chỉ nhìn số query, không nhìn nhãn hay kết quả analyzer.
-3. **Các số *(giả định)* ở Phần V** được đo trên đợt đầu tiên. Nếu cần đổi tham số của bước sau, ghi vào `changelog` và `DEVIATIONS.md` trước khi xử lý đợt kế. Không bốc lại mẫu CVE.
+3. **Các số *(giả định)* ở Phần V** được đo trên đợt đầu tiên. Nếu cần đổi tham số của bước sau, commit thay đổi và ghi vào `DEVIATIONS.md` trước khi xử lý đợt kế. Không bốc lại mẫu CVE.
 
 ---
 
@@ -70,7 +70,7 @@ Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính,
 - `OPTIONS = {max_depth: 25, pyflow_iterations: 50000, pycg_iterations: 256}` ở [reachability_run.py:28](../../src/pyshare/evaluation/reachability_run.py#L28).
 
 **Đề xuất.**
-- Gom mọi tham số vào `protocol.json` có `protocol_id`, `frozen_on`, `changelog`, và một trường `rationale` cho từng tham số. Danh sách tham số nằm ở Phần V.
+- Gom mọi tham số vào `protocol.json` có `frozen_on` và một trường `rationale` cho từng tham số. Không đánh số phiên bản protocol: lịch sử thay đổi nằm trong git, còn mỗi workspace khóa bản protocol nó đã dùng. Danh sách tham số nằm ở Phần V.
 - Code đọc giá trị từ protocol và báo lỗi khi thiếu khóa.
 - Thêm test kiểm rằng không còn số cứng trùng với khóa protocol.
 
@@ -108,7 +108,7 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 
 ### III.1. Bước 2 — Chọn mẫu CVE
 
-> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-v4`. Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
+> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-main`. Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
 > - **Phân tầng theo loại lỗ hổng (CWE), không theo loại package.** Đơn vị lấy mẫu là CVE, và việc VF reach được hay không phụ thuộc vào việc code lỗi làm gì. CWE lấy từ `database_specific.cwe_ids` của reviewed advisory (1.480/1.503 cặp có CWE). Mỗi CWE quy về nhóm theo cây `ChildOf` của view CWE-1000 trong danh mục MITRE v5.0 (phát hành 27/10/2026, trước cutoff), lưu kèm receipt.
 > - **Bảy tầng**, xét theo thứ tự: injection (CWE-74), path_resolution (CWE-706), external_reference (CWE-610), resource_consumption (CWE-400), access_control (CWE-284), other_weakness, no_cwe. Bộ mốc được chọn sau khi xem phân bố CWE của khung chọn và khóa trước mọi bước tìm downstream. Report đếm thêm theo 10 pillar của CWE-1000 để phân tích độ nhạy, vì cách chia này không cần chọn gì.
 > - **Loại package (PyPI classifier) chỉ ghi lại và lập bảng chéo,** không dùng để phân tầng. Nhãn tự khai nên nhiễu (nicegui không khai chủ đề nào). Phạm vi web app được kiểm ở cấp repo bằng entry point và route, không lọc ở cấp package.
@@ -125,7 +125,7 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 > | other_weakness | 405 | 4 | 40 | 206 |
 > | no_cwe | 23 | 2 | 16 | 7 |
 >
-> Lịch sử: bản đầu chia theo classifier PyPI (workspace `reachability-v2`, rồi `reachability-v3` sau khi thêm `Environment :: Web Environment`). Hai workspace đó chỉ còn giá trị tham khảo.
+> Lịch sử: bản đầu chia theo classifier PyPI, rồi thêm `Environment :: Web Environment` (commit `fb27405f`). Các workspace thử nghiệm đó đã xóa; thiết kế cũ còn trong lịch sử git.
 
 **Vấn đề.** Pilot 12 ca hiện dùng bốn nhóm chức năng do người phân loại, khó bảo vệ tính khách quan. Quota 3 ca mỗi nhóm không gắn với phân phối thật của 1.605 cặp.
 
