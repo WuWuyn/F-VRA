@@ -13,6 +13,35 @@ Use one workspace per capture under `artifacts/pipeline_runs/` or another storag
 
 `protocol.json` holds every setting that shapes the frame: the cutoff, the seed, the `discovery` block for GitHub Search and screening, and the analyzer bounds. The `rationale` entry gives the basis for each value and marks the provisional ones. With `require_clean_source: true`, a live request stops when `src/`, this folder or `pyproject.toml` has uncommitted changes. Each new receipt references `runner/source-<id>.json` with the pipeline commit. A pilot protocol can set the flag to false, and the record then keeps the changed paths and the tracked diff. Acquisition stages accept `--fetch` for missing responses. Omit it when replaying a frozen workspace. Keep the workspace on a filesystem that supports same-directory hard links for atomic publication.
 
+## Current state (2026-12-10)
+
+The current capture is `artifacts/pipeline_runs/reachability-v8`, run through Step 3c under the protocol in this folder (commit `a9b52014`). Its funnel, labels, sharing statistics and limitations are in [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md), and the stage reports, manifests, repository order and passing pairs are copied, under version control, to [results/reachability-v8/](results/reachability-v8/README.md). Reports for earlier workspaces (v3, v4, v5, v7) are kept for the record of decisions only.
+
+| Step | Module | v8 output |
+|---|---|---|
+| 1. CVE and PyPI snapshot | `collection --step 1` | 1,605 (CVE, distribution) pairs with reviewed affected ranges |
+| 2. Freeze the CVE set | `step02_cve_sample` | 1,503 CVEs, 366 distributions |
+| 3a. Code search | `step03a_search` | 62,852 repositories (first page per query; 997 of 2,525 queries truncated) |
+| 3b. Metadata screen | `step03b_repos` | 3,546 repositories |
+| 3b. SBOM screen | `step03b_sbom` | 357 pass, 1,266 without an SBOM go on to Step 3c |
+| 3c. Confirm at the cutoff | `step03c_lockfiles` | 466 repositories, 1,899 (CVE, repository) pairs, 345 CVEs, 111 distributions |
+| 4. Screen and freeze the cohort | `step04_screen` | Not run: still reads the withdrawn `step03_discovery` output |
+
+The capture replays offline from copied `raw/` evidence. With the GitHub token in the environment (see below), the v8 commands are:
+
+```powershell
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.collection --step 1 --work artifacts/pipeline_runs/reachability-v8 --protocol experiments/reachability_pipeline/protocol.json --offline
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step02_cve_sample --work artifacts/pipeline_runs/reachability-v8
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03a_search --work artifacts/pipeline_runs/reachability-v8
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03b_repos --work artifacts/pipeline_runs/reachability-v8 --workers 4
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03b_sbom --work artifacts/pipeline_runs/reachability-v8
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch --workers 4
+```
+
+Add `--fetch` to a step to capture responses that are missing from `raw/`. A live capture needs a clean source tree (`require_clean_source`).
+
+Next, agreed on 2026-12-10: Step 4 is changed to read `lockfiles/selection.jsonl` and `lockfiles/pairs.jsonl` and to reuse `head_before_cutoff`; it then captures the source archive, finds the web entry point and installs the locked environment. It runs first on the top 10 repositories of the greedy order, to find faults and measure disk and time per repository, and then on all 466 in that order. The first 90 already cover all 345 CVEs, so an interrupted run still serves RQ1 to RQ3; the rest serve reuse and sharing (RQ4).
+
 ## Freeze the CVE set
 
 Freeze the CVE set from the frozen Step 1 snapshot before any downstream search. The unit is a `(CVE, distribution)` pair, and every eligible pair is kept: there is no sampling.
@@ -31,7 +60,9 @@ Each pair also gets a severity: the highest GitHub-reviewed `database_specific.s
 
 The protocol in an existing workspace cannot change. To reuse a snapshot captured under an earlier protocol, copy its `raw/` directory into a new workspace and replay Step 1 offline with the current protocol.
 
-## Find repositories that use the affected packages
+## Find repositories that use the affected packages (superseded by Steps 3a to 3c)
+
+`step03_discovery` downloads every dependency file it finds. Steps 3a, 3b and 3c below replace it with a metadata screen first and a read at the cutoff commit; the module is kept because the old Step 4 still reads its output.
 
 ```powershell
 python -m experiments.reachability_pipeline.step03_discovery --work $work --fetch
@@ -56,7 +87,7 @@ python -m experiments.reachability_pipeline.step03b_sbom --work $work --fetch
 
 Step 3a sends the same searches as Step 3 (same request parameters, so captured pages under `raw/github/code-search/` are reused) and downloads nothing. `search/hits.jsonl` keeps each hit whose file name fully matches the kind's `name_pattern`, with the repository ID, GraphQL node ID, fork flag, whether it is the distribution's own upstream, path and blob SHA. `search/queries.jsonl` records every search with GitHub's `total_count` and a `truncated` flag.
 
-Step 3b screens every non-fork, non-upstream repository of Step 3a through GitHub GraphQL, in sorted node-ID order and two passes. The light pass (`repo_screen.light_batch_size`, 100 IDs per request) reads flags, creation date, disk usage, stars, languages with their byte sizes, description and topics. The history pass (`repo_screen.history_batch_size`, 25 IDs per request, because the commit counts time out on larger requests) runs only for repositories that pass every light rule, and reads the last default-branch commit before the cutoff, the commits before the cutoff and the commits in `[cutoff - screen.activity_window_days, cutoff)`. A request the server times out is split in half until it succeeds or holds one repository; every attempt is kept with its request body and receipt under `raw/github/graphql/light/` and `raw/github/graphql/history/`. Batches run in `--workers` threads and are assembled in batch order.
+Step 3b screens every non-fork, non-upstream repository of Step 3a through GitHub GraphQL, in sorted node-ID order and two passes. The light pass (`repo_screen.light_batch_size`, 100 IDs per request) reads flags, creation date, disk usage, stars, languages with their byte sizes, description and topics. The history pass (`repo_screen.history_batch_size`, 25 IDs per request, because the commit counts time out on larger requests) runs only for repositories that pass every light rule, and reads the last default-branch commit before the cutoff, the commits before the cutoff and the commits in `[cutoff - repo_screen.activity_window_days, cutoff)` (365 days; Step 4 keeps `screen.activity_window_days`). A request the server times out is split in half until it succeeds or holds one repository; every attempt is kept with its request body and receipt under `raw/github/graphql/light/` and `raw/github/graphql/history/`. Batches run in `--workers` threads and are assembled in batch order.
 
 Each repository in `repos/repositories.jsonl` keeps every rule it fails and, as `status`, the first one in this order: `NO_METADATA`, `NO_DESCRIPTION`, `NOT_SOURCE_REPOSITORY` (private, fork, mirror or template), `ARCHIVED`, `CREATED_AFTER_CUTOFF`, `NO_WEB_TERM` (no `web_terms` entry in the description or topics), `NONAPP_TERM`, `PYTHON_TOO_SMALL`, `PYTHON_TOO_LARGE`, `PYTHON_SHARE_LOW`, `REPO_TOO_LARGE`, then from the history pass `NO_COMMIT_BEFORE_CUTOFF`, `TOO_FEW_COMMITS` and `INACTIVE`; otherwise `PASS`. Terms match whole words, case ignored, with `-`, `_` and space equivalent and no stemming. The thresholds and their sources are in `repo_screen` and its rationale. `repos/report.json` gives the cumulative funnel in rule order, how many repositories fail each rule alone, and quantiles of size, activity and stars. Flags, languages, size, description and topics are GitHub's current values; commit history is read as of the cutoff from the current default branch, filtered by commit date, which a committer can set freely.
 
@@ -69,7 +100,7 @@ The SBOM step captures, for every repository that passes Step 3b, the SPDX SBOM 
 `lockfiles/selection.jsonl` orders passing repositories greedily: most CVEs not yet covered, then most distinct vulnerable distributions, then fewest Python bytes. Later steps take repositories in this order. Python size is a ranking key here, not an early exclusion (`repo_screen.python_bytes_max` is 10 MB). A repository whose call graph does not converge within the analysis bounds is reported and discussed, not counted as reachable or unreachable.
 
 ```powershell
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v5 --fetch
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch
 ```
 
 ## Screen repositories and freeze the cohort
@@ -77,6 +108,8 @@ uv run --no-project --with-editable . python -m experiments.reachability_pipelin
 ```powershell
 python -m experiments.reachability_pipeline.step04_screen --work $work --fetch
 ```
+
+This section describes Step 4 as written for the withdrawn `step03_discovery`. It will be changed to take the Step 3c order and pairs (see Current state) before it runs.
 
 Step 4 takes every Step 3 candidate at the levels in `screen.levels` (`LOCK_MATCH` only by default). Each repository is screened once, in `rank(seed, "repo", repo_id)` order. It must be public, not a fork, keep its ID, not be archived, and stay below `screen.max_repo_size_mib`. Its default branch is pinned at the last commit before the cutoff, which must fall inside `[cutoff - activity_window_days, cutoff)`, and the tree must hold a Python manifest beside runtime source. Every matched manifest is then read again at that revision through the contents API and compared with the CVE's affected versions; a match that no longer holds gives `NO_MATCH_AT_REVISION`. For repositories that still match, the source archive at the revision is captured and its runtime Python files are scanned with `screen.web_patterns`. A repository without a web-framework entry point is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is `PINNED_IN_SCOPE` and keeps the file and line as evidence.
 

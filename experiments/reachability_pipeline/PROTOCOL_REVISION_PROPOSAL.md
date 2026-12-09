@@ -1,5 +1,7 @@
 # Đề xuất sửa protocol dataset reachability (bản nháp, 09/12/2026)
 
+> **Cập nhật 2026-12-10:** bước 3 đã được thay bằng 3a → 3b → SBOM → 3c. Trạng thái hiện hành và kế hoạch bước 4 nằm ở mục *Current state* của [README.md](README.md) và [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md).
+
 Tài liệu gom toàn bộ đề xuất sửa protocol trước khi thu dữ liệu chính. Phần I mô tả quy trình tổng thể. Phần II nêu các sửa nền phải làm trước. Phần III đi qua từng bước của pipeline. Phần IV–VII là tài liệu, pilot, thứ tự triển khai và các câu hỏi cần chốt. Bối cảnh và số liệu nền nằm trong [RESEARCH_CONTEXT.md](RESEARCH_CONTEXT.md).
 
 **Trạng thái khi viết.** Workspace `artifacts/pipeline_runs/reachability/` mới có manifest của Step 1. Discovery theo keyword cũ có 194 receipt và chưa có manifest. Discovery có bộ lọc chưa chạy. Mọi bước từ cohort trở đi mới chạy trên fixture. Vì chưa có dữ liệu chính, đây là thời điểm ít tốn kém nhất để sửa protocol.

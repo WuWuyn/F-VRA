@@ -1,5 +1,7 @@
 # Báo cáo quá trình: workspace `reachability-v3` (đến hết bước 3a)
 
+> **Đã được thay thế** bởi [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md). Báo cáo này chỉ giữ để tra lịch sử quyết định.
+
 Ngày lập: 2026-12-09. Số liệu đọc trực tiếp từ dữ liệu đã khóa trong `artifacts/pipeline_runs/reachability-v3`. Bước 1, 2 và 3a đã xong và có số cuối. Bước 3b chưa chạy, đang chờ duyệt cách làm.
 
 Commit mã nguồn liên quan: `3bbd7abb` (bước 3a, 3b), cùng commit chỉnh kích thước lô GraphQL xuống 25 repo.

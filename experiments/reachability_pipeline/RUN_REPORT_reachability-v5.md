@@ -1,5 +1,7 @@
 # Báo cáo chạy `reachability-v5` (bước 1 → 3c)
 
+> **Đã được thay thế** bởi [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md). Báo cáo này chỉ giữ để tra lịch sử quyết định.
+
 Workspace: `artifacts/pipeline_runs/reachability-v5`. Ngày chạy: 2026-12-09. Cutoff: 2026-12-01.
 Code: commit `9a93914c` (bước 3c, protocol mới) và `d279f057` (sửa so khớp VF), đều chỉ commit cục bộ.
 

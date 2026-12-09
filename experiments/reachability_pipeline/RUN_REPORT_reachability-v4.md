@@ -1,5 +1,7 @@
 # Báo cáo quá trình: workspace `reachability-v4` (đến hết bước SBOM)
 
+> **Đã được thay thế** bởi [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md). Báo cáo này chỉ giữ để tra lịch sử quyết định.
+
 Ngày chạy: 2026-12-09. Số liệu đọc trực tiếp từ `artifacts/pipeline_runs/reachability-v4`. Bước 1, 2 và 3a chạy lại offline trên v4 với protocol mới, khớp từng byte với `reachability-v3` (xem [RUN_REPORT_reachability-v3.md](RUN_REPORT_reachability-v3.md) cho số liệu các bước này: 1.503 CVE trên 366 package; 62.749 repo ứng viên từ Code Search).
 
 Commit mã nguồn: `5e4fcb56` (bước 3b viết lại và bước SBOM), `15549d33` và `19d6f837` (xử lý phản hồi GraphQL rỗng). Ngưỡng ghi trong `protocol.json`, khối `repo_screen` và `sbom`, kèm lý do và nguồn trích dẫn, commit trước khi chạy.

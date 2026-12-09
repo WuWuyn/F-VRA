@@ -1,0 +1,385 @@
+{
+  "frozen_on": null,
+  "cutoff": "2026-12-01T00:00:00Z",
+  "activity_start": "2026-11-01T00:00:00Z",
+  "seed": "pyshare-reachability-v1",
+  "require_clean_source": true,
+  "repo_limit": 97,
+  "query_limit": 97,
+  "discovery": {
+    "source": "github-repository-search",
+    "readme_evidence_terms": [
+      "pip install {package}",
+      "uv add {package}",
+      "poetry add {package}",
+      "pypi.org/project/{package}"
+    ],
+    "repository_scope": "in:readme language:Python is:public archived:false pushed:>={since}",
+    "activity_window_days": 7,
+    "search_created_from": "1970-01-01T00:00:00Z",
+    "search_page": {
+      "per_page": 100,
+      "sort": "updated",
+      "order": "desc"
+    },
+    "screen_limit": 300,
+    "screen_limit_cap": 2500,
+    "repo_target": 97
+  },
+  "analysis": {
+    "backend": "pyshare",
+    "ast_adapter": "stdlib-ast",
+    "max_depth": 25,
+    "pyflow_iterations": 50000,
+    "pycg_iterations": 256
+  },
+  "cve_sample": {
+    "cwe_catalog": {
+      "url": "https://cwe.mitre.org/data/xml/cwec_v5.0.xml.zip",
+      "member": "cwec_v5.0.xml",
+      "version": "5.0",
+      "view": "1000"
+    },
+    "groups": [
+      {
+        "name": "injection",
+        "cwe_anchors": [
+          "CWE-74"
+        ]
+      },
+      {
+        "name": "path_resolution",
+        "cwe_anchors": [
+          "CWE-706"
+        ]
+      },
+      {
+        "name": "external_reference",
+        "cwe_anchors": [
+          "CWE-610"
+        ]
+      },
+      {
+        "name": "resource_consumption",
+        "cwe_anchors": [
+          "CWE-400"
+        ]
+      },
+      {
+        "name": "access_control",
+        "cwe_anchors": [
+          "CWE-284"
+        ]
+      }
+    ],
+    "fallback_group": "other_weakness",
+    "unclassified_group": "no_cwe",
+    "package_types": {
+      "groups": [
+        {
+          "name": "web_http",
+          "classifier_prefixes": [
+            "Topic :: Internet :: WWW/HTTP",
+            "Environment :: Web Environment",
+            "Framework :: Django",
+            "Framework :: Flask",
+            "Framework :: FastAPI",
+            "Framework :: Pyramid",
+            "Framework :: Tornado",
+            "Framework :: Zope",
+            "Framework :: Plone",
+            "Framework :: Wagtail",
+            "Framework :: Bottle",
+            "Framework :: CherryPy",
+            "Framework :: Twisted"
+          ]
+        },
+        {
+          "name": "data",
+          "classifier_prefixes": [
+            "Topic :: Database"
+          ]
+        },
+        {
+          "name": "parsing_serialization",
+          "classifier_prefixes": [
+            "Topic :: Text Processing"
+          ]
+        }
+      ],
+      "fallback": "other",
+      "unclassified": "unclassified"
+    }
+  },
+  "rationale": {
+    "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
+    "seed": "Public string for every hash ranking, fixed before any sample was drawn.",
+    "require_clean_source": "A live capture must record a committed pipeline revision so the code that produced the evidence can be checked out again. Pilot protocols may set false; receipts then record the dirty state and the patch.",
+    "repo_limit": "PROVISIONAL. 97 equals the Cochran size for one proportion at 95% confidence and a 10% margin (1.96^2 x 0.25 / 0.1^2 = 96.04). That size applies to labeled queries, not repositories. Replace after the pilot (proposal section III.6).",
+    "query_limit": "PROVISIONAL. Same origin as repo_limit. Replace with the query target derived from the pilot design effect (proposal section III.6).",
+    "discovery.readme_evidence_terms": "PROVISIONAL. README installation phrases from the earlier EDA. The proposal replaces this source with manifest and lockfile search (section III.2).",
+    "discovery.activity_window_days": "PROVISIONAL. 7 days reproduces the earlier pushed:>=2026-11-24 filter. Choose from the 30/90/365-day sensitivity analysis before freezing (section III.3).",
+    "discovery.search_created_from": "Lower bound used only to split Repository Search into disjoint creation-time shards below the 1,000-result ceiling.",
+    "discovery.search_page": "GitHub maximum page size. The sort order affects which repositories fill truncated shards, so truncation is reported per query.",
+    "discovery.screen_limit": "PROVISIONAL. Operational budget for the first screening round, without a statistical basis.",
+    "discovery.screen_limit_cap": "PROVISIONAL. Upper bound on the recommended screening budget, set by request cost.",
+    "discovery.repo_target": "PROVISIONAL. Mirrors repo_limit for the Wilson-bound screening estimate.",
+    "analysis.max_depth": "PROVISIONAL. Shared depth bound for every backend. Hits are reported as abstentions.",
+    "analysis.pyflow_iterations": "PROVISIONAL. Choose from the development-cohort saturation curve with equal time and memory for all backends (section III.5).",
+    "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends.",
+    "cve_sample.groups": "Pairs are grouped by weakness type for reporting because the unit is a CVE and the outcome (reachability of the vulnerable function) depends on what the vulnerable code does. A pair's CWE IDs are the union of database_specific.cwe_ids over the reviewed advisories that support it. Each CWE maps to the first group, in protocol order, whose anchor is the CWE or one of its ChildOf ancestors in view CWE-1000 of the pinned catalog. Anchors are class-level nodes chosen by mechanism: CWE-74 injection (XSS, SQL, OS command, code), CWE-706 incorrectly resolved name or reference (path traversal, link following), CWE-610 externally controlled reference (SSRF, open redirect, XXE), CWE-400 uncontrolled resource consumption (DoS, ReDoS), CWE-284 improper access control (pillar; authentication and authorization). Narrow mechanisms come before the broad access-control pillar. CWEs outside every anchor form other_weakness; pairs with no CWE form no_cwe. Deprecated or category IDs are kept, reported as unmapped, and match only through no ancestor. The anchor set was chosen after looking at the CWE distribution of this frame and was fixed before any downstream search. As a sensitivity check the report also counts pairs by CWE-1000 pillar, which involves no choice.",
+    "cve_sample.cwe_catalog": "MITRE CWE List v5.0 (released 2026-10-27, before the cutoff), fetched once with a receipt; the loader checks the XML Version attribute.",
+    "cve_sample.package_types": "PyPI Trove classifier rule over the newest affected release, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
+    "code_search.per_page": "GitHub REST code search maximum page size.",
+    "code_search.pages": "One page (100 results, GitHub best-match order) per distribution, filename and spelling. Truncated queries are flagged with GitHub's total_count, so the candidate set is a convenience sample within each distribution, not a random one. Cost: about 1,000 search requests for 153 distributions.",
+    "code_search.fetch_per_query": "100 = per_page: every non-fork, non-upstream hit on the captured result page is fetched and parsed, so no number of files to read is chosen. A blob is fetched once per (repository ID, blob SHA): the same lockfile found under several distributions, or at two paths with equal content, is downloaded once and parsed for each distribution. Cost over the 366 distributions: about 2,500 searches (code search limit, 10 per minute) and about 80,000 distinct blobs, paced under the core API limit of 5,000 requests per hour (about 16 hours). History: an earlier setting read 10 hits per distribution and file kind in rank(seed, \"discovery\", ...) order; on 283 searched distributions 952 of 1,415 distribution and file-kind pairs had more than 10 hits, so most pages were cut. A second pass for CVEs left without a screened repository was registered on 2026-12-09 (commit b72421d9) and withdrawn the same day, before any Step 4 result existed, because reading the whole page in the first pass makes it empty.",
+    "code_search.search_interval_seconds": "GitHub code search allows 10 authenticated requests per minute; 6.5 s keeps below it.",
+    "code_search.files": "Dependency files that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. GitHub's filename qualifier matches substrings, so each query adds an extension qualifier (a test query for aiohttp raised exact poetry.lock names on the first page from 13 to 95 of 100), and name_pattern keeps only exact names, or any requirements*.txt / *requirements.txt for pip. Backup copies such as poetry.lock.bak are dropped.",
+    "screen.levels": "Only exact pins on an affected version continue. A range that admits an affected version gives no evidence that the installed version is affected; resolution at the cutoff usually picks the newest, often fixed, release.",
+    "screen.activity_window_days": "A maintained repository has a default-branch commit in [cutoff - 90 days, cutoff). 90 days covers a quarterly release cycle (proposal III.3). PROVISIONAL: no EDA over 30/90/365 days has been run on this frame.",
+    "screen.max_repo_size_mib": "PROVISIONAL cost bound on source capture, from GitHub's repository size field (includes history). Larger repositories are reported as REPO_TOO_LARGE, not dropped silently.",
+    "screen.dev_repos": "PROVISIONAL. Five passing repositories, chosen by seeded hash, form the development cohort for analyzer calibration and the review codebook; they never enter the primary results.",
+    "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review.",
+    "cve_sample": "No sampling. Every (CVE, distribution) pair of the seed CVE-to-VF records that passes the Step 1 checks and was published before the cutoff is kept (1,503 pairs over 366 distributions in the main run). The frame is small enough to search in full, so a census replaces any draw or stop rule: the CVE set follows from the seed and the cutoff alone, and nothing depends on a random order. Weakness group, severity and package type label each pair for reporting; they select nothing. Because a few distributions carry many CVEs (Django 140, Airflow 91), results are reported per CVE and per distribution.",
+    "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only.",
+    "repo_screen": "Step 3b screens every Step 3a repository (forks and the distribution's own upstream excluded) by GitHub metadata before any dependency file is read, so dependency files and source are fetched only for repositories that can enter the study. The target is a few hundred medium-sized web applications whose environments install and whose call graphs converge, so the screen is deliberately strict and favours precision over recall. Each repository keeps the first rule it fails. Rules follow repository-selection practice in mining studies: Kalliamvakou et al. (MSR 2014, The promises and perils of mining GitHub: most repositories are personal, inactive or not software), Munaiah et al. (EMSE 2017, Curating GitHub for engineered software projects: history and activity as dimensions of engineered projects) and Dabic et al. (MSR 2021, Sampling projects in GitHub for MSR studies: language, commit count, activity and fork/archive flags as selection criteria). Thresholds were set on 2026-12-09 from the metadata funnel design alone, before any version match or reachability result of this run.",
+    "repo_screen.light_batch_size": "The light query (no commit history) returns 100 repositories per GraphQL request without timing out in tests on 2026-12-09.",
+    "repo_screen.history_batch_size": "The two commit-history counts per repository make large requests time out: on 2026-12-09, 100 IDs returned 502, 50 IDs succeeded once in two tries (about 9 s) and 25 IDs succeeded each time (about 5 s, 1 point). History is queried only for repositories that pass every light rule. A timed-out request is split in half recursively, and every attempt is kept with a receipt.",
+    "repo_screen.request_interval_seconds": "Pacing per thread below GitHub's secondary rate limits; GraphQL point cost is recorded per request.",
+    "repo_screen.language_limit": "Top languages by byte size, enough to compute the Python share.",
+    "repo_screen.topic_limit": "Topics read per repository for the term match.",
+    "repo_screen.web_terms": "A repository must declare itself a web application or HTTP API: one of these terms in its description or topics (whole word, case ignored, '-', '_' and space equivalent, no stemming). Repositories without a description are dropped (NO_DESCRIPTION) because they give no self-declaration; on the Step 3a candidates 17,024 of 62,749 (27%) have no description in the search results. This favours documented projects, a bias reported as a threat to validity. Framework presence is checked independently in the SBOM stage and entry points in Step 4.",
+    "repo_screen.nonapp_terms": "Terms marking libraries, tools, tutorials, coursework, demos and templates rather than deployed applications (Kalliamvakou et al. 2014). Any of them in the description or topics drops the repository (NONAPP_TERM).",
+    "repo_screen.python_bytes_min": "At least 30 KB of Python (about 1,000 lines at about 30 bytes per line, GitHub reports bytes, not lines), so the application has code beyond a configuration stub.",
+    "repo_screen.python_bytes_max": "At most 10 MB of Python (about 300,000 lines). Raised from 2 MB on 2026-12-09, before any Step 3c or reachability result: size is a ranking key in Step 3c (smaller first among equal CVE coverage), not an early exclusion, so large repositories that lock many affected versions can still enter. Repositories whose call graph does not converge within the analysis bounds are reported and analysed in the Discussion, not counted as reachable or unreachable.",
+    "repo_screen.python_share_min": "Python must be at least 25% of language bytes. A share rule instead of primary language keeps web applications whose templates and front-end assets outweigh the Python code (for example a Django backend with 15-60% Python by bytes).",
+    "repo_screen.max_disk_kib": "200 MiB of repository disk usage (history included), a bound on source capture cost.",
+    "repo_screen.min_commits_before_cutoff": "At least 10 default-branch commits before the cutoff, to exclude toy and one-off repositories (Kalliamvakou et al. 2014; Munaiah et al. 2017). Lowered from 20 on 2026-12-09 after reachability-v5, before any Step 4 result: 179 of 1,503 CVEs kept a repository, and the loss came from version locks, not from these metadata rules.",
+    "repo_screen.min_commits_in_window": "At least one default-branch commit in [cutoff - screen.activity_window_days, cutoff), so the application was maintained when its dependency versions are read.",
+    "repo_screen.activity_window_days": "365 days, the one-year activity window common in repository mining (Munaiah et al. 2017, activity dimension), instead of the 90 days of screen.activity_window_days used for Step 4. Widened on 2026-12-09 after reachability-v5, before any Step 4 result: the 90-day rule removed 3,141 repositories, the group most likely to still lock affected versions.",
+    "sbom": "Repositories that pass Step 3b are screened by GitHub's dependency graph (SPDX SBOM, one request per repository, no file or source download): they must depend on a web framework, stay within a package bound, and lock an affected version of a distribution they were found for. The dependency graph reflects the current default branch, eight days after the cutoff for this run; Step 3c re-reads the dependency file at the pinned commit before the cutoff. The REST SBOM endpoint was preferred to GraphQL dependencyGraphManifests: on 2026-12-09 GraphQL timed out above two repositories per request and returns at most 100 dependencies per manifest per page, while the SBOM returns every package in one request under its own limit of 100 requests per minute. Repositories without a dependency graph (SBOM 404: GitHub keeps none, mostly repositories created in 2025-2026) are not excluded: Step 3c reads their dependency files directly at the commit before the cutoff.",
+    "sbom.request_interval_seconds": "0.65 s keeps below GitHub's dependency_sbom limit of 100 requests per minute.",
+    "sbom.web_frameworks": "PyPI distributions of web frameworks and web UI servers; one of them must be in the dependency graph. Step 4 still requires a framework entry point in runtime code.",
+    "sbom.max_pypi_packages": "Above 150 PyPI packages in the SBOM or the largest lockfile a repository is labelled large_environment and kept (changed from an exclusion on 2026-12-09, before any Step 4 result). Its environment may not install or its call graph may not converge; its pairs are then reported and discussed, not counted as reachable or unreachable.",
+    "lockfiles": "Step 3c lists the git tree (GraphQL, many repositories per request) at the last default-branch commit before the cutoff and reads the dependency files in the root and in the folders where Step 3a found one, at that commit, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, at least one of the CVE's vulnerable functions is Python source in the locked release (changed on 2026-12-10 from requiring a pure-Python release, before any Step 4 result: that rule removed 278 pairs and 61 CVEs, 215 pairs from aiohttp, whose C parts are optional accelerators and whose VFs are .py code), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
+    "lockfiles.request_interval_seconds": "0.75 s between GraphQL requests per worker thread.",
+    "lockfiles.max_folders": "At most 10 folders listed per repository: the root and the shallowest folders where Step 3a found a dependency file.",
+    "lockfiles.tree_batch_size": "25 repositories per GraphQL tree request; 25 repositories with three files each answered in 5 s at cost 1 on 2026-12-09.",
+    "lockfiles.blob_batch_size": "20 files per GraphQL blob request, so a response stays near a few MB when lockfiles reach 300 KB; a failed request is split in half.",
+    "lockfiles.max_files": "At most 20 dependency files read per repository, shallowest first. Files come from a GraphQL git tree listing (two levels) at the commit before the cutoff, in the root and in the folders where Step 3a found a dependency file (added on 2026-12-09 after reachability-v5: Code Search had returned only pyproject.toml for repositories whose SBOM showed a lockfile, losing 45 CVEs).",
+    "lockfiles.compiled_suffixes": "Files that need a compiler or are native code. They set the compiled_parts label on a release (call edges through compiled modules are invisible to the analysers), the compiled_twin label on a pair whose VF module has a compiled file of the same stem or _stem in its folder (the running code may be the compiled one; such pairs are analysed with the Python path and reported in the Discussion), and VF_NOT_PYTHON when a VF module exists only compiled.",
+    "lockfiles.extension_markers": "Text in setup.py that declares a compiled extension; it sets the compiled_parts label."
+  },
+  "code_search": {
+    "files": [
+      {
+        "kind": "requirements.txt",
+        "query": "filename:requirements extension:txt",
+        "name_pattern": "(?i)([\\w.-]*[-_.])?requirements([-_.\\w]*)?\\.txt"
+      },
+      {
+        "kind": "pyproject.toml",
+        "query": "filename:pyproject.toml extension:toml",
+        "name_pattern": "pyproject\\.toml"
+      },
+      {
+        "kind": "poetry.lock",
+        "query": "filename:poetry.lock extension:lock",
+        "name_pattern": "poetry\\.lock"
+      },
+      {
+        "kind": "uv.lock",
+        "query": "filename:uv.lock extension:lock",
+        "name_pattern": "uv\\.lock"
+      },
+      {
+        "kind": "Pipfile.lock",
+        "query": "filename:Pipfile.lock extension:lock",
+        "name_pattern": "Pipfile\\.lock"
+      }
+    ],
+    "per_page": 100,
+    "pages": 1,
+    "fetch_per_query": 100,
+    "search_interval_seconds": 6.5
+  },
+  "repo_screen": {
+    "light_batch_size": 100,
+    "history_batch_size": 25,
+    "request_interval_seconds": 1.0,
+    "language_limit": 10,
+    "topic_limit": 20,
+    "web_terms": [
+      "web",
+      "webapp",
+      "web-app",
+      "website",
+      "web-application",
+      "web-service",
+      "webservice",
+      "api",
+      "rest-api",
+      "restful",
+      "restful-api",
+      "http-api",
+      "graphql",
+      "backend",
+      "back-end",
+      "server",
+      "web-server",
+      "dashboard",
+      "portal",
+      "cms",
+      "saas",
+      "microservice",
+      "microservices",
+      "django",
+      "flask",
+      "fastapi",
+      "starlette",
+      "aiohttp",
+      "tornado",
+      "sanic",
+      "quart",
+      "litestar",
+      "pyramid",
+      "bottle",
+      "falcon",
+      "streamlit",
+      "gradio",
+      "wagtail",
+      "django-rest-framework",
+      "drf"
+    ],
+    "nonapp_terms": [
+      "library",
+      "sdk",
+      "client-library",
+      "cli",
+      "command-line",
+      "plugin",
+      "extension",
+      "tutorial",
+      "course",
+      "homework",
+      "assignment",
+      "exercise",
+      "exercises",
+      "learning",
+      "learn",
+      "example",
+      "examples",
+      "sample",
+      "samples",
+      "demo",
+      "boilerplate",
+      "template",
+      "cookiecutter",
+      "starter",
+      "awesome-list",
+      "dotfiles",
+      "benchmark",
+      "notebook",
+      "jupyter",
+      "kaggle"
+    ],
+    "python_bytes_min": 30000,
+    "python_bytes_max": 10000000,
+    "python_share_min": 0.25,
+    "max_disk_kib": 204800,
+    "min_commits_before_cutoff": 10,
+    "min_commits_in_window": 1,
+    "activity_window_days": 365
+  },
+  "sbom": {
+    "request_interval_seconds": 0.65,
+    "web_frameworks": [
+      "django",
+      "flask",
+      "fastapi",
+      "starlette",
+      "aiohttp",
+      "tornado",
+      "sanic",
+      "quart",
+      "litestar",
+      "pyramid",
+      "bottle",
+      "falcon",
+      "djangorestframework",
+      "streamlit",
+      "gradio"
+    ],
+    "max_pypi_packages": 150
+  },
+  "lockfiles": {
+    "request_interval_seconds": 0.75,
+    "compiled_suffixes": [".c", ".cc", ".cpp", ".cxx", ".h", ".pyx", ".pxd", ".rs", ".f90", ".so", ".pyd"],
+    "max_files": 20,
+    "max_folders": 10,
+    "tree_batch_size": 25,
+    "blob_batch_size": 20,
+    "extension_markers": ["Extension(", "ext_modules", "cythonize", "setuptools_rust", "RustExtension", "cffi_modules"]
+  },
+  "screen": {
+    "levels": [
+      "LOCK_MATCH"
+    ],
+    "activity_window_days": 90,
+    "max_repo_size_mib": 500,
+    "dev_repos": 5,
+    "web_patterns": {
+      "flask": [
+        "\\bFlask\\(\\s*__name__",
+        "\\bBlueprint\\("
+      ],
+      "quart": [
+        "\\bQuart\\(\\s*__name__"
+      ],
+      "fastapi": [
+        "\\bFastAPI\\(",
+        "\\bAPIRouter\\("
+      ],
+      "starlette": [
+        "\\bStarlette\\(",
+        "\\bRoute\\(\\s*['\\\"]/"
+      ],
+      "litestar": [
+        "\\bLitestar\\("
+      ],
+      "sanic": [
+        "\\bSanic\\("
+      ],
+      "django": [
+        "^\\s*urlpatterns\\s*=",
+        "\\bget_[wa]sgi_application\\("
+      ],
+      "aiohttp": [
+        "\\bweb\\.Application\\(",
+        "\\bweb\\.RouteTableDef\\("
+      ],
+      "tornado": [
+        "\\btornado\\.web\\.Application\\(",
+        "\\bRequestHandler\\)\\s*:"
+      ],
+      "bottle": [
+        "\\bBottle\\(\\)"
+      ],
+      "pyramid": [
+        "\\bConfigurator\\("
+      ],
+      "falcon": [
+        "\\bfalcon\\.(?:App|API|asgi\\.App)\\("
+      ],
+      "cherrypy": [
+        "\\bcherrypy\\.(?:quickstart|tree\\.mount)\\("
+      ],
+      "gradio": [
+        "\\bgr\\.(?:Blocks|Interface|ChatInterface)\\("
+      ],
+      "streamlit": [
+        "^\\s*import streamlit\\b"
+      ]
+    }
+  }
+}

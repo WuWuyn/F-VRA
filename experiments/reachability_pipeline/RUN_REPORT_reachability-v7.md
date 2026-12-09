@@ -1,5 +1,7 @@
 # Báo cáo chạy `reachability-v7` (bước 1 → 3c)
 
+> **Đã được thay thế** bởi [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md). Báo cáo này chỉ giữ để tra lịch sử quyết định.
+
 Workspace: `artifacts/pipeline_runs/reachability-v7`. Chạy ngày 2026-12-09/10, cutoff 2026-12-01.
 
 Code (chỉ commit cục bộ, chưa push):
