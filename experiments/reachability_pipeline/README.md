@@ -23,9 +23,11 @@ python -m experiments.reachability_pipeline.step02_cve_sample --work $work --fet
 
 A pair is `ELIGIBLE` when the CVE was published before the cutoff, it has a supported reviewed PyPI claim, at least one hashed affected file, and a VF candidate with an upstream reference. Other pairs keep their reason in `cve_sample/frame.jsonl`.
 
-Each distribution gets one group from the PyPI Trove classifiers of its newest affected release. The groups and their classifier prefixes are listed in `cve_sample.groups`, and the first match on a ` :: ` boundary wins. A distribution without a match goes to `fallback_group`. One without metadata or classifiers goes to `unclassified_group`. The metadata responses are kept with receipts under `raw/pypi-json/`.
+Each eligible pair gets one stratum from the weakness type of its CVE. Its CWE IDs are the union of `database_specific.cwe_ids` over the reviewed advisories that support the pair. Each CWE maps to the first group in `cve_sample.groups` whose `cwe_anchors` entry is the CWE or one of its `ChildOf` ancestors in view `cwe_catalog.view` (CWE-1000) of the pinned MITRE catalog. Pairs outside every anchor go to `fallback_group`, and pairs without a CWE go to `unclassified_group`. The catalog ZIP is kept with its receipt under `raw/cwe/`, and the loader checks its version. `cve_sample/weakness.jsonl` records each pair's CWEs, matched anchor, CWE-1000 pillars and the IDs the catalog cannot place (deprecated or category IDs).
 
-Quotas give each non-empty group `min_per_group` pairs, then split the remaining size by group frame size with largest remainders. Groups take turns drawing in `rank(seed, "cve-sample", "<CVE>|<distribution>")` order. A draw skips a pair that would exceed `max_per_cve` or `max_per_distribution`. `cve_sample/report.json` lists each group's frame size, quota, selection and shortfall, and the skips made by each cap. A group short of candidates keeps its shortfall, and other groups do not take its slots.
+The PyPI Trove classifiers of each distribution's newest affected release give a package type by the rules in `cve_sample.package_types`. It is recorded in `cve_sample/package_types.jsonl` and cross-tabulated per stratum, but it does not stratify. The metadata responses are kept with receipts under `raw/pypi-json/`.
+
+The sample is an ordered list of `waves` waves of `wave_size` pairs. Per-wave quotas give each non-empty stratum `min_per_group` pairs, then split the rest by stratum frame size with largest remainders. Strata take turns drawing in `rank(seed, "cve-sample", "<CVE>|<distribution>")` order. A draw skips a pair that would exceed `max_per_cve` or `max_per_distribution` over the whole list. Queues and caps carry over between waves, so the first k waves are exactly the sample of a k-wave design. Later steps process whole waves in order and stop by `cve_sample.stop_rule`. `cve_sample/report.json` lists each stratum's frame size, package types, quota, selection by wave and shortfall, the skips made by each cap, and pillar counts for the frame and the sample.
 
 The protocol in an existing workspace cannot change. To sample a snapshot captured under an earlier protocol, copy its `raw/` directory into a new workspace and replay Step 1 offline with the current protocol.
 
@@ -148,7 +150,7 @@ See the stage commands below for those inputs. Replay calibration using the save
 | Module | Inputs | Outputs |
 |---|---|---|
 | `step01_cves` | CVE-to-VF seed, pinned reviewed OSV archive, CVE List snapshot, PyPI file records | CVE scope, affected file hashes, VF candidates, exclusions |
-| `step02_cve_sample` | Step 1 snapshot, `cve_sample` protocol block, PyPI JSON metadata of the newest affected release | Sampling frame with eligibility, rule-based groups, frozen CVE sample and allocation report |
+| `step02_cve_sample` | Step 1 snapshot, `cve_sample` protocol block, pinned MITRE CWE catalog, PyPI JSON metadata of the newest affected release | Sampling frame with eligibility, CWE strata, package types, frozen sample in waves and allocation report |
 | `step02_eda` | Frozen CVE package list, GitHub Repository Search and default-branch snapshots | Search frame, screening of up to 300 candidates and an EDA report |
 | `step03_cohort` | Frozen filtered EDA, declared quotas and pinned source archives | Primary and disjoint development cohorts with a hash-linked selection plan |
 | `step02_downstream` | GH Archive hourly evidence and GitHub metadata, tree and source snapshots | Independent activity frame and optional development capture |

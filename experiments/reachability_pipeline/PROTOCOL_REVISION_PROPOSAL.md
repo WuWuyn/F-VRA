@@ -37,11 +37,12 @@ Trạng thái: ✅ đã chạy trên dữ liệu thật · 🟢 có code, chưa 
 
 Số bước ở đây là bước của quy trình, không trùng với số module. Ví dụ bước 6 dùng `step05_calibrate`, bước 7–8 dùng `step06_queries`.
 
-### Chạy hai vòng
+### Chạy một vòng, theo đợt (cập nhật 09/12/2026)
 
-1. **Pilot, khoảng 12 CVE**, trong workspace riêng. Chạy bước 2 → 9 để đo các tỷ lệ thật (xem Phần V).
-2. **Chốt tham số.** Thay mọi số *(giả định)* bằng số đo từ pilot, ghi `rationale` cho từng tham số, rồi khóa `protocol.json`.
-3. **Vòng chính** trong workspace mới, chạy bước 2 → 11. Từ đây mọi thay đổi ghi vào `DEVIATIONS.md`.
+Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính, bốc thành danh sách có thứ tự gồm nhiều đợt (wave). Mỗi đợt là một mẫu phân tầng đầy đủ.
+1. **Xử lý từng đợt trọn vẹn** qua bước 3 → 8, theo đúng thứ tự đợt.
+2. **Quy tắc dừng** (`cve_sample.stop_rule`): sau mỗi đợt, nếu tổng query đủ điều kiện đạt `query_limit` thì dừng, nếu chưa thì sang đợt kế. Không xử lý dở một đợt. Quy tắc này chỉ nhìn số query, không nhìn nhãn hay kết quả analyzer.
+3. **Các số *(giả định)* ở Phần V** được đo trên đợt đầu tiên. Nếu cần đổi tham số của bước sau, ghi vào `changelog` và `DEVIATIONS.md` trước khi xử lý đợt kế. Không bốc lại mẫu CVE.
 
 ---
 
@@ -107,15 +108,24 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 
 ### III.1. Bước 2 — Chọn mẫu CVE
 
-> **Đã triển khai (09/12/2026)** trong [step02_cve_sample.py](step02_cve_sample.py), tham số nằm trong khối `cve_sample` của protocol. Điểm khác so với đề xuất:
-> - **Nhóm web/HTTP** liệt kê từng framework web (`Framework :: Django`, `Flask`, `FastAPI`…) thay cho `Framework ::*`, vì tiền tố này gồm cả Pytest và Sphinx.
-> - **Không dùng `Libraries :: Python Modules`** cho nhóm parsing, vì phần lớn package đều mang classifier này.
-> - **Thêm `max_per_cve = 1`**, để một CVE ảnh hưởng nhiều distribution chỉ chiếm một suất.
-> - **Bốc mẫu xoay vòng giữa các nhóm.** Nhóm thiếu ứng viên giữ nguyên phần thiếu và báo trong report, không chuyển suất sang nhóm khác.
-> - **Thêm `Environment :: Web Environment` vào nhóm web** (commit `fb27405f`). Lần bốc đầu (workspace `reachability-v2`) xếp sanic, flask-admin, websockets… vào `other` vì chúng chỉ khai nhãn này. Mẫu pilot hiện hành nằm ở `artifacts/pipeline_runs/reachability-v3`:
->   - 27 distribution chuyển sang web. Vì nhóm web được xét trước, streamlit (data), mistune, chatterbot và taguette (parsing) cũng chuyển sang web.
->   - Cỡ nhóm theo cặp: web 702, other 663, unclassified 112, data 16, parsing 10.
->   - Giới hạn còn lại: package không khai classifier chủ đề nào (nicegui, aries-cloudagent) vẫn vào `other`. Quy tắc classifier không bắt được, và theo protocol thì không chỉnh tay.
+> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-v4`. Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
+> - **Phân tầng theo loại lỗ hổng (CWE), không theo loại package.** Đơn vị lấy mẫu là CVE, và việc VF reach được hay không phụ thuộc vào việc code lỗi làm gì. CWE lấy từ `database_specific.cwe_ids` của reviewed advisory (1.480/1.503 cặp có CWE). Mỗi CWE quy về nhóm theo cây `ChildOf` của view CWE-1000 trong danh mục MITRE v5.0 (phát hành 27/10/2026, trước cutoff), lưu kèm receipt.
+> - **Bảy tầng**, xét theo thứ tự: injection (CWE-74), path_resolution (CWE-706), external_reference (CWE-610), resource_consumption (CWE-400), access_control (CWE-284), other_weakness, no_cwe. Bộ mốc được chọn sau khi xem phân bố CWE của khung chọn và khóa trước mọi bước tìm downstream. Report đếm thêm theo 10 pillar của CWE-1000 để phân tích độ nhạy, vì cách chia này không cần chọn gì.
+> - **Loại package (PyPI classifier) chỉ ghi lại và lập bảng chéo,** không dùng để phân tầng. Nhãn tự khai nên nhiễu (nicegui không khai chủ đề nào). Phạm vi web app được kiểm ở cấp repo bằng entry point và route, không lọc ở cấp package.
+> - **Không bốc xen kẽ theo package** trong tầng, vì như vậy package hiếm có xác suất chọn cao hơn và trọng số không còn đều.
+> - **Bốc theo đợt:** 10 đợt × 21 cặp, sàn 2 cặp mỗi tầng mỗi đợt, phần còn lại chia theo tỷ lệ. Giới hạn `max_per_cve = 1` và `max_per_distribution = 2` tính trên cả danh sách. Kết quả là 206 cặp; tầng no_cwe chỉ đủ 16 vì giới hạn mỗi package.
+>
+> | Tầng | Cặp trong khung | Suất mỗi đợt | Đã bốc (10 đợt) | Trong khung là web |
+> |---|---:|---:|---:|---:|
+> | injection | 356 | 3 | 30 | 159 |
+> | access_control | 252 | 3 | 30 | 129 |
+> | path_resolution | 173 | 3 | 30 | 54 |
+> | external_reference | 149 | 3 | 30 | 65 |
+> | resource_consumption | 145 | 3 | 30 | 82 |
+> | other_weakness | 405 | 4 | 40 | 206 |
+> | no_cwe | 23 | 2 | 16 | 7 |
+>
+> Lịch sử: bản đầu chia theo classifier PyPI (workspace `reachability-v2`, rồi `reachability-v3` sau khi thêm `Environment :: Web Environment`). Hai workspace đó chỉ còn giá trị tham khảo.
 
 **Vấn đề.** Pilot 12 ca hiện dùng bốn nhóm chức năng do người phân loại, khó bảo vệ tính khách quan. Quota 3 ca mỗi nhóm không gắn với phân phối thật của 1.605 cặp.
 
@@ -329,6 +339,8 @@ Ca quan trọng nhất cho bài là **transitive và REACHABLE**: cảnh báo SC
 ---
 
 ## V. Pilot: đo gì và chốt tham số nào
+
+> **Cập nhật 09/12/2026:** không chạy pilot riêng. Các đại lượng dưới đây được đo trên đợt đầu của mẫu chính (xem Phần I).
 
 ### Những gì pilot phải đo
 
