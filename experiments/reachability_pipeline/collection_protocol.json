@@ -149,6 +149,24 @@
     "cve_sample.waves": "Upper bound of the ordered list (210 pairs). Drawing more waves costs nothing; the stop rule decides how many are processed. No pilot measured the funnel yield, so the wave design replaces a fixed sample size.",
     "cve_sample.stop_rule": "Each step finishes on its whole input and is frozen before the next one starts. The single cut uses only Step 3 discovery counts, not exposure, labels or analyzer results, and keeps whole waves, so the processed set stays a complete stratified draw.",
     "cve_sample.max_per_seed_group": "One slot per CVE-to-VF seed record. Step 1 expands a seed record to every CVE alias it lists (e.g. CVE-2021-32633 and CVE-2021-32674 for one zope record), so without this cap one VF set could be sampled twice.",
-    "cve_sample.candidates_per_query": "PROVISIONAL. Inflation for losses between a lock-matched candidate and an eligible query (missing source, unverified environment, VF not bound, scope). 3 is a planning value with no pilot behind it; the achieved ratio is reported."
+    "cve_sample.candidates_per_query": "PROVISIONAL. Inflation for losses between a lock-matched candidate and an eligible query (missing source, unverified environment, VF not bound, scope). 3 is a planning value with no pilot behind it; the achieved ratio is reported.",
+    "code_search.filenames": "Exact dependency filenames that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. Other requirement filenames (requirements-dev.txt, requirements/*.txt) are not searched; this is a coverage limit, reported as such.",
+    "code_search.per_page": "GitHub REST code search maximum page size.",
+    "code_search.pages": "One page (100 results, GitHub best-match order) per distribution, filename and spelling. Truncated queries are flagged with GitHub's total_count, so the candidate set is a convenience sample within each distribution, not a random one. Cost: about 1,000 search requests for 153 distributions.",
+    "code_search.fetch_per_query": "Up to 10 non-fork, non-upstream files per distribution and filename are fetched and parsed, chosen by seeded hash order inside the returned page, not by GitHub rank. Cost: at most about 7,700 blob requests, within the 5,000 per hour core API limit over two hours.",
+    "code_search.search_interval_seconds": "GitHub code search allows 10 authenticated requests per minute; 6.5 s keeps below it."
+  },
+  "code_search": {
+    "filenames": [
+      "requirements.txt",
+      "pyproject.toml",
+      "poetry.lock",
+      "uv.lock",
+      "Pipfile.lock"
+    ],
+    "per_page": 100,
+    "pages": 1,
+    "fetch_per_query": 10,
+    "search_interval_seconds": 6.5
   }
 }

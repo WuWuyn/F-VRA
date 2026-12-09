@@ -20,6 +20,7 @@ from experiments.reachability_pipeline import (
     step02_downstream,
     step02_eda,
     step03_cohort,
+    step03_discovery,
     step03_comparison,
     step04_profiles,
     step05_calibrate,
@@ -1307,3 +1308,160 @@ def test_cve_sample_without_upstream_reference_is_not_eligible(work, monkeypatch
     [frame] = work.rows("cve_sample", "frame.jsonl")
     assert frame["status"] == "NO_VF_CANDIDATE"
     assert work.rows("cve_sample", "sample.jsonl") == []
+
+
+def test_discovery_parsers_read_dependency_fields_only():
+    reqs = step03_discovery.parse_requirements(
+        "# fixture_lib==9\n-r base.txt\nFixture_Lib[extra]==1.0 ; python_version>'3'  # pin\nother>=2\n"
+    )
+    assert reqs == {
+        "fixture-lib": [{"section": "main", "version": "1.0", "specifier": "==1.0"}],
+        "other": [{"section": "main", "version": None, "specifier": ">=2"}],
+    }
+    pyproject = step03_discovery.parse_pyproject(
+        """
+[project]
+dependencies = ["fixture-lib>=1,<2"]
+[project.optional-dependencies]
+web = ["other==3"]
+[tool.poetry.dependencies]
+python = "^3.10"
+fixture_lib = "^0.2.3"
+[tool.poetry.group.dev.dependencies]
+third = {version = "~1.4"}
+"""
+    )
+    assert pyproject["fixture-lib"] == [
+        {"section": "main", "version": None, "specifier": "<2,>=1"},
+        {"section": "main", "version": None, "specifier": ">=0.2.3,<0.3"},
+    ]
+    assert pyproject["other"][0]["section"] == "extra:web"
+    assert pyproject["third"][0] == {"section": "group:dev", "version": None, "specifier": ">=1.4,<1.5"}
+    assert "python" not in pyproject
+    lock = step03_discovery.parse_poetry_lock(
+        '[[package]]\nname = "Fixture_Lib"\nversion = "1.0"\ngroups = ["dev"]\n'
+    )
+    assert lock == {"fixture-lib": [{"section": "group:dev", "version": "1.0", "specifier": "==1.0"}]}
+    uv = step03_discovery.parse_uv_lock(
+        '[[package]]\nname = "app"\nversion = "0.1"\nsource = { editable = "." }\n'
+        '[[package]]\nname = "fixture-lib"\nversion = "2.0"\n'
+    )
+    assert list(uv) == ["fixture-lib"]
+    pipfile = step03_discovery.parse_pipfile_lock(
+        json.dumps({"default": {"fixture-lib": {"version": "==1.0"}}, "develop": {"x": {}}})
+    )
+    assert pipfile["fixture-lib"][0]["version"] == "1.0"
+    assert pipfile["x"][0] == {"section": "dev", "version": None, "specifier": None}
+
+
+def test_discovery_match_levels_and_stop_cut():
+    from packaging.version import Version
+
+    affected = {Version("1.0"), Version("1.1")}
+    entry = lambda version, spec: {"section": "main", "version": version, "specifier": spec}
+    level = step03_discovery.match_level
+    assert level([entry("1.0", "==1.0")], affected)[0] == "LOCK_MATCH"
+    assert level([entry("2.0", "==2.0")], affected)[0] == "NO_MATCH"
+    assert level([entry(None, ">=1.1,<2")], affected)[0] == "CONSTRAINT_MATCH"
+    assert level([entry(None, ">=1.1"), entry("1.1", "==1.1")], affected)[0] == "LOCK_MATCH"
+    assert level([entry(None, None)], affected)[0] == "CONSTRAINT_MATCH"
+    rows = [
+        {"cve_id": "A", "repo_id": 1, "wave": 1, "level": "LOCK_MATCH"},
+        {"cve_id": "A", "repo_id": 2, "wave": 1, "level": "CONSTRAINT_MATCH"},
+        {"cve_id": "B", "repo_id": 1, "wave": 2, "level": "LOCK_MATCH"},
+        {"cve_id": "C", "repo_id": 3, "wave": 3, "level": "LOCK_MATCH"},
+    ]
+    assert step03_discovery.stop_cut(rows, 3, 2) == {
+        "target_lock_matched_pairs": 2,
+        "lock_matched_pairs_by_waves": [1, 2, 3],
+        "waves_kept": 2,
+        "target_reached": True,
+    }
+    assert step03_discovery.stop_cut(rows, 3, 9)["waves_kept"] == 3
+
+
+def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
+    monkeypatch.setitem(
+        work.config,
+        "cve_sample",
+        SAMPLE_CONFIG | {"wave_size": 1, "candidates_per_query": 1},
+    )
+    monkeypatch.setitem(
+        work.config,
+        "code_search",
+        {
+            "filenames": ["poetry.lock"],
+            "per_page": 100,
+            "pages": 1,
+            "fetch_per_query": 3,
+            "search_interval_seconds": 0,
+        },
+    )
+    args, _ = cve_fixture(work, vulnerable_ref=REV, cwe_ids=["CWE-79"])
+    step01_cves.collect(work, **args)
+    stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
+    stored(
+        work,
+        "pypi-json/fixture-lib/1.0.json",
+        "https://pypi.org/pypi/fixture-lib/1.0/json",
+        {"info": {"name": "fixture-lib", "classifiers": []}},
+        accept="application/json",
+    )
+    step02_cve_sample.collect(work, fetch=False)
+
+    def item(repo_id, name, fork=False, sha=None):
+        return {
+            "name": "poetry.lock",
+            "path": "poetry.lock",
+            "sha": sha or f"sha{repo_id}",
+            "repository": {"id": repo_id, "full_name": name, "fork": fork},
+        }
+
+    pages = {
+        "fixture-lib": [
+            item(1, "acme/app"),
+            item(2, "acme/new"),
+            item(3, "acme/fork", fork=True),
+            item(4, "acme/other"),
+        ],
+        "fixture_lib": [item(1, "acme/app")],
+    }
+    for term, items in pages.items():
+        params = {"q": f'"{term}" filename:poetry.lock', "per_page": 100, "page": 1}
+        stored(
+            work,
+            f"github/code-search/{digest(params)}.json",
+            step03_discovery.SEARCH_URL,
+            {"total_count": len(items), "incomplete_results": False, "items": items},
+            params=params,
+            accept="application/vnd.github+json",
+        )
+    locks = {
+        1: '[[package]]\nname = "fixture_lib"\nversion = "1.0"\n',
+        2: '[[package]]\nname = "fixture-lib"\nversion = "2.0"\n',
+        4: '[[package]]\nname = "fixture-lib-extra"\nversion = "1.0"\n',
+    }
+    names = {1: "acme/app", 2: "acme/new", 4: "acme/other"}
+    for repo_id, text in locks.items():
+        stored(
+            work,
+            f"github/blobs/{repo_id}/sha{repo_id}",
+            step03_discovery.BLOB_URL.format(repo=names[repo_id], sha=f"sha{repo_id}"),
+            text.encode(),
+            accept="application/vnd.github.raw+json",
+        )
+    monkeypatch.setattr(
+        "requests.Session.get",
+        lambda *args, **kwargs: pytest.fail("discovery must replay recorded evidence"),
+    )
+    saved = step03_discovery.collect(work, fetch=False)
+    assert step03_discovery.collect(work, fetch=False) == saved
+    files = {row["repo_id"]: row["status"] for row in work.rows("discovery", "files.jsonl")}
+    assert files == {1: "DECLARED", 2: "DECLARED", 3: "FORK", 4: "NOT_DECLARED"}
+    levels = {row["repo_id"]: row["level"] for row in work.rows("discovery", "candidates.jsonl")}
+    assert levels == {1: "LOCK_MATCH", 2: "NO_MATCH"}
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    assert report["stop_rule"]["waves_kept"] == 1
+    assert report["stop_rule"]["lock_matched_pairs_by_waves"] == [1]
+    assert report["share"]["pinned_versions"] == 2
+    assert "discovery" in step09_lookup.verify(work)["verified_stages"]
