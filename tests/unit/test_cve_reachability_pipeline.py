@@ -23,6 +23,7 @@ from experiments.reachability_pipeline import (
     step03_discovery,
     step03a_search,
     step03b_repos,
+    step03b_sbom,
     step04_screen,
     step03_comparison,
     step04_profiles,
@@ -1563,17 +1564,29 @@ def test_search_records_hits_without_downloading(work, monkeypatch):
     assert (report["hits"], report["repositories"], report["fork_hits"]) == (4, 4, 1)
 
 
-REPO_META = {
-    "batch_size": 2,
+REPO_SCREEN = {
+    "light_batch_size": 2,
+    "history_batch_size": 25,
     "request_interval_seconds": 0,
     "language_limit": 10,
     "topic_limit": 20,
     "web_terms": ["web", "rest-api", "django", "flask"],
     "nonapp_terms": ["library", "tutorial"],
+    "python_bytes_min": 100,
+    "python_bytes_max": 10000,
+    "python_share_min": 0.25,
+    "max_disk_kib": 1000,
+    "min_commits_before_cutoff": 10,
+    "min_commits_in_window": 1,
+}
+SBOM_CONFIG = {
+    "request_interval_seconds": 0,
+    "web_frameworks": ["Flask", "django"],
+    "max_pypi_packages": 150,
 }
 
 
-def repo_node(node_id, name, *, language="Python", description=None, topics=(), window=3, archived=False):
+def repo_node(node_id, name, *, description=None, topics=(), archived=False):
     return {
         "id": node_id,
         "databaseId": int(node_id[2:]),
@@ -1589,23 +1602,33 @@ def repo_node(node_id, name, *, language="Python", description=None, topics=(), 
         "stargazerCount": 4,
         "forkCount": 1,
         "description": description,
-        "primaryLanguage": {"name": language} if language else None,
-        "languages": {"totalSize": 1000, "edges": [{"size": 800, "node": {"name": "Python"}}, {"size": 200, "node": {"name": "HTML"}}]},
+        "primaryLanguage": {"name": "HTML"},
+        "languages": {"totalSize": 1000, "edges": [{"size": 300, "node": {"name": "Python"}}, {"size": 700, "node": {"name": "HTML"}}]},
         "repositoryTopics": {"nodes": [{"topic": {"name": topic}} for topic in topics]},
         "licenseInfo": None,
+    }
+
+
+def history_node(node_id, *, total=40, window=3):
+    return {
+        "id": node_id,
         "defaultBranchRef": {
             "name": "main",
             "target": {
-                "before": {"totalCount": 40, "nodes": [{"oid": "f" * 40, "committedDate": "2026-11-20T00:00:00Z"}]},
+                "before": {"totalCount": total, "nodes": [{"oid": "f" * 40, "committedDate": "2026-11-20T00:00:00Z"}]},
                 "window": {"totalCount": window},
             },
         },
     }
 
 
-def stored_graphql(work, ids, nodes, *, status=200):
-    body = {"query": step03b_repos.QUERY, "variables": {"since": "2026-09-02T00:00:00Z", "until": "2026-12-01T00:00:00Z", "languages": 10, "topics": 20, "ids": ids}}
-    path = work.path(f"raw/github/graphql/repos/{digest(body)}.json")
+def stored_graphql(work, kind, ids, nodes, *, status=200):
+    if kind == "light":
+        query, variables = step03b_repos.LIGHT_QUERY, {"languages": 10, "topics": 20}
+    else:
+        query, variables = step03b_repos.HISTORY_QUERY, {"since": "2026-09-02T00:00:00Z", "until": "2026-12-01T00:00:00Z"}
+    body = {"query": query, "variables": variables | {"ids": ids}}
+    path = work.path(f"raw/github/graphql/{kind}/{digest(body)}.json")
     payload = {"data": {"rateLimit": {"cost": 1}, "nodes": nodes}} if status == 200 else {}
     write_once(path, json_bytes(payload))
     write_once(
@@ -1614,38 +1637,77 @@ def stored_graphql(work, ids, nodes, *, status=200):
     )
 
 
-def test_repo_metadata_flags_web_terms_splits_timeouts_and_replays(work, monkeypatch):
+def sbom_document(*purls):
+    packages = [{"name": "com.github.acme/app", "externalRefs": [{"referenceType": "purl", "referenceLocator": "pkg:github/acme/app"}]}]
+    packages += [{"name": purl, "externalRefs": [{"referenceType": "purl", "referenceLocator": purl}]} for purl in purls]
+    return {"sbom": {"spdxVersion": "SPDX-2.3", "packages": packages}}
+
+
+def screened_fixture(work, monkeypatch):
     discovery_fixture(work, monkeypatch)
-    monkeypatch.setitem(work.config, "repo_metadata", REPO_META)
+    monkeypatch.setitem(work.config, "repo_screen", REPO_SCREEN)
+    monkeypatch.setitem(work.config, "sbom", SBOM_CONFIG)
     monkeypatch.setitem(work.config, "screen", {"activity_window_days": 90})
     step03a_search.collect(work, fetch=False)
     app = repo_node("R_1", "acme/app", description="A Flask web app", topics=["rest-api"])
-    new = repo_node("R_2", "acme/new", description="Python library for parsing", window=0)
-    stored_graphql(work, ["R_1", "R_2"], [], status=502)
-    stored_graphql(work, ["R_1"], [app])
-    stored_graphql(work, ["R_2"], [new])
-    stored_graphql(work, ["R_4"], [None])
+    new = repo_node("R_2", "acme/new", description="Python library for parsing")
+    stored_graphql(work, "light", ["R_1", "R_2"], [], status=502)
+    stored_graphql(work, "light", ["R_1"], [app])
+    stored_graphql(work, "light", ["R_2"], [new])
+    stored_graphql(work, "light", ["R_4"], [None])
+    stored_graphql(work, "history", ["R_1"], [history_node("R_1")])
     monkeypatch.setattr(
         "requests.Session.post",
-        lambda *args, **kwargs: pytest.fail("metadata must replay recorded evidence"),
+        lambda *args, **kwargs: pytest.fail("repository screening must replay recorded evidence"),
     )
+    monkeypatch.setattr(
+        "requests.Session.get",
+        lambda *args, **kwargs: pytest.fail("SBOM screening must replay recorded evidence"),
+    )
+
+
+def test_repo_screen_keeps_first_failed_rule_splits_timeouts_and_replays(work, monkeypatch):
+    screened_fixture(work, monkeypatch)
     saved = step03b_repos.collect(work, fetch=False)
     assert step03b_repos.collect(work, fetch=False) == saved
     rows = {row["node_id"]: row for row in work.rows("repos", "repositories.jsonl")}
-    assert set(rows) == {"R_1", "R_2", "R_4"}
-    assert rows["R_1"]["web_terms"] == ["flask", "rest-api", "web"] and rows["R_1"]["nonapp_terms"] == []
-    assert rows["R_1"]["python_share"] == 0.8 and rows["R_1"]["head_before_cutoff"] == "f" * 40
-    assert rows["R_2"]["nonapp_terms"] == ["library"] and rows["R_2"]["commits_in_window"] == 0
-    assert rows["R_4"]["status"] == "REPO_UNAVAILABLE"
+    assert {key: row["status"] for key, row in rows.items()} == {"R_1": "PASS", "R_2": "NO_WEB_TERM", "R_4": "NO_METADATA"}
+    assert rows["R_1"]["web_terms"] == ["flask", "rest-api", "web"] and rows["R_1"]["python_share"] == 0.3
+    assert rows["R_1"]["head_before_cutoff"] == "f" * 40
+    assert rows["R_2"]["light_failures"] == ["NO_WEB_TERM", "NONAPP_TERM"] and "history" not in rows["R_2"]
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    funnel = {step["rule"]: step["repositories"] for step in report["funnel"]}
-    assert funnel["metadata available"] == 2
-    assert (report["graphql_requests"], report["split_requests"]) == (4, 1)
-    assert funnel["commit in activity window"] == 1
-    assert funnel["no non-application term"] == 1
+    funnel = {step["after"]: step["repositories"] for step in report["funnel"]}
+    assert (funnel["NO_METADATA"], funnel["NO_WEB_TERM"], funnel["INACTIVE"]) == (2, 1, 1)
+    assert report["fails_rule_alone"]["NONAPP_TERM"] == 1
+    assert report["graphql_requests"] == {"light": 4, "history": 1} and report["split_requests"] == 1
 
 
-def test_web_terms_match_whole_words_only():
+def test_sbom_screen_requires_web_framework_and_affected_lock(work, monkeypatch):
+    screened_fixture(work, monkeypatch)
+    step03b_repos.collect(work, fetch=False)
+    stored(
+        work,
+        "github/sbom/1.json",
+        step03b_sbom.SBOM_URL.format(repo="acme/app"),
+        sbom_document("pkg:pypi/flask@3.0.0", "pkg:pypi/fixture_lib@1.0", "pkg:pypi/requests"),
+        accept="application/vnd.github+json",
+    )
+    saved = step03b_sbom.collect(work, fetch=False)
+    assert step03b_sbom.collect(work, fetch=False) == saved
+    [row] = work.rows("sbom", "sbom_screening.jsonl")
+    assert (row["status"], row["web_frameworks"], row["pypi_packages"], row["locked_packages"]) == ("PASS", ["flask"], 3, 2)
+    [pair] = work.rows("sbom", "matches.jsonl")
+    assert (pair["cve_id"], pair["level"], pair["version"]) == (CVE, "LOCK_MATCH", "1.0")
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    assert (report["passed"], report["cves_with_passing_repo"]) == (1, 1)
+
+
+def test_sbom_levels_and_term_matching():
+    affected = {step03b_sbom.Version("1.0")}
+    assert step03b_sbom.level({"1.0", "2.0"}, affected) == ("LOCK_MATCH", "1.0")
+    assert step03b_sbom.level({"2.0"}, affected) == ("NO_MATCH", "2.0")
+    assert step03b_sbom.level({None}, affected) == ("UNPINNED", None)
+    assert step03b_sbom.level(None, affected) == ("NOT_IN_SBOM", None)
     pattern = step03b_repos.term_pattern(["web", "rest-api"])
     assert step03b_repos.matched(pattern, ["web", "rest-api"], "Webhooks for cobweb", []) == []
     assert step03b_repos.matched(pattern, ["web", "rest-api"], "A REST API (web)", ["rest_api"]) == ["rest-api", "web"]

@@ -146,13 +146,24 @@
     "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review.",
     "cve_sample": "No sampling. Every (CVE, distribution) pair of the seed CVE-to-VF records that passes the Step 1 checks and was published before the cutoff is kept (1,503 pairs over 366 distributions in the main run). The frame is small enough to search in full, so a census replaces any draw or stop rule: the CVE set follows from the seed and the cutoff alone, and nothing depends on a random order. Weakness group, severity and package type label each pair for reporting; they select nothing. Because a few distributions carry many CVEs (Django 140, Airflow 91), results are reported per CVE and per distribution.",
     "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only.",
-    "repo_metadata": "Step 3b looks up every repository found in Step 3a (forks and the distribution's own upstream excluded) through GitHub GraphQL before any dependency file is read, and filters nothing: it records metadata and the funnel each candidate rule would give, so thresholds are fixed from metadata alone (never from versions or reachability) before Step 3c. Rules follow the repository-selection practice of Kalliamvakou et al. (MSR 2014, perils of mining GitHub: inactive, personal and non-software repositories), Munaiah et al. (EMSE 2017, Reaper: engineered-project dimensions such as history and activity) and Dabic et al. (MSR 2021, SEART GitHub Search: language, commits, activity and fork/archive flags as sampling criteria).",
-    "repo_metadata.batch_size": "GraphQL `nodes(ids:)` accepts up to 100 IDs, but the two commit-history counts per repository make large requests time out: in a test on 2026-12-09, 100 IDs returned 502, 50 IDs succeeded once in two tries (about 9 s), and 25 IDs succeeded each time (about 5 s, 1 point). A request the server times out is split in half recursively, and every attempt is kept with a receipt.",
-    "repo_metadata.request_interval_seconds": "Pacing below GitHub's secondary rate limits; GraphQL point cost is recorded per request.",
-    "repo_metadata.language_limit": "Top languages by byte size; Python bytes stand in for lines of code (GitHub reports bytes, not lines).",
-    "repo_metadata.topic_limit": "Topics recorded per repository.",
-    "repo_metadata.web_terms": "Whole-word, case-insensitive terms (hyphen, underscore and space interchangeable) searched in the description and topics, flagging a repository as a likely web application or HTTP API. A flag only, recorded for the funnel; the description and topics are owner-written and often empty, so a missing term is not evidence of non-web code. The code-level check in Step 4 (screen.web_patterns) remains the scope test.",
-    "repo_metadata.nonapp_terms": "Terms suggesting a library, tool, tutorial, coursework, demo or template rather than a deployed application (Kalliamvakou et al. 2014: many repositories are personal or not software projects). A flag only, recorded for the funnel."
+    "repo_screen": "Step 3b screens every Step 3a repository (forks and the distribution's own upstream excluded) by GitHub metadata before any dependency file is read, so dependency files and source are fetched only for repositories that can enter the study. The target is a few hundred medium-sized web applications whose environments install and whose call graphs converge, so the screen is deliberately strict and favours precision over recall. Each repository keeps the first rule it fails. Rules follow repository-selection practice in mining studies: Kalliamvakou et al. (MSR 2014, The promises and perils of mining GitHub: most repositories are personal, inactive or not software), Munaiah et al. (EMSE 2017, Curating GitHub for engineered software projects: history and activity as dimensions of engineered projects) and Dabic et al. (MSR 2021, Sampling projects in GitHub for MSR studies: language, commit count, activity and fork/archive flags as selection criteria). Thresholds were set on 2026-12-09 from the metadata funnel design alone, before any version match or reachability result of this run.",
+    "repo_screen.light_batch_size": "The light query (no commit history) returns 100 repositories per GraphQL request without timing out in tests on 2026-12-09.",
+    "repo_screen.history_batch_size": "The two commit-history counts per repository make large requests time out: on 2026-12-09, 100 IDs returned 502, 50 IDs succeeded once in two tries (about 9 s) and 25 IDs succeeded each time (about 5 s, 1 point). History is queried only for repositories that pass every light rule. A timed-out request is split in half recursively, and every attempt is kept with a receipt.",
+    "repo_screen.request_interval_seconds": "Pacing per thread below GitHub's secondary rate limits; GraphQL point cost is recorded per request.",
+    "repo_screen.language_limit": "Top languages by byte size, enough to compute the Python share.",
+    "repo_screen.topic_limit": "Topics read per repository for the term match.",
+    "repo_screen.web_terms": "A repository must declare itself a web application or HTTP API: one of these terms in its description or topics (whole word, case ignored, '-', '_' and space equivalent, no stemming). Repositories without a description are dropped (NO_DESCRIPTION) because they give no self-declaration; on the Step 3a candidates 17,024 of 62,749 (27%) have no description in the search results. This favours documented projects, a bias reported as a threat to validity. Framework presence is checked independently in the SBOM stage and entry points in Step 4.",
+    "repo_screen.nonapp_terms": "Terms marking libraries, tools, tutorials, coursework, demos and templates rather than deployed applications (Kalliamvakou et al. 2014). Any of them in the description or topics drops the repository (NONAPP_TERM).",
+    "repo_screen.python_bytes_min": "At least 30 KB of Python (about 1,000 lines at about 30 bytes per line, GitHub reports bytes, not lines), so the application has code beyond a configuration stub.",
+    "repo_screen.python_bytes_max": "At most 2 MB of Python (about 60,000 lines): call-graph construction with PyCG and PyFlow must finish and converge within the iteration bounds in protocol analysis, and the study needs medium-sized applications.",
+    "repo_screen.python_share_min": "Python must be at least 25% of language bytes. A share rule instead of primary language keeps web applications whose templates and front-end assets outweigh the Python code (for example a Django backend with 15-60% Python by bytes).",
+    "repo_screen.max_disk_kib": "200 MiB of repository disk usage (history included), a bound on source capture cost.",
+    "repo_screen.min_commits_before_cutoff": "At least 20 default-branch commits before the cutoff, to exclude toy and one-off repositories (Kalliamvakou et al. 2014; Munaiah et al. 2017).",
+    "repo_screen.min_commits_in_window": "At least one default-branch commit in [cutoff - screen.activity_window_days, cutoff), so the application was maintained when its dependency versions are read.",
+    "sbom": "Repositories that pass Step 3b are screened by GitHub's dependency graph (SPDX SBOM, one request per repository, no file or source download): they must depend on a web framework, stay within a package bound, and lock an affected version of a distribution they were found for. The dependency graph reflects the current default branch, eight days after the cutoff for this run; Step 3c re-reads the dependency file at the pinned commit before the cutoff. The REST SBOM endpoint was preferred to GraphQL dependencyGraphManifests: on 2026-12-09 GraphQL timed out above two repositories per request and returns at most 100 dependencies per manifest per page, while the SBOM returns every package in one request under its own limit of 100 requests per minute.",
+    "sbom.request_interval_seconds": "0.65 s keeps below GitHub's dependency_sbom limit of 100 requests per minute.",
+    "sbom.web_frameworks": "PyPI distributions of web frameworks and web UI servers; one of them must be in the dependency graph. Step 4 still requires a framework entry point in runtime code.",
+    "sbom.max_pypi_packages": "At most 150 PyPI packages in the dependency graph, a bound on environment installation cost and failure rate for Step 5."
   },
   "code_search": {
     "files": [
@@ -187,8 +198,9 @@
     "fetch_per_query": 100,
     "search_interval_seconds": 6.5
   },
-  "repo_metadata": {
-    "batch_size": 25,
+  "repo_screen": {
+    "light_batch_size": 100,
+    "history_batch_size": 25,
     "request_interval_seconds": 1.0,
     "language_limit": 10,
     "topic_limit": 20,
@@ -265,7 +277,34 @@
       "notebook",
       "jupyter",
       "kaggle"
-    ]
+    ],
+    "python_bytes_min": 30000,
+    "python_bytes_max": 2000000,
+    "python_share_min": 0.25,
+    "max_disk_kib": 204800,
+    "min_commits_before_cutoff": 20,
+    "min_commits_in_window": 1
+  },
+  "sbom": {
+    "request_interval_seconds": 0.65,
+    "web_frameworks": [
+      "django",
+      "flask",
+      "fastapi",
+      "starlette",
+      "aiohttp",
+      "tornado",
+      "sanic",
+      "quart",
+      "litestar",
+      "pyramid",
+      "bottle",
+      "falcon",
+      "djangorestframework",
+      "streamlit",
+      "gradio"
+    ],
+    "max_pypi_packages": 150
   },
   "screen": {
     "levels": [
