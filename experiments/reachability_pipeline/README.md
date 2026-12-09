@@ -31,15 +31,15 @@ Each pair also gets a severity: the highest GitHub-reviewed `database_specific.s
 
 The protocol in an existing workspace cannot change. To reuse a snapshot captured under an earlier protocol, copy its `raw/` directory into a new workspace and replay Step 1 offline with the current protocol.
 
-## Find repositories that use the sampled packages
+## Find repositories that use the affected packages
 
 ```powershell
 python -m experiments.reachability_pipeline.step03_discovery --work $work --fetch
 ```
 
-Step 3 runs on every sampled distribution. For each entry of `code_search.files` it sends `"<name>" <query>` to GitHub code search, once per spelling (the canonical name and, for names with `-`, the `_` spelling), for `code_search.pages` pages. GitHub's `filename:` qualifier matches substrings, so each query carries an extension qualifier and `name_pattern` keeps exact dependency filenames only. Results are GitHub best-match order; `queries.jsonl` flags a query as `truncated` when `total_count` exceeds the pages read.
+Step 3 runs on every distribution of the frozen CVE set. For each entry of `code_search.files` it sends `"<name>" <query>` to GitHub code search, once per spelling (the canonical name and, for names with `-`, the `_` spelling), for `code_search.pages` pages. GitHub's `filename:` qualifier matches substrings, so each query carries an extension qualifier and `name_pattern` keeps exact dependency filenames only. Results are GitHub best-match order; `queries.jsonl` flags a query as `truncated` when `total_count` exceeds the pages read.
 
-Inside the returned results, files are ordered by `rank(seed, "discovery", "<distribution>|<repo_id>|<path>")`. Forks and the distribution's own upstream repository are skipped. Up to `fetch_per_query` files per distribution and file kind are fetched by blob SHA and parsed. `files.jsonl` records each file as `DECLARED`, `NOT_DECLARED`, `PARSE_ERROR`, `FORK`, `UPSTREAM_REPOSITORY`, `NOT_FETCHED` or `BLOB_UNAVAILABLE`. For each declaring file and each sampled CVE of the distribution, `matches.jsonl` gives `LOCK_MATCH` (an exact pin on an affected version), `CONSTRAINT_MATCH` (a range that admits an affected version) or `NO_MATCH`. `candidates.jsonl` keeps the strongest level per (CVE, repository).
+Inside the returned results, files are ordered by `rank(seed, "discovery", "<distribution>|<repo_id>|<path>")`. Forks and the distribution's own upstream repository are skipped. Up to `fetch_per_query` files per distribution and file kind are fetched by blob SHA and parsed. `files.jsonl` records each file as `DECLARED`, `NOT_DECLARED`, `PARSE_ERROR`, `FORK`, `UPSTREAM_REPOSITORY`, `NOT_FETCHED` or `BLOB_UNAVAILABLE`. For each declaring file and each CVE of the distribution in the frozen set, `matches.jsonl` gives `LOCK_MATCH` (an exact pin on an affected version), `CONSTRAINT_MATCH` (a range that admits an affected version) or `NO_MATCH`. `candidates.jsonl` keeps the strongest level per (CVE, repository).
 
 `report.json` counts candidates per CVE with its weakness group and severity, and the lock-matched (CVE, repository) pairs and repositories. Searches run per distribution, so every CVE of a distribution is matched against the same files. It also gives a first share measure from parsed pins: how many pinned `name==version` entries appear in at least 2, 5 and 10 projects. Code search reflects the index at capture time; Step 4 pins each repository to a revision before the cutoff and re-reads its manifest there.
 
