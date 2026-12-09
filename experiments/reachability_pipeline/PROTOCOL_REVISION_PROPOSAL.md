@@ -201,6 +201,13 @@ Tính trên **toàn bộ closure** của app, không chỉ package bị lỗi. S
 
 ### III.3. Bước 4 — Sàng và khóa cohort
 
+> **Đã triển khai (09/12/2026)** trong [step04_screen.py](step04_screen.py), tham số ở khối `screen`. Chưa chạy thật vì bước 3 đang chạy.
+> - **Đầu vào:** cặp (CVE, repo) `LOCK_MATCH` trong các đợt được giữ sau khi cắt.
+> - **Sàng:** public, không fork, không archived, dưới 500 MiB; revision trên default branch trước cutoff, có commit trong 90 ngày trước cutoff (W = 90 mặc định, PROVISIONAL vì chưa chạy EDA W ∈ {30, 90, 365}); có manifest Python cạnh source chạy thật.
+> - **Đọc lại manifest tại revision** đã khóa và so lại với phiên bản bị lỗi, vì Code Search phản ánh trạng thái hiện tại chứ không phải lúc cutoff.
+> - **Phạm vi web app:** quét file Python chạy thật trong source archive tìm điểm vào của framework web (Flask, FastAPI, Django, aiohttp, Starlette, Sanic, Tornado, Gradio, Streamlit…). Không có thì `OUT_OF_SCOPE_APP_TYPE`, có thì giữ file và dòng làm bằng chứng.
+> - **Cohort:** 5 repo đầu theo hash `dev` làm cohort dev, còn lại là cohort chính `cve_discovery`. Xuất `downstream/projects.jsonl` cùng định dạng cũ để bước 5 trở đi dùng lại.
+
 **Cửa sổ hoạt động.** `pushed:>=2026-11-24` (7 ngày) không có lý do được ghi lại và ưu tiên repo push dày. Protocol OpenDigger chỉ dùng một giờ dữ liệu (`2026-11-30T23:00Z` → `2026-12-01T00:00Z`).
 
 **Đề xuất.**

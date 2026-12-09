@@ -21,6 +21,7 @@ from experiments.reachability_pipeline import (
     step02_eda,
     step03_cohort,
     step03_discovery,
+    step04_screen,
     step03_comparison,
     step04_profiles,
     step05_calibrate,
@@ -1380,7 +1381,7 @@ def test_discovery_match_levels_and_stop_cut():
     assert step03_discovery.stop_cut(rows, 3, 9)["waves_kept"] == 3
 
 
-def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
+def discovery_fixture(work, monkeypatch):
     monkeypatch.setitem(
         work.config,
         "cve_sample",
@@ -1461,6 +1462,10 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
             text.encode(),
             accept="application/vnd.github.raw+json",
         )
+
+
+def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
+    discovery_fixture(work, monkeypatch)
     monkeypatch.setattr(
         "requests.Session.get",
         lambda *args, **kwargs: pytest.fail("discovery must replay recorded evidence"),
@@ -1476,3 +1481,135 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
     assert report["stop_rule"]["lock_matched_pairs_by_waves"] == [1]
     assert report["share"]["pinned_versions"] == 2
     assert "discovery" in step09_lookup.verify(work)["verified_stages"]
+
+
+
+SCREEN_CONFIG = {
+    "levels": ["LOCK_MATCH"],
+    "activity_window_days": 90,
+    "max_repo_size_mib": 500,
+    "dev_repos": 0,
+    "web_patterns": {
+        "flask": [r"\bFlask\(\s*__name__"],
+        "django": [r"^\s*urlpatterns\s*="],
+    },
+}
+
+
+def test_screen_web_scope_skips_tests_and_reports_evidence(tmp_path):
+    path = tmp_path / "source.tar.gz"
+    path.write_bytes(
+        source_archive(
+            {
+                "repo/tests/test_app.py": b"app = Flask(__name__)\n",
+                "repo/web/urls.py": b"from x import y\nurlpatterns = []\n",
+            }
+        )
+    )
+    scope = step04_screen.web_scope(path, SCREEN_CONFIG["web_patterns"])
+    assert scope["python_files_scanned"] == 1
+    assert scope["web_frameworks"] == {
+        "django": {"file": "web/urls.py", "line": 2, "pattern": r"^\s*urlpatterns\s*="}
+    }
+
+
+def screen_repo(work, repo_id, name, lock, main_py, *, committed="2026-11-30T23:01:00Z"):
+    cache = step04_screen.CACHE
+    stored(
+        work,
+        f"{cache}/repos/{digest(name)}.json",
+        f"https://api.github.com/repos/{name}",
+        {
+            "id": repo_id,
+            "full_name": name,
+            "default_branch": "main",
+            "fork": False,
+            "size": 10,
+            "created_at": "2020-01-01T00:00:00Z",
+        },
+    )
+    stored(
+        work,
+        f"{cache}/heads/{repo_id}.json",
+        f"https://api.github.com/repos/{name}/branches/main",
+        {
+            "name": "main",
+            "commit": {
+                "sha": HEAD,
+                "commit": {"tree": {"sha": TREE}, "committer": {"date": committed}},
+            },
+        },
+    )
+    stored(
+        work,
+        f"{cache}/trees/{repo_id}/{HEAD}.json",
+        f"https://api.github.com/repos/{name}/git/trees/{TREE}",
+        {
+            "sha": TREE,
+            "tree": [
+                {"path": "poetry.lock", "mode": "100644", "type": "blob"},
+                {"path": "app/main.py", "mode": "100644", "type": "blob"},
+            ],
+        },
+        params={"recursive": 1},
+    )
+    stored(
+        work,
+        f"{cache}/contents/{repo_id}/{HEAD}/{digest('poetry.lock')}",
+        f"https://api.github.com/repos/{name}/contents/poetry.lock",
+        lock.encode(),
+        params={"ref": HEAD},
+        accept="application/vnd.github.raw+json",
+    )
+    stored(
+        work,
+        f"{cache}/archives/{repo_id}/{HEAD}.tar.gz",
+        f"https://api.github.com/repos/{name}/tarball/{HEAD}",
+        source_archive({"repo/poetry.lock": lock.encode(), "repo/app/main.py": main_py}),
+    )
+
+
+def test_screen_pins_rechecks_and_freezes_cohort(work, monkeypatch):
+    discovery_fixture(work, monkeypatch)
+    step03_discovery.collect(work, fetch=False)
+    monkeypatch.setitem(work.config, "screen", SCREEN_CONFIG)
+    lock = '[[package]]\nname = "fixture-lib"\nversion = "1.0"\n'
+    screen_repo(work, 1, "acme/app", lock, b"from flask import Flask\napp = Flask(__name__)\n")
+    result = step04_screen.collect(work, fetch=False)
+    assert step04_screen.collect(work, fetch=False) == result
+    [row] = work.rows("screen", "repo_screening.jsonl")
+    assert (row["status"], row["cves_at_revision"], row["revision_source"]) == (
+        "PINNED_IN_SCOPE",
+        [CVE],
+        "head_before_cutoff",
+    )
+    assert [check["level"] for check in row["manifest_checks"]] == ["LOCK_MATCH"]
+    assert row["web_frameworks"]["flask"]["file"] == "app/main.py"
+    [project] = work.rows("downstream", "projects.jsonl")
+    assert (project["repo_id"], project["commit_sha"], project["cohort"], project["cves"]) == (
+        "1",
+        HEAD,
+        "cve_discovery",
+        [CVE],
+    )
+    assert work.manifest("downstream")["primary_cohort"] == "cve_discovery"
+    assert {"screen", "downstream"} <= set(step09_lookup.verify(work)["verified_stages"])
+
+
+@pytest.mark.parametrize(
+    ("lock", "main_py", "committed", "status"),
+    [
+        ('[[package]]\nname = "fixture-lib"\nversion = "2.0"\n', b"app = Flask(__name__)\n", "2026-11-30T23:01:00Z", "NO_MATCH_AT_REVISION"),
+        ('[[package]]\nname = "fixture-lib"\nversion = "1.0"\n', b"print('cli')\n", "2026-11-30T23:01:00Z", "OUT_OF_SCOPE_APP_TYPE"),
+        ('[[package]]\nname = "fixture-lib"\nversion = "1.0"\n', b"app = Flask(__name__)\n", "2026-01-01T00:00:00Z", "STALE_DEFAULT_BRANCH"),
+    ],
+)
+def test_screen_rejects_with_a_reason(work, monkeypatch, lock, main_py, committed, status):
+    discovery_fixture(work, monkeypatch)
+    step03_discovery.collect(work, fetch=False)
+    monkeypatch.setitem(work.config, "screen", SCREEN_CONFIG)
+    screen_repo(work, 1, "acme/app", lock, main_py, committed=committed)
+    step04_screen.collect(work, fetch=False)
+    [row] = work.rows("screen", "repo_screening.jsonl")
+    assert row["status"] == status
+    assert work.rows("downstream", "projects.jsonl") == []

@@ -154,7 +154,12 @@
     "code_search.pages": "One page (100 results, GitHub best-match order) per distribution, filename and spelling. Truncated queries are flagged with GitHub's total_count, so the candidate set is a convenience sample within each distribution, not a random one. Cost: about 1,000 search requests for 153 distributions.",
     "code_search.fetch_per_query": "Up to 10 non-fork, non-upstream files per distribution and filename are fetched and parsed, chosen by seeded hash order inside the returned page, not by GitHub rank. Cost: at most about 7,700 blob requests, within the 5,000 per hour core API limit over two hours.",
     "code_search.search_interval_seconds": "GitHub code search allows 10 authenticated requests per minute; 6.5 s keeps below it.",
-    "code_search.files": "Dependency files that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. GitHub's filename qualifier matches substrings, so each query adds an extension qualifier (a test query for aiohttp raised exact poetry.lock names on the first page from 13 to 95 of 100), and name_pattern keeps only exact names, or any requirements*.txt / *requirements.txt for pip. Backup copies such as poetry.lock.bak are dropped."
+    "code_search.files": "Dependency files that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. GitHub's filename qualifier matches substrings, so each query adds an extension qualifier (a test query for aiohttp raised exact poetry.lock names on the first page from 13 to 95 of 100), and name_pattern keeps only exact names, or any requirements*.txt / *requirements.txt for pip. Backup copies such as poetry.lock.bak are dropped.",
+    "screen.levels": "Only exact pins on an affected version continue. A range that admits an affected version gives no evidence that the installed version is affected; resolution at the cutoff usually picks the newest, often fixed, release.",
+    "screen.activity_window_days": "A maintained repository has a default-branch commit in [cutoff - 90 days, cutoff). 90 days covers a quarterly release cycle (proposal III.3). PROVISIONAL: no EDA over 30/90/365 days has been run on this frame.",
+    "screen.max_repo_size_mib": "PROVISIONAL cost bound on source capture, from GitHub's repository size field (includes history). Larger repositories are reported as REPO_TOO_LARGE, not dropped silently.",
+    "screen.dev_repos": "PROVISIONAL. Five passing repositories, chosen by seeded hash, form the development cohort for analyzer calibration and the review codebook; they never enter the primary results.",
+    "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review."
   },
   "code_search": {
     "files": [
@@ -188,5 +193,66 @@
     "pages": 1,
     "fetch_per_query": 10,
     "search_interval_seconds": 6.5
+  },
+  "screen": {
+    "levels": [
+      "LOCK_MATCH"
+    ],
+    "activity_window_days": 90,
+    "max_repo_size_mib": 500,
+    "dev_repos": 5,
+    "web_patterns": {
+      "flask": [
+        "\\bFlask\\(\\s*__name__",
+        "\\bBlueprint\\("
+      ],
+      "quart": [
+        "\\bQuart\\(\\s*__name__"
+      ],
+      "fastapi": [
+        "\\bFastAPI\\(",
+        "\\bAPIRouter\\("
+      ],
+      "starlette": [
+        "\\bStarlette\\(",
+        "\\bRoute\\(\\s*['\\\"]/"
+      ],
+      "litestar": [
+        "\\bLitestar\\("
+      ],
+      "sanic": [
+        "\\bSanic\\("
+      ],
+      "django": [
+        "^\\s*urlpatterns\\s*=",
+        "\\bget_[wa]sgi_application\\("
+      ],
+      "aiohttp": [
+        "\\bweb\\.Application\\(",
+        "\\bweb\\.RouteTableDef\\("
+      ],
+      "tornado": [
+        "\\btornado\\.web\\.Application\\(",
+        "\\bRequestHandler\\)\\s*:"
+      ],
+      "bottle": [
+        "\\bBottle\\(\\)"
+      ],
+      "pyramid": [
+        "\\bConfigurator\\("
+      ],
+      "falcon": [
+        "\\bfalcon\\.(?:App|API|asgi\\.App)\\("
+      ],
+      "cherrypy": [
+        "\\bcherrypy\\.(?:quickstart|tree\\.mount)\\("
+      ],
+      "gradio": [
+        "\\bgr\\.(?:Blocks|Interface|ChatInterface)\\("
+      ],
+      "streamlit": [
+        "^\\s*import streamlit\\b"
+      ]
+    }
   }
 }

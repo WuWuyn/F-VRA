@@ -43,6 +43,17 @@ Inside the returned results, files are ordered by `rank(seed, "discovery", "<dis
 
 `report.json` counts candidates per CVE and applies the stop rule: it lists lock-matched (CVE, repository) pairs by number of leading waves and the number of waves kept for Step 4, the smallest k that reaches `candidates_per_query × query_limit`. It also gives a first share measure from parsed pins: how many pinned `name==version` entries appear in at least 2, 5 and 10 projects. Code search reflects the index at capture time; Step 4 pins each repository to a revision before the cutoff and re-reads its manifest there.
 
+
+## Screen repositories and freeze the cohort
+
+```powershell
+python -m experiments.reachability_pipeline.step04_screen --work $work --fetch
+```
+
+Step 4 takes the Step 3 candidates in the waves kept by the stop rule, at the levels in `screen.levels` (`LOCK_MATCH` only by default). Each repository is screened once, in `rank(seed, "repo", repo_id)` order. It must be public, not a fork, keep its ID, not be archived, and stay below `screen.max_repo_size_mib`. Its default branch is pinned at the last commit before the cutoff, which must fall inside `[cutoff - activity_window_days, cutoff)`, and the tree must hold a Python manifest beside runtime source. Every matched manifest is then read again at that revision through the contents API and compared with the CVE's affected versions; a match that no longer holds gives `NO_MATCH_AT_REVISION`. For repositories that still match, the source archive at the revision is captured and its runtime Python files are scanned with `screen.web_patterns`. A repository without a web-framework entry point is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is `PINNED_IN_SCOPE` and keeps the file and line as evidence.
+
+`screen/repo_screening.jsonl` keeps every repository with its status and captures. The first `screen.dev_repos` passing repositories in `rank(seed, "dev", repo_id)` order form the `dev` cohort; the rest form the primary cohort `cve_discovery`. The stage also writes `downstream/selection_plan.json` and the `downstream` stage with the same project fields as the earlier cohort builders, plus the CVEs each project still matches, so the runtime-profile stage reads it unchanged.
+
 ## Configure and run collection on Windows
 
 Set `GITHUB_TOKEN` in the Git-ignored `.env` at the repository root for live GitHub requests. On a fresh checkout, create the local file from the template.
@@ -163,6 +174,7 @@ See the stage commands below for those inputs. Replay calibration using the save
 |---|---|---|
 | `step01_cves` | CVE-to-VF seed, pinned reviewed OSV archive, CVE List snapshot, PyPI file records | CVE scope, affected file hashes, VF candidates, exclusions |
 | `step02_cve_sample` | Step 1 snapshot, `cve_sample` protocol block, pinned MITRE CWE catalog, PyPI JSON metadata of the newest affected release | Sampling frame with eligibility, CWE strata, package types, frozen sample in waves and allocation report |
+| `step04_screen` | Step 3 candidates in the kept waves, `screen` protocol block, GitHub metadata, branch heads, history, trees, manifests at the revision and source archives | Repository screening with reasons, web-scope evidence, development and primary cohorts in `downstream` |
 | `step03_discovery` | CVE sample, Step 1 affected versions, `code_search` protocol block, GitHub code search pages and blobs | Search audit, parsed dependency files, per-CVE match levels, candidates and wave cut |
 | `step02_eda` | Frozen CVE package list, GitHub Repository Search and default-branch snapshots | Search frame, screening of up to 300 candidates and an EDA report |
 | `step03_cohort` | Frozen filtered EDA, declared quotas and pinned source archives | Primary and disjoint development cohorts with a hash-linked selection plan |
