@@ -161,8 +161,6 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         locked = sum(1 for pair in pairs if pair["level"] == "LOCK_MATCH")
         if not web:
             status = "NO_WEB_FRAMEWORK"
-        elif len(packages) > config["max_pypi_packages"]:
-            status = "TOO_MANY_PACKAGES"
         elif not locked:
             status = "NO_LOCK_MATCH"
         else:
@@ -172,12 +170,13 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             | {
                 "status": status,
                 "pypi_packages": len(packages),
+                "large_environment": len(packages) > config["max_pypi_packages"],
                 "locked_packages": sum(1 for versions in packages.values() if any(versions)),
                 "web_frameworks": web,
                 "lock_matched_cves": locked,
             }
         )
-    order = ("SBOM_UNAVAILABLE", "NO_WEB_FRAMEWORK", "TOO_MANY_PACKAGES", "NO_LOCK_MATCH")
+    order = ("SBOM_UNAVAILABLE", "NO_WEB_FRAMEWORK", "NO_LOCK_MATCH")
     funnel, remaining = [], len(screening)
     for rule in order:
         remaining -= sum(1 for row in screening if row["status"] == rule)
@@ -194,9 +193,9 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "funnel": funnel,
         "fails_rule_alone": {
             "NO_WEB_FRAMEWORK": sum(1 for row in ok if not row["web_frameworks"]),
-            "TOO_MANY_PACKAGES": sum(1 for row in ok if row["pypi_packages"] > config["max_pypi_packages"]),
             "NO_LOCK_MATCH": sum(1 for row in ok if not row["lock_matched_cves"]),
         },
+        "large_environment_passed": sum(1 for row in screening if row["status"] == "PASS" and row["large_environment"]),
         "pair_levels": dict(Counter(pair["level"] for pair in matches)),
         "lock_matched_pairs_in_passing_repos": len(kept),
         "cves_with_passing_repo": len(covered),

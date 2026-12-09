@@ -1579,6 +1579,7 @@ REPO_SCREEN = {
     "max_disk_kib": 1000,
     "min_commits_before_cutoff": 10,
     "min_commits_in_window": 1,
+    "activity_window_days": 90,
 }
 SBOM_CONFIG = {
     "request_interval_seconds": 0,
@@ -1720,6 +1721,7 @@ LOCKFILES_CONFIG = {
     "request_interval_seconds": 0,
     "compiled_suffixes": [".c", ".pyx", ".rs"],
     "extension_markers": ["Extension(", "ext_modules"],
+    "max_files": 20,
 }
 
 
@@ -1767,6 +1769,14 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     stored_contents(work, 1, "acme/app", "pyproject.toml", '[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n')
     stored(
         work,
+        "github/trees/1.json",
+        step03c_lockfiles.TREE_URL.format(repo="acme/app", sha="f" * 40),
+        {"tree": [{"path": "poetry.lock", "type": "blob"}, {"path": "pyproject.toml", "type": "blob"}, {"path": "app.py", "type": "blob"}], "truncated": False},
+        params={"recursive": "1"},
+        accept="application/vnd.github+json",
+    )
+    stored(
+        work,
         f"pypi-files/{ARTIFACT}/fixture_lib-1.0-py3-none-any.whl",
         "https://files.pythonhosted.org/fixture_lib-1.0-py3-none-any.whl",
         wheel_bytes({"fixture_lib.py": "def api():\n    return 1\n"}),
@@ -1776,6 +1786,7 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     assert step03c_lockfiles.collect(work, fetch=False) == saved
     [repo] = work.rows("lockfiles", "repo_screening.jsonl")
     assert (repo["status"], repo["source"], repo["web_frameworks"], repo["lock_packages"]) == ("PASS", "sbom", ["flask"], 2)
+    assert repo["large_environment"] is False and [item["path"] for item in repo["files"]] == ["poetry.lock", "pyproject.toml"]
     [pair] = work.rows("lockfiles", "pairs.jsonl")
     assert (pair["status"], pair["version"], pair["file"], pair["purity"]) == ("PASS", "1.0", "poetry.lock", "PURE_WHEEL")
     assert (pair["dependency"], pair["depth"], pair["scope"], pair["vfs_in_version"], pair["vf_match"]) == ("transitive", 2, "runtime", 1, "exact")
@@ -1803,5 +1814,9 @@ def test_lockfile_helpers_purity_vf_and_depth():
     assert (runtime, dev) == ({"django"}, {"pytest"})
     assert step03c_lockfiles.depth(graph, runtime, "sqlparse") == 2
     assert step03c_lockfiles.depth(graph, runtime, "pytest") is None
+    tree = ["pyproject.toml", "uv.lock", "api/pyproject.toml", "api/poetry.lock", "requirements/base.txt", "docs/requirements.txt", "app.py"]
+    assert step03c_lockfiles.choose_paths(tree, {"api/pyproject.toml"}, 20) == ["pyproject.toml", "uv.lock", "api/poetry.lock", "api/pyproject.toml", "requirements/base.txt"]
+    assert step03c_lockfiles.choose_paths(None, {"api/poetry.lock"}, 20) == ["api/poetry.lock", "pyproject.toml"]
+    assert step03c_lockfiles.choose_paths(tree, set(), 2) == ["pyproject.toml", "uv.lock"]
     dev_reqs = step03c_lockfiles.parse("requirements-dev.txt", "pytest==8.0\n")
     assert dev_reqs["pytest"][0]["section"] == "dev"

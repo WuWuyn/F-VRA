@@ -14,7 +14,7 @@ under `raw/github/graphql/`, so a replay takes the same splits.
 2. History pass, `repo_screen.history_batch_size` IDs per request, only for
    repositories that pass every light rule: the last default-branch commit
    before the cutoff (OID and date), the commits before the cutoff and the
-   commits in `[cutoff - screen.activity_window_days, cutoff)`.
+   commits in `[cutoff - repo_screen.activity_window_days, cutoff)`.
 
 Rules are applied in a fixed order and each repository keeps the first rule it
 fails as its status (`PASS` otherwise):
@@ -75,6 +75,7 @@ SETTING_KEYS = (
     "max_disk_kib",
     "min_commits_before_cutoff",
     "min_commits_in_window",
+    "activity_window_days",
 )
 LIGHT_QUERY = """
 query($ids: [ID!]!, $languages: Int!, $topics: Int!) {
@@ -134,8 +135,6 @@ def settings(work: Workspace) -> dict:
     missing = [key for key in SETTING_KEYS if key not in (config or {})]
     if missing:
         raise EvidenceError("protocol.json lacks repo_screen settings: " + ", ".join(missing))
-    if "screen" not in work.config or "activity_window_days" not in work.config["screen"]:
-        raise EvidenceError("protocol.json lacks screen.activity_window_days")
     for key in ("light_batch_size", "history_batch_size"):
         if not 1 <= config[key] <= 100:
             raise ValueError(f"repo_screen.{key} must be between 1 and 100")
@@ -344,7 +343,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     hits = work.rows("search", "hits.jsonl")
     ids = sorted({row["node_id"] for row in hits if not row["fork"] and not row["upstream"]})
     cutoff = work.cutoff.isoformat().replace("+00:00", "Z")
-    since = (work.cutoff - timedelta(days=work.config["screen"]["activity_window_days"])).isoformat().replace("+00:00", "Z")
+    since = (work.cutoff - timedelta(days=config["activity_window_days"])).isoformat().replace("+00:00", "Z")
     web = (term_pattern(config["web_terms"]), config["web_terms"])
     nonapp = (term_pattern(config["nonapp_terms"]), config["nonapp_terms"])
     interval = config["request_interval_seconds"]

@@ -154,14 +154,16 @@
     "repo_screen.python_bytes_max": "At most 10 MB of Python (about 300,000 lines). Raised from 2 MB on 2026-12-09, before any Step 3c or reachability result: size is a ranking key in Step 3c (smaller first among equal CVE coverage), not an early exclusion, so large repositories that lock many affected versions can still enter. Repositories whose call graph does not converge within the analysis bounds are reported and analysed in the Discussion, not counted as reachable or unreachable.",
     "repo_screen.python_share_min": "Python must be at least 25% of language bytes. A share rule instead of primary language keeps web applications whose templates and front-end assets outweigh the Python code (for example a Django backend with 15-60% Python by bytes).",
     "repo_screen.max_disk_kib": "200 MiB of repository disk usage (history included), a bound on source capture cost.",
-    "repo_screen.min_commits_before_cutoff": "At least 20 default-branch commits before the cutoff, to exclude toy and one-off repositories (Kalliamvakou et al. 2014; Munaiah et al. 2017).",
+    "repo_screen.min_commits_before_cutoff": "At least 10 default-branch commits before the cutoff, to exclude toy and one-off repositories (Kalliamvakou et al. 2014; Munaiah et al. 2017). Lowered from 20 on 2026-12-09 after reachability-v5, before any Step 4 result: 179 of 1,503 CVEs kept a repository, and the loss came from version locks, not from these metadata rules.",
     "repo_screen.min_commits_in_window": "At least one default-branch commit in [cutoff - screen.activity_window_days, cutoff), so the application was maintained when its dependency versions are read.",
+    "repo_screen.activity_window_days": "365 days, the one-year activity window common in repository mining (Munaiah et al. 2017, activity dimension), instead of the 90 days of screen.activity_window_days used for Step 4. Widened on 2026-12-09 after reachability-v5, before any Step 4 result: the 90-day rule removed 3,141 repositories, the group most likely to still lock affected versions.",
     "sbom": "Repositories that pass Step 3b are screened by GitHub's dependency graph (SPDX SBOM, one request per repository, no file or source download): they must depend on a web framework, stay within a package bound, and lock an affected version of a distribution they were found for. The dependency graph reflects the current default branch, eight days after the cutoff for this run; Step 3c re-reads the dependency file at the pinned commit before the cutoff. The REST SBOM endpoint was preferred to GraphQL dependencyGraphManifests: on 2026-12-09 GraphQL timed out above two repositories per request and returns at most 100 dependencies per manifest per page, while the SBOM returns every package in one request under its own limit of 100 requests per minute. Repositories without a dependency graph (SBOM 404: GitHub keeps none, mostly repositories created in 2025-2026) are not excluded: Step 3c reads their dependency files directly at the commit before the cutoff.",
     "sbom.request_interval_seconds": "0.65 s keeps below GitHub's dependency_sbom limit of 100 requests per minute.",
     "sbom.web_frameworks": "PyPI distributions of web frameworks and web UI servers; one of them must be in the dependency graph. Step 4 still requires a framework entry point in runtime code.",
-    "sbom.max_pypi_packages": "At most 150 PyPI packages in the dependency graph, a bound on environment installation cost and failure rate for Step 5.",
-    "lockfiles": "Step 3c reads the dependency files Step 3a found (plus the manifest beside each lockfile and the root pyproject.toml) at the last default-branch commit before the cutoff, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, the locked release is pure Python (the study builds and analyses the vulnerable package itself), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
+    "sbom.max_pypi_packages": "Above 150 PyPI packages in the SBOM or the largest lockfile a repository is labelled large_environment and kept (changed from an exclusion on 2026-12-09, before any Step 4 result). Its environment may not install or its call graph may not converge; its pairs are then reported and discussed, not counted as reachable or unreachable.",
+    "lockfiles": "Step 3c lists the git tree at the last default-branch commit before the cutoff and reads the dependency files in the root and in the folders where Step 3a found one, at that commit, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, the locked release is pure Python (the study builds and analyses the vulnerable package itself), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
     "lockfiles.request_interval_seconds": "0.75 s between contents API requests, below GitHub's secondary limits for one token.",
+    "lockfiles.max_files": "At most 20 dependency files read per repository, shallowest first. Files come from one git tree listing at the commit before the cutoff, in the root and in the folders where Step 3a found a dependency file (added on 2026-12-09 after reachability-v5: Code Search had returned only pyproject.toml for repositories whose SBOM showed a lockfile, losing 45 CVEs).",
     "lockfiles.compiled_suffixes": "Files in an sdist that need a compiler or ship native code; a release without wheels that holds any of them is not pure Python.",
     "lockfiles.extension_markers": "Text in setup.py that declares a compiled extension; a release without wheels whose setup.py holds any of them is not pure Python."
   },
@@ -282,8 +284,9 @@
     "python_bytes_max": 10000000,
     "python_share_min": 0.25,
     "max_disk_kib": 204800,
-    "min_commits_before_cutoff": 20,
-    "min_commits_in_window": 1
+    "min_commits_before_cutoff": 10,
+    "min_commits_in_window": 1,
+    "activity_window_days": 365
   },
   "sbom": {
     "request_interval_seconds": 0.65,
@@ -309,6 +312,7 @@
   "lockfiles": {
     "request_interval_seconds": 0.75,
     "compiled_suffixes": [".c", ".cc", ".cpp", ".cxx", ".h", ".pyx", ".pxd", ".rs", ".f90", ".so", ".pyd"],
+    "max_files": 20,
     "extension_markers": ["Extension(", "ext_modules", "cythonize", "setuptools_rust", "RustExtension", "cffi_modules"]
   },
   "screen": {

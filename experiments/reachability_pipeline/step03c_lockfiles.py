@@ -2,18 +2,20 @@
 
 Input repositories are those that pass Step 3b and either pass the SBOM screen
 or have no SBOM (`SBOM_UNAVAILABLE`, GitHub keeps no dependency graph for them,
-mostly repositories created in 2025-2026). For each, the dependency files Step
-3a found, plus the manifest beside each lockfile (`pyproject.toml` beside
-`poetry.lock` and `uv.lock`, `Pipfile` beside `Pipfile.lock`) and the root
-`pyproject.toml`, are read through the contents API at the last default-branch
-commit before the cutoff (Step 3b), and kept with receipts under
-`raw/github/contents/`.
+mostly repositories created in 2025-2026). For each, the git tree at the last
+default-branch commit before the cutoff (Step 3b) is listed once
+(`raw/github/trees/`), and every dependency file (requirements files,
+`pyproject.toml`, `Pipfile`, `poetry.lock`, `uv.lock`, `Pipfile.lock`) in the
+root or in a folder where Step 3a found one is read through the contents API at
+that commit (`raw/github/contents/`), at most `lockfiles.max_files` per
+repository, shallowest first. Code Search misses many lockfiles beside a
+manifest it does return. When the tree cannot be listed, the files Step 3a
+found and the root `pyproject.toml` are read.
 
 A repository keeps the first rule it fails, or `PASS`:
 
 - `FILES_UNAVAILABLE`: no dependency file could be read at that commit;
 - `NO_WEB_FRAMEWORK`: no `sbom.web_frameworks` package in any file;
-- `TOO_MANY_PACKAGES`: a lockfile with more than `sbom.max_pypi_packages`;
 - `NO_PASSING_PAIR`: no (CVE, repository) pair passes the pair rules.
 
 Each pair of a CVE in the frozen set and a repository found for its
@@ -32,7 +34,11 @@ Release archives are fetched from the PyPI URLs recorded in Step 1, kept under
 `raw/pypi-files/`, and checked against their recorded SHA-256. Pairs also get
 labels that select nothing: `direct` (declared in a manifest) or `transitive`,
 the dependency depth from the lockfile graph (`poetry.lock`, `uv.lock`), and
-the scope (`runtime`, `dev` or `unknown`).
+the scope (`runtime`, `dev` or `unknown`). A repository whose largest lockfile
+or SBOM lists more than `sbom.max_pypi_packages` packages is kept with
+`large_environment`: its environment may not install or its call graph may not
+converge, and its pairs are then reported in the Discussion, not counted as
+reachable or unreachable.
 
 Passing repositories are ordered greedily: each step takes the repository that
 covers the most CVEs not yet covered, then the most distinct vulnerable
@@ -70,7 +76,8 @@ from .step03_discovery import EXACT, PARSERS, get, match_level
 
 STAGE = "lockfiles"
 CONTENTS_URL = "https://api.github.com/repos/{repo}/contents/{path}"
-SETTING_KEYS = ("request_interval_seconds", "compiled_suffixes", "extension_markers")
+TREE_URL = "https://api.github.com/repos/{repo}/git/trees/{sha}"
+SETTING_KEYS = ("request_interval_seconds", "compiled_suffixes", "extension_markers", "max_files")
 LOCKS = ("poetry.lock", "uv.lock", "Pipfile.lock")
 MANIFESTS = ("pyproject.toml", "requirements.txt", "Pipfile")
 RANK = {"LOCK_MATCH": 2, "CONSTRAINT_MATCH": 1, "NO_MATCH": 0}
@@ -90,7 +97,8 @@ def kind_of(path: str) -> str | None:
     name = PurePosixPath(path).name
     if name in ("pyproject.toml", "poetry.lock", "uv.lock", "Pipfile.lock", "Pipfile"):
         return name
-    if name.lower().endswith(".txt") and "requirements" in name.lower():
+    lower = path.lower()
+    if lower.endswith(".txt") and ("requirements" in name.lower() or "/requirements/" in "/" + lower):
         return "requirements.txt"
     return None
 
@@ -144,6 +152,29 @@ def depth(graph: dict, roots: set, target: str) -> int | None:
         seen[name] = level
         queue.extend((child, level + 1) for child in sorted(graph.get(name, ())) if child not in seen)
     return seen.get(target)
+
+
+def tree_paths(raw: RawCapture, repo: dict, interval: float) -> tuple[list[str] | None, dict]:
+    """Blob paths at the commit before the cutoff, or None when the tree cannot be listed."""
+    url = TREE_URL.format(repo=repo["full_name"], sha=repo["head_before_cutoff"])
+    path, receipt = get(raw, f"github/trees/{repo['repo_id']}.json", url, params={"recursive": "1"}, accept="application/vnd.github+json", min_interval=interval)
+    record = {"http_status": receipt["status"], "receipt": raw.evidence(path)}
+    if receipt["status"] != 200:
+        return None, record
+    data = read_json(path)
+    record["truncated"] = bool(data.get("truncated"))
+    return [item["path"] for item in data.get("tree") or [] if item.get("type") == "blob"], record
+
+
+def choose_paths(tree: list[str] | None, hit_paths: set[str], limit: int) -> list[str]:
+    """Dependency files to read: from the tree in the root and Step 3a folders, else the Step 3a files."""
+    if tree is None:
+        return sorted(hit_paths | {"pyproject.toml"})
+    folders = {"."} | {str(PurePosixPath(path).parent) for path in hit_paths}
+    folders |= {str(PurePosixPath(folder).parent) for folder in folders if PurePosixPath(folder).name == "requirements"}
+    chosen = {path for path in tree if kind_of(path) and (str(PurePosixPath(path).parent) in folders or str(PurePosixPath(path).parent.parent) in folders and PurePosixPath(path).parent.name == "requirements")}
+    chosen |= {path for path in hit_paths if path in set(tree)}
+    return sorted(chosen, key=lambda path: (path.count("/"), path))[:limit]
 
 
 def read_file(raw: RawCapture, repo: dict, path: str, interval: float):
@@ -297,17 +328,10 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         if number % 50 == 0 or number == len(candidates):
             print(f"Step 3c   {number}/{len(candidates)}", flush=True)
         repo = repos[repo_id]
-        paths = {row["path"] for row in hits[repo_id] if kind_of(row["path"])}
-        for path in list(paths):
-            folder = str(PurePosixPath(path).parent)
-            prefix = "" if folder == "." else folder + "/"
-            if kind_of(path) in ("poetry.lock", "uv.lock"):
-                paths.add(prefix + "pyproject.toml")
-            elif kind_of(path) == "Pipfile.lock":
-                paths.add(prefix + "Pipfile")
-        paths.add("pyproject.toml")
+        hit_paths = {row["path"] for row in hits[repo_id] if kind_of(row["path"])}
+        tree, tree_record = tree_paths(raw, repo, config["request_interval_seconds"])
         files = []
-        for path in sorted(paths):
+        for path in choose_paths(tree, hit_paths, config["max_files"]):
             file_path, receipt = read_file(raw, repo, path, config["request_interval_seconds"])
             record = {"path": path, "kind": kind_of(path), "http_status": receipt["status"], "receipt": raw.evidence(file_path)}
             if receipt["status"] == 200:
@@ -388,8 +412,6 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             status = "FILES_UNAVAILABLE"
         elif not web:
             status = "NO_WEB_FRAMEWORK"
-        elif lock_sizes and max(lock_sizes) > max_packages:
-            status = "TOO_MANY_PACKAGES"
         elif not passing:
             status = "NO_PASSING_PAIR"
         else:
@@ -405,6 +427,8 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                 "files": [{key: value for key, value in item.items() if key not in ("entries", "graph")} | {"parsed": item.get("entries") is not None} for item in files],
                 "web_frameworks": web,
                 "lock_packages": max(lock_sizes) if lock_sizes else None,
+                "large_environment": max(lock_sizes + [sbom[repo_id].get("pypi_packages") or 0]) > max_packages,
+                "tree": tree_record,
                 "passing_pairs": len(passing),
                 "python_bytes": repo["python_bytes"],
             }
@@ -423,15 +447,15 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         new = cover[best] - covered
         if not new:
             break
-        order.append({"repo_id": best, "full_name": winners[best]["full_name"], "new_cves": len(new), "cves": len(cover[best]), "distributions": len(dists[best]), "python_bytes": winners[best]["python_bytes"]})
+        order.append({"repo_id": best, "full_name": winners[best]["full_name"], "new_cves": len(new), "cves": len(cover[best]), "distributions": len(dists[best]), "python_bytes": winners[best]["python_bytes"], "large_environment": winners[best]["large_environment"]})
         covered |= new
         left.remove(best)
     for key in sorted(left, key=lambda key: (-len(cover[key]), -len(dists[key]), winners[key]["python_bytes"], key)):
-        order.append({"repo_id": key, "full_name": winners[key]["full_name"], "new_cves": 0, "cves": len(cover[key]), "distributions": len(dists[key]), "python_bytes": winners[key]["python_bytes"]})
+        order.append({"repo_id": key, "full_name": winners[key]["full_name"], "new_cves": 0, "cves": len(cover[key]), "distributions": len(dists[key]), "python_bytes": winners[key]["python_bytes"], "large_environment": winners[key]["large_environment"]})
     for rank_number, row in enumerate(order, start=1):
         row["rank"] = rank_number
 
-    repo_order = ("FILES_UNAVAILABLE", "NO_WEB_FRAMEWORK", "TOO_MANY_PACKAGES", "NO_PASSING_PAIR")
+    repo_order = ("FILES_UNAVAILABLE", "NO_WEB_FRAMEWORK", "NO_PASSING_PAIR")
     funnel, remaining = [], len(screening)
     for rule in repo_order:
         remaining -= sum(1 for row in screening if row["status"] == rule)
@@ -454,6 +478,9 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "pair_funnel": pair_funnel,
         "purity_of_locked_releases": dict(Counter(check["purity"] for check in checks.values())),
         "passed_repositories": len(winners),
+        "large_environment_repositories": sum(1 for row in winners.values() if row["large_environment"]),
+        "large_environment_pairs": sum(1 for pair in kept if winners[pair["repo_id"]]["large_environment"]),
+        "trees": dict(Counter(str(row["tree"]["http_status"]) + (" truncated" if row["tree"].get("truncated") else "") for row in screening)),
         "passed_pairs": len(kept),
         "cves_covered": len(kept_cves),
         "cves_covered_by_group": dict(Counter(row["group"] for row in sample if row["cve_id"] in kept_cves)),
