@@ -54,6 +54,23 @@ Step 4 takes every Step 3 candidate at the levels in `screen.levels` (`LOCK_MATC
 
 `screen/repo_screening.jsonl` keeps every repository with its status and captures. The first `screen.dev_repos` passing repositories in `rank(seed, "dev", repo_id)` order form the `dev` cohort; the rest form the primary cohort `cve_discovery`. The stage also writes `downstream/selection_plan.json` and the `downstream` stage with the same project fields as the earlier cohort builders, plus the CVEs each project still matches, so the runtime-profile stage reads it unchanged.
 
+## Second discovery pass for CVEs without a repository
+
+The rule below is in the `top_up` protocol block. It was registered on 2026-12-09, before any Step 4 result existed; the commit that adds the block is the timestamp. It is not implemented yet and runs only after Step 4 has screened every first-pass candidate.
+
+Why. Step 3 reads `code_search.fetch_per_query` (10) of the up to 100 hits on each captured search page. That depth is enough for most CVEs but can leave a CVE with no repository that survives Step 4. Deciding afterwards which CVEs to search again would let the sample depend on what was seen, so the trigger, the scope and the action are fixed here.
+
+1. **Trigger.** On the frozen first-pass screening, a CVE is under-served when fewer than `top_up.min_screened_repos_per_cve` (1) repositories reached `PINNED_IN_SCOPE` with that CVE still matched at the pinned revision (`screen/repo_screening.jsonl`, `cves_at_revision`). The trigger uses status counts only: no exposure, reachability label, review or analyzer output.
+2. **Scope.** Every distribution with at least one under-served CVE.
+3. **Action.** For each such distribution, every hit on the Step 3 search pages that was `NOT_FETCHED` in the first pass is fetched and parsed, up to `top_up.fetch_per_query` (100, the whole captured page) per distribution and file kind. The order, the fork and upstream exclusions, the parsers and the match levels are those of Step 3. No new search query is sent (`top_up.new_searches = false`), so the code search limit is not used and GitHub's best-match window stays at one page.
+4. **Matching.** New files are matched against every CVE of the distribution, not only the under-served ones. The second pass therefore depends on the distribution, not on which CVE triggered it.
+5. **Screening.** Repositories not seen in the first pass are screened by Step 4 with unchanged rules. A repository already screened keeps its first-pass result.
+6. **Once.** The pass runs once (`top_up.passes = 1`). It does not repeat until a target is met.
+7. **Provenance.** Every candidate, screening row and project records `discovery_pass` (1 or 2). Every result can be reported with and without the second pass.
+8. **Reporting.** The report lists the under-served CVEs and distributions before the pass, the files fetched, the new candidates by match level, the new repositories by screening status, and the CVEs still under-served after it. Those are reported as "no exposed repository found within the search bounds", not as unexposed.
+
+Cost bound: at most `per_page − fetch_per_query` blobs per distribution, file kind and search term, under the core API limit of 5,000 requests per hour.
+
 ## Configure and run collection on Windows
 
 Set `GITHUB_TOKEN` in the Git-ignored `.env` at the repository root for live GitHub requests. On a fresh checkout, create the local file from the template.
