@@ -155,15 +155,19 @@
     "repo_screen.web_terms": "A repository must declare itself a web application or HTTP API: one of these terms in its description or topics (whole word, case ignored, '-', '_' and space equivalent, no stemming). Repositories without a description are dropped (NO_DESCRIPTION) because they give no self-declaration; on the Step 3a candidates 17,024 of 62,749 (27%) have no description in the search results. This favours documented projects, a bias reported as a threat to validity. Framework presence is checked independently in the SBOM stage and entry points in Step 4.",
     "repo_screen.nonapp_terms": "Terms marking libraries, tools, tutorials, coursework, demos and templates rather than deployed applications (Kalliamvakou et al. 2014). Any of them in the description or topics drops the repository (NONAPP_TERM).",
     "repo_screen.python_bytes_min": "At least 30 KB of Python (about 1,000 lines at about 30 bytes per line, GitHub reports bytes, not lines), so the application has code beyond a configuration stub.",
-    "repo_screen.python_bytes_max": "At most 2 MB of Python (about 60,000 lines): call-graph construction with PyCG and PyFlow must finish and converge within the iteration bounds in protocol analysis, and the study needs medium-sized applications.",
+    "repo_screen.python_bytes_max": "At most 10 MB of Python (about 300,000 lines). Raised from 2 MB on 2026-12-09, before any Step 3c or reachability result: size is a ranking key in Step 3c (smaller first among equal CVE coverage), not an early exclusion, so large repositories that lock many affected versions can still enter. Repositories whose call graph does not converge within the analysis bounds are reported and analysed in the Discussion, not counted as reachable or unreachable.",
     "repo_screen.python_share_min": "Python must be at least 25% of language bytes. A share rule instead of primary language keeps web applications whose templates and front-end assets outweigh the Python code (for example a Django backend with 15-60% Python by bytes).",
     "repo_screen.max_disk_kib": "200 MiB of repository disk usage (history included), a bound on source capture cost.",
     "repo_screen.min_commits_before_cutoff": "At least 20 default-branch commits before the cutoff, to exclude toy and one-off repositories (Kalliamvakou et al. 2014; Munaiah et al. 2017).",
     "repo_screen.min_commits_in_window": "At least one default-branch commit in [cutoff - screen.activity_window_days, cutoff), so the application was maintained when its dependency versions are read.",
-    "sbom": "Repositories that pass Step 3b are screened by GitHub's dependency graph (SPDX SBOM, one request per repository, no file or source download): they must depend on a web framework, stay within a package bound, and lock an affected version of a distribution they were found for. The dependency graph reflects the current default branch, eight days after the cutoff for this run; Step 3c re-reads the dependency file at the pinned commit before the cutoff. The REST SBOM endpoint was preferred to GraphQL dependencyGraphManifests: on 2026-12-09 GraphQL timed out above two repositories per request and returns at most 100 dependencies per manifest per page, while the SBOM returns every package in one request under its own limit of 100 requests per minute.",
+    "sbom": "Repositories that pass Step 3b are screened by GitHub's dependency graph (SPDX SBOM, one request per repository, no file or source download): they must depend on a web framework, stay within a package bound, and lock an affected version of a distribution they were found for. The dependency graph reflects the current default branch, eight days after the cutoff for this run; Step 3c re-reads the dependency file at the pinned commit before the cutoff. The REST SBOM endpoint was preferred to GraphQL dependencyGraphManifests: on 2026-12-09 GraphQL timed out above two repositories per request and returns at most 100 dependencies per manifest per page, while the SBOM returns every package in one request under its own limit of 100 requests per minute. Repositories without a dependency graph (SBOM 404: GitHub keeps none, mostly repositories created in 2025-2026) are not excluded: Step 3c reads their dependency files directly at the commit before the cutoff.",
     "sbom.request_interval_seconds": "0.65 s keeps below GitHub's dependency_sbom limit of 100 requests per minute.",
     "sbom.web_frameworks": "PyPI distributions of web frameworks and web UI servers; one of them must be in the dependency graph. Step 4 still requires a framework entry point in runtime code.",
-    "sbom.max_pypi_packages": "At most 150 PyPI packages in the dependency graph, a bound on environment installation cost and failure rate for Step 5."
+    "sbom.max_pypi_packages": "At most 150 PyPI packages in the dependency graph, a bound on environment installation cost and failure rate for Step 5.",
+    "lockfiles": "Step 3c reads the dependency files Step 3a found (plus the manifest beside each lockfile and the root pyproject.toml) at the last default-branch commit before the cutoff, for repositories that pass the SBOM screen or have no SBOM. A (CVE, repository) pair passes when a file pins an affected version at that commit, the locked release is pure Python (the study builds and analyses the vulnerable package itself), and at least one of the CVE's vulnerable functions from Step 1 is defined in that release (found by file and qualified name in its AST), so every pair maps to the CVE-to-VF dataset. Repositories are then ordered greedily by CVEs not yet covered, then distinct vulnerable distributions, then fewer Python bytes; later steps take repositories in this order. Direct or transitive dependency, depth and runtime or dev scope are recorded as labels and select nothing. Rules set on 2026-12-09 before any Step 3c result.",
+    "lockfiles.request_interval_seconds": "0.75 s between contents API requests, below GitHub's secondary limits for one token.",
+    "lockfiles.compiled_suffixes": "Files in an sdist that need a compiler or ship native code; a release without wheels that holds any of them is not pure Python.",
+    "lockfiles.extension_markers": "Text in setup.py that declares a compiled extension; a release without wheels whose setup.py holds any of them is not pure Python."
   },
   "code_search": {
     "files": [
@@ -279,7 +283,7 @@
       "kaggle"
     ],
     "python_bytes_min": 30000,
-    "python_bytes_max": 2000000,
+    "python_bytes_max": 10000000,
     "python_share_min": 0.25,
     "max_disk_kib": 204800,
     "min_commits_before_cutoff": 20,
@@ -305,6 +309,11 @@
       "gradio"
     ],
     "max_pypi_packages": 150
+  },
+  "lockfiles": {
+    "request_interval_seconds": 0.75,
+    "compiled_suffixes": [".c", ".cc", ".cpp", ".cxx", ".h", ".pyx", ".pxd", ".rs", ".f90", ".so", ".pyd"],
+    "extension_markers": ["Extension(", "ext_modules", "cythonize", "setuptools_rust", "RustExtension", "cffi_modules"]
   },
   "screen": {
     "levels": [

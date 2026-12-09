@@ -24,6 +24,7 @@ from experiments.reachability_pipeline import (
     step03a_search,
     step03b_repos,
     step03b_sbom,
+    step03c_lockfiles,
     step04_screen,
     step03_comparison,
     step04_profiles,
@@ -1713,3 +1714,92 @@ def test_sbom_levels_and_term_matching():
     pattern = step03b_repos.term_pattern(["web", "rest-api"])
     assert step03b_repos.matched(pattern, ["web", "rest-api"], "Webhooks for cobweb", []) == []
     assert step03b_repos.matched(pattern, ["web", "rest-api"], "A REST API (web)", ["rest_api"]) == ["rest-api", "web"]
+
+
+LOCKFILES_CONFIG = {
+    "request_interval_seconds": 0,
+    "compiled_suffixes": [".c", ".pyx", ".rs"],
+    "extension_markers": ["Extension(", "ext_modules"],
+}
+
+
+def stored_contents(work, repo_id, full_name, path, text, *, status=200):
+    ref = "f" * 40
+    stored(
+        work,
+        f"github/contents/{repo_id}/{digest({'path': path, 'ref': ref})}",
+        step03c_lockfiles.CONTENTS_URL.format(repo=full_name, path=path),
+        text.encode(),
+        params={"ref": ref},
+        accept="application/vnd.github.raw+json",
+        status=status,
+    )
+
+
+def wheel_bytes(files):
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as zipped:
+        for name, content in files.items():
+            zipped.writestr(name, content)
+    return buffer.getvalue()
+
+
+def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, monkeypatch):
+    screened_fixture(work, monkeypatch)
+    monkeypatch.setitem(work.config, "lockfiles", LOCKFILES_CONFIG)
+    step03b_repos.collect(work, fetch=False)
+    stored(
+        work,
+        "github/sbom/1.json",
+        step03b_sbom.SBOM_URL.format(repo="acme/app"),
+        sbom_document("pkg:pypi/flask@3.0.0", "pkg:pypi/fixture_lib@1.0"),
+        accept="application/vnd.github+json",
+    )
+    step03b_sbom.collect(work, fetch=False)
+    stored_contents(
+        work,
+        1,
+        "acme/app",
+        "poetry.lock",
+        '[[package]]\nname = "flask"\nversion = "3.0.0"\n[package.dependencies]\nfixture-lib = "*"\n\n'
+        '[[package]]\nname = "fixture_lib"\nversion = "1.0"\n',
+    )
+    stored_contents(work, 1, "acme/app", "pyproject.toml", '[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n')
+    stored(
+        work,
+        f"pypi-files/{ARTIFACT}/fixture_lib-1.0-py3-none-any.whl",
+        "https://files.pythonhosted.org/fixture_lib-1.0-py3-none-any.whl",
+        wheel_bytes({"fixture_lib.py": "def api():\n    return 1\n"}),
+    )
+    monkeypatch.setattr(step03c_lockfiles, "checksum", lambda path: ARTIFACT)
+    saved = step03c_lockfiles.collect(work, fetch=False)
+    assert step03c_lockfiles.collect(work, fetch=False) == saved
+    [repo] = work.rows("lockfiles", "repo_screening.jsonl")
+    assert (repo["status"], repo["source"], repo["web_frameworks"], repo["lock_packages"]) == ("PASS", "sbom", ["flask"], 2)
+    [pair] = work.rows("lockfiles", "pairs.jsonl")
+    assert (pair["status"], pair["version"], pair["file"], pair["purity"]) == ("PASS", "1.0", "poetry.lock", "PURE_WHEEL")
+    assert (pair["dependency"], pair["depth"], pair["scope"], pair["vfs_in_version"]) == ("transitive", 2, "runtime", 1)
+    [order] = work.rows("lockfiles", "selection.jsonl")
+    assert (order["rank"], order["full_name"], order["new_cves"]) == (1, "acme/app", 1)
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    assert (report["passed_repositories"], report["passed_pairs"], report["cves_covered"]) == (1, 1, 1)
+
+
+def test_lockfile_helpers_purity_vf_and_depth():
+    members = {"pkg-1.0/src/pkg/views.py": b"class View:\n    def get(self):\n        pass\n", "pkg-1.0/setup.py": b"setup(ext_modules=[])"}
+    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.get"})
+    assert not step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.post"})
+    assert not step03c_lockfiles.vf_present(members, {"file": "pkg/other.py", "qualified_name": "pkg.other.get"})
+    assert step03c_lockfiles.compiled(members, LOCKFILES_CONFIG) == ["pkg-1.0/setup.py"]
+    assert step03c_lockfiles.compiled({"a/b.pyx": b""}, LOCKFILES_CONFIG) == ["a/b.pyx"]
+    graph, runtime, dev = step03c_lockfiles.lock_graph(
+        "uv.lock",
+        '[[package]]\nname = "app"\nsource = { editable = "." }\ndependencies = [{ name = "django" }]\n'
+        '[package.dev-dependencies]\ndev = [{ name = "pytest" }]\n\n'
+        '[[package]]\nname = "django"\nversion = "5.0"\nsource = { registry = "x" }\ndependencies = [{ name = "sqlparse" }]\n',
+    )
+    assert (runtime, dev) == ({"django"}, {"pytest"})
+    assert step03c_lockfiles.depth(graph, runtime, "sqlparse") == 2
+    assert step03c_lockfiles.depth(graph, runtime, "pytest") is None
+    dev_reqs = step03c_lockfiles.parse("requirements-dev.txt", "pytest==8.0\n")
+    assert dev_reqs["pytest"][0]["section"] == "dev"
