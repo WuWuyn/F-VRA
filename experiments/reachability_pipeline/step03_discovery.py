@@ -1,12 +1,12 @@
-"""Step 3: find repositories that declare a sampled distribution in a manifest.
+"""Step 3: find repositories that declare a distribution of the CVE set in a manifest.
 
-For every distribution in the frozen CVE sample, GitHub Code Search is asked for
+For every distribution in the frozen CVE set, GitHub Code Search is asked for
 files with an exact dependency filename that mention the distribution name.
 From each result page a fixed number of files is chosen in
 `rank(seed, "discovery", "<distribution>|<repo_id>|<path>")` order, fetched by
 blob SHA and parsed. A file counts only when the distribution sits in a parsed
 dependency field. Each declaring file is then compared with the affected
-versions of every sampled CVE of that distribution:
+versions of every CVE of that distribution in the set:
 
 - `LOCK_MATCH`: an exact pin (lockfile entry or `==`) on an affected version.
 - `CONSTRAINT_MATCH`: a range that admits at least one affected version.
@@ -14,8 +14,8 @@ versions of every sampled CVE of that distribution:
 
 Search results reflect GitHub's index when captured. Step 4 pins each
 repository to a revision before the cutoff and re-reads the manifest there.
-The report applies the protocol's stop rule and records how many leading waves
-of the CVE sample go on to Step 4.
+Searches run per distribution, so every CVE of a searched distribution is
+matched against the same files.
 """
 
 from __future__ import annotations
@@ -55,8 +55,6 @@ def settings(work: Workspace) -> dict:
     missing = [key for key in SETTING_KEYS if key not in (config or {})]
     if missing:
         raise EvidenceError("protocol.json lacks code_search settings: " + ", ".join(missing))
-    if "cve_sample" not in work.config or "candidates_per_query" not in work.config["cve_sample"]:
-        raise EvidenceError("protocol.json lacks cve_sample.candidates_per_query")
     for spec in config["files"]:
         if spec.get("kind") not in PARSERS or not spec.get("query") or not spec.get("name_pattern"):
             raise ValueError(f"code_search.files entry needs a known kind, query and name_pattern: {spec}")
@@ -243,27 +241,12 @@ def match_level(entries: list[dict], affected: set[Version]) -> tuple[str, dict]
     return best, chosen
 
 
-def stop_cut(rows: list[dict], waves: int, target: int) -> dict:
-    """Smallest number of leading waves whose lock-matched (CVE, repo) pairs reach target."""
-    cumulative, seen = [], set()
-    for wave in range(1, waves + 1):
-        seen |= {(row["cve_id"], row["repo_id"]) for row in rows if row["wave"] == wave and row["level"] == "LOCK_MATCH"}
-        cumulative.append(len(seen))
-    reached = next((index + 1 for index, count in enumerate(cumulative) if count >= target), None)
-    return {
-        "target_lock_matched_pairs": target,
-        "lock_matched_pairs_by_waves": cumulative,
-        "waves_kept": reached or waves,
-        "target_reached": reached is not None,
-    }
-
-
 def collect(work: Workspace, *, fetch: bool) -> dict:
     config = settings(work)
     sample_ref = work.stage_ref("cve_sample")
     if work.path(f"{STAGE}/manifest.json").is_file():
         if work.manifest(STAGE)["inputs"]["cve_sample"] != sample_ref:
-            raise EvidenceError("discovery belongs to a different CVE sample")
+            raise EvidenceError("discovery belongs to a different CVE set")
     sample = work.rows("cve_sample", "sample.jsonl")
     cves_of = defaultdict(list)
     for row in sample:
@@ -363,8 +346,8 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                         {
                             "cve_id": sampled["cve_id"],
                             "distribution": name,
-                            "wave": sampled["wave"],
                             "group": sampled["group"],
+                            "severity": sampled["severity"],
                             "repo_id": row["repo_id"],
                             "full_name": row["full_name"],
                             "path": row["path"],
@@ -381,13 +364,14 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         key = row["cve_id"], row["repo_id"]
         if key not in best or order[row["level"]] < order[best[key]["level"]]:
             best[key] = row
-    candidates = sorted(best.values(), key=lambda row: (row["wave"], row["cve_id"], row["repo_id"]))
+    candidates = sorted(best.values(), key=lambda row: (row["cve_id"], row["repo_id"]))
+    levels = Counter((row["cve_id"], row["level"]) for row in candidates)
     per_cve = {
         row["cve_id"]: {
             "distribution": row["distribution"],
-            "wave": row["wave"],
             "group": row["group"],
-            **{level: sum(1 for item in candidates if item["cve_id"] == row["cve_id"] and item["level"] == level) for level in order},
+            "severity": row["severity"],
+            **{level: levels[row["cve_id"], level] for level in order},
         }
         for row in sample
     }
@@ -396,7 +380,6 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         if row["status"] == "DECLARED" and row["filename"] != "pyproject.toml":
             shared.update(set(row["pinned"]))
     lock_projects = len({row["repo_id"] for row in files if row["status"] == "DECLARED" and row["pinned"]})
-    sample_config = work.config["cve_sample"]
     report = {
         "settings": config,
         "distributions": len(names),
@@ -407,7 +390,8 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "cves_with_lock_match": sum(1 for row in per_cve.values() if row["LOCK_MATCH"]),
         "cves_without_declaring_repo": sum(1 for row in per_cve.values() if not any(row[level] for level in order)),
         "per_cve": per_cve,
-        "stop_rule": stop_cut(candidates, sample_config["waves"], sample_config["candidates_per_query"] * work.config["query_limit"]),
+        "lock_matched_pairs": sum(1 for row in candidates if row["level"] == "LOCK_MATCH"),
+        "lock_matched_repositories": len({row["repo_id"] for row in candidates if row["level"] == "LOCK_MATCH"}),
         "share": {
             "projects_with_pins": lock_projects,
             "pinned_versions": len(shared),
@@ -432,14 +416,14 @@ def main() -> None:
     arg = parser(__doc__, network=True)
     args = arg.parse_args()
     if not (args.work / "cve_sample/manifest.json").is_file():
-        arg.error(f"draw the CVE sample in {args.work} before discovery")
+        arg.error(f"freeze the CVE set in {args.work} before discovery")
     work = Workspace(args.work, args.protocol)
     try:
         manifest = collect(work, fetch=args.fetch)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))
-    print(json.dumps({key: report[key] for key in ("file_status", "candidate_levels", "cves_with_lock_match", "stop_rule", "share")}, indent=2))
+    print(json.dumps({key: report[key] for key in ("distributions", "search_requests", "file_status", "candidate_levels", "cves_with_lock_match", "lock_matched_pairs", "lock_matched_repositories", "share")}, indent=2))
     print_result(manifest)
 
 

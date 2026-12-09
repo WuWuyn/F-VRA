@@ -24,7 +24,7 @@ Trạng thái: ✅ đã chạy trên dữ liệu thật · 🟢 có code, chưa 
 |---|---|---|---|---|
 | 0 | Dọn nền: commit sạch, gom tham số vào protocol | Snapshot truy được về mã nguồn | 🆕 | II |
 | 1 | Snapshot CVE + PyPI tại cutoff | 1.605 cặp CVE–distribution, 175.001 version bị lỗi | ✅ | — |
-| 2 | Chọn mẫu CVE | Danh sách CVE khóa cứng | 🟢 | III.1 |
+| 2 | Khóa tập CVE (lấy toàn bộ) | Danh sách CVE khóa cứng, gắn nhãn CWE, mức nghiêm trọng, loại package | 🟢 | III.1 |
 | 3 | Tìm repo qua manifest/lockfile | Ứng viên kèm version khai báo, đường cong share | 🟡 | III.2 |
 | 4 | Sàng và khóa cohort dev/main | `downstream/projects.jsonl` | 🟡 | III.3 |
 | 5 | Dựng môi trường, xác nhận exposure, tính loại dependency | Profile, exposure, độ sâu dependency | 🟡 | III.4 |
@@ -37,12 +37,16 @@ Trạng thái: ✅ đã chạy trên dữ liệu thật · 🟢 có code, chưa 
 
 Số bước ở đây là bước của quy trình, không trùng với số module. Ví dụ bước 6 dùng `step05_calibrate`, bước 7–8 dùng `step06_queries`.
 
-### Chạy một vòng, mỗi bước chạy trọn (cập nhật 09/12/2026)
+### Lấy toàn bộ, không chọn mẫu (cập nhật 09/12/2026)
 
-Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính, bốc thành danh sách có thứ tự gồm 10 đợt (wave); mỗi đợt là một mẫu phân tầng đầy đủ.
-1. **Mỗi bước chạy trọn trên toàn bộ đầu vào** và khóa manifest trước khi sang bước sau. Bước 2 và bước 3 chạy trên cả 10 đợt.
-2. **Cắt đợt một lần** (`cve_sample.stop_rule`), sau bước 3 và trước bước 4: giữ k đợt đầu nhỏ nhất sao cho số cặp (CVE, repo) có `LOCK_MATCH` đạt `candidates_per_query × query_limit` (3 × 97 = 291). Không đạt thì giữ cả 10 đợt. Việc cắt chỉ dùng số đếm của bước 3, không nhìn nhãn hay kết quả analyzer.
-3. **Bước 4 → 8 chạy trọn trên k đợt.** Nếu bước 6 cho ít hơn `query_limit` query, báo cỡ mẫu thực tế, không thêm đợt.
+Bỏ vòng pilot riêng vì không còn thời gian. Bỏ luôn bốc thăm theo đợt và quy tắc cắt đợt:
+1. **Không chọn mẫu CVE.** Khung chỉ có 1.503 cặp trên 366 package, đủ nhỏ để tìm hết. Mọi CVE của seed CVE→VF đạt điều kiện bước 1 và công bố trước cutoff đều được giữ, nên tập CVE chỉ phụ thuộc vào seed và cutoff, không phụ thuộc thứ tự ngẫu nhiên nào.
+2. **Loại CWE, mức nghiêm trọng (GitHub-reviewed severity) và loại package chỉ là nhãn để chia kết quả,** không dùng để chọn. Độ phổ biến (số repo downstream của mỗi CVE) đo ở bước 3–4.
+3. **Mỗi bước chạy trọn trên toàn bộ đầu vào** và khóa manifest trước khi sang bước sau.
+4. Vài package có rất nhiều CVE (Django 140, Airflow 91), nên kết quả báo cả theo CVE lẫn theo package.
+5. Nếu bước 5–8 không đủ ngân sách cho toàn bộ, chọn bớt theo **một tiêu chí nói ra được** (ví dụ số repo downstream, hoặc mức nghiêm trọng), ghi vào protocol trước khi xem kết quả reachability.
+
+Lịch sử: một lượt trước bốc 206 cặp theo 10 đợt × 21 cặp phân tầng theo CWE, rồi cắt theo con số tạm `3 × query_limit`. Con số đó chờ pilot mà pilot đã bỏ, nên thiết kế này bị thay. Dữ liệu GitHub của lượt đó (153 package) được dùng lại nguyên vẹn.
 
 ---
 
@@ -108,24 +112,22 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 
 ### III.1. Bước 2 — Chọn mẫu CVE
 
-> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-main`. Mỗi cặp ghi `seed_groups` (dòng seed CVE→VF gốc), và `max_per_seed_group = 1` chặn một dòng seed vào mẫu hai lần qua hai mã CVE alias (commit `2b72f205`). Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
-> - **Phân tầng theo loại lỗ hổng (CWE), không theo loại package.** Đơn vị lấy mẫu là CVE, và việc VF reach được hay không phụ thuộc vào việc code lỗi làm gì. CWE lấy từ `database_specific.cwe_ids` của reviewed advisory (1.480/1.503 cặp có CWE). Mỗi CWE quy về nhóm theo cây `ChildOf` của view CWE-1000 trong danh mục MITRE v5.0 (phát hành 27/10/2026, trước cutoff), lưu kèm receipt.
-> - **Bảy tầng**, xét theo thứ tự: injection (CWE-74), path_resolution (CWE-706), external_reference (CWE-610), resource_consumption (CWE-400), access_control (CWE-284), other_weakness, no_cwe. Bộ mốc được chọn sau khi xem phân bố CWE của khung chọn và khóa trước mọi bước tìm downstream. Report đếm thêm theo 10 pillar của CWE-1000 để phân tích độ nhạy, vì cách chia này không cần chọn gì.
-> - **Loại package (PyPI classifier) chỉ ghi lại và lập bảng chéo,** không dùng để phân tầng. Nhãn tự khai nên nhiễu (nicegui không khai chủ đề nào). Phạm vi web app được kiểm ở cấp repo bằng entry point và route, không lọc ở cấp package.
-> - **Không bốc xen kẽ theo package** trong tầng, vì như vậy package hiếm có xác suất chọn cao hơn và trọng số không còn đều.
-> - **Bốc theo đợt:** 10 đợt × 21 cặp, sàn 2 cặp mỗi tầng mỗi đợt, phần còn lại chia theo tỷ lệ. Giới hạn `max_per_cve = 1` và `max_per_distribution = 2` tính trên cả danh sách. Kết quả là 206 cặp; tầng no_cwe chỉ đủ 16 vì giới hạn mỗi package.
+> **Đã triển khai (09/12/2026), lấy toàn bộ.** Không còn bốc mẫu (xem Phần I). Bước 2 khóa toàn bộ 1.503 cặp (CVE, package) đạt điều kiện và gắn ba nhãn để báo cáo:
+> - **Nhóm lỗ hổng (CWE).** CWE lấy từ `database_specific.cwe_ids` của reviewed advisory (1.480/1.503 cặp có CWE). Mỗi CWE quy về nhóm theo cây `ChildOf` của view CWE-1000 trong danh mục MITRE v5.0 (phát hành 27/10/2026, trước cutoff), lưu kèm receipt. Bảy nhóm, xét theo thứ tự: injection (CWE-74), path_resolution (CWE-706), external_reference (CWE-610), resource_consumption (CWE-400), access_control (CWE-284), other_weakness, no_cwe. Report đếm thêm theo pillar của CWE-1000.
+> - **Mức nghiêm trọng:** mức cao nhất trong `database_specific.severity` (LOW, MODERATE, HIGH, CRITICAL) của các reviewed advisory hỗ trợ cặp đó.
+> - **Loại package:** từ PyPI Trove classifier của release bị lỗi mới nhất.
 >
-> | Tầng | Cặp trong khung | Suất mỗi đợt | Đã bốc (10 đợt) | Trong khung là web |
-> |---|---:|---:|---:|---:|
-> | injection | 356 | 3 | 30 | 159 |
-> | access_control | 252 | 3 | 30 | 129 |
-> | path_resolution | 173 | 3 | 30 | 54 |
-> | external_reference | 149 | 3 | 30 | 65 |
-> | resource_consumption | 145 | 3 | 30 | 82 |
-> | other_weakness | 405 | 4 | 40 | 206 |
-> | no_cwe | 23 | 2 | 16 | 7 |
+> | Nhóm | Cặp |
+> |---|---:|
+> | injection | 356 |
+> | access_control | 252 |
+> | path_resolution | 173 |
+> | external_reference | 149 |
+> | resource_consumption | 145 |
+> | other_weakness | 405 |
+> | no_cwe | 23 |
 >
-> Lịch sử: bản đầu chia theo classifier PyPI, rồi thêm `Environment :: Web Environment` (commit `fb27405f`). Các workspace thử nghiệm đó đã xóa; thiết kế cũ còn trong lịch sử git.
+> Đề xuất cũ bên dưới (chọn mẫu theo nhóm) giữ lại làm lịch sử.
 
 **Vấn đề.** Pilot 12 ca hiện dùng bốn nhóm chức năng do người phân loại, khó bảo vệ tính khách quan. Quota 3 ca mỗi nhóm không gắn với phân phối thật của 1.605 cặp.
 
@@ -147,7 +149,7 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 ### III.2. Bước 3 — Tìm repo dùng package
 
 > **Đã triển khai (09/12/2026)** trong [step03_discovery.py](step03_discovery.py), commit `0f217ddd` và `6019bd72`, tham số ở khối `code_search`. Khác so với đề xuất bên dưới:
-> - **Chạy trên toàn bộ 153 package của mẫu**, mỗi loại file 1 trang (100 kết quả), không dùng quota q repo mỗi CVE. Số đợt đi tiếp do quy tắc cắt ở Phần I quyết định.
+> - **Chạy trên toàn bộ 366 package của tập CVE**, mỗi loại file 1 trang (100 kết quả), không dùng quota q repo mỗi CVE. Tìm theo package, nên mọi CVE của một package so với cùng các file. Lượt trước đã tìm 153 package; lượt này dùng lại các trang và file đó, chỉ tìm thêm 213 package.
 > - **`filename:` của GitHub khớp chuỗi con**: truy vấn thử với aiohttp cho 13/100 file đúng tên `poetry.lock` (còn lại là `.bak`, `.txt`…). Thêm `extension:` nâng lên 95/100, rồi lọc tên chính xác. Với pip, nhận mọi `requirements*.txt` / `*requirements.txt`.
 > - **Chọn file để tải theo hash của seed** trong trang kết quả (tối đa 10 file mỗi package × loại file), bỏ fork và repo upstream của chính package.
 > - **Ba mức khớp:** `LOCK_MATCH` (pin chính xác vào phiên bản lỗi), `CONSTRAINT_MATCH` (dải phiên bản chứa phiên bản lỗi), `NO_MATCH`.
@@ -201,8 +203,8 @@ Tính trên **toàn bộ closure** của app, không chỉ package bị lỗi. S
 
 ### III.3. Bước 4 — Sàng và khóa cohort
 
-> **Đã triển khai (09/12/2026)** trong [step04_screen.py](step04_screen.py), tham số ở khối `screen`. Chưa chạy thật vì bước 3 đang chạy.
-> - **Đầu vào:** cặp (CVE, repo) `LOCK_MATCH` trong các đợt được giữ sau khi cắt.
+> **Đã triển khai (09/12/2026)** trong [step04_screen.py](step04_screen.py), tham số ở khối `screen`. Chưa chạy thật.
+> - **Đầu vào:** mọi cặp (CVE, repo) `LOCK_MATCH` của bước 3.
 > - **Sàng:** public, không fork, không archived, dưới 500 MiB; revision trên default branch trước cutoff, có commit trong 90 ngày trước cutoff (W = 90 mặc định, PROVISIONAL vì chưa chạy EDA W ∈ {30, 90, 365}); có manifest Python cạnh source chạy thật.
 > - **Đọc lại manifest tại revision** đã khóa và so lại với phiên bản bị lỗi, vì Code Search phản ánh trạng thái hiện tại chứ không phải lúc cutoff.
 > - **Phạm vi web app:** quét file Python chạy thật trong source archive tìm điểm vào của framework web (Flask, FastAPI, Django, aiohttp, Starlette, Sanic, Tornado, Gradio, Streamlit…). Không có thì `OUT_OF_SCOPE_APP_TYPE`, có thì giữ file và dòng làm bằng chứng.

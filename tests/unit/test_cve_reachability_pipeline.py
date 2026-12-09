@@ -114,7 +114,7 @@ def work(tmp_path):
     return Workspace(tmp_path / "work", protocol)
 
 
-def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None, cwe_ids=None):
+def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None, cwe_ids=None, severity=None):
     seed = work.path("raw/seed/seed.jsonl")
     write_rows(
         seed,
@@ -142,7 +142,17 @@ def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None, cwe_ids=None):
                     "id": GHSA,
                     "aliases": [CVE],
                     "published": "2026-01-02T00:00:00Z",
-                    **({"database_specific": {"cwe_ids": cwe_ids}} if cwe_ids else {}),
+                    **(
+                        {
+                            "database_specific": {
+                                key: value
+                                for key, value in (("cwe_ids", cwe_ids), ("severity", severity))
+                                if value
+                            }
+                        }
+                        if cwe_ids or severity
+                        else {}
+                    ),
                     "affected": [
                         {
                             "package": {"ecosystem": "PyPI", "name": "fixture-lib"},
@@ -1068,12 +1078,6 @@ CATALOG = {
     "view": "1000",
 }
 SAMPLE_CONFIG = {
-    "wave_size": 7,
-    "waves": 1,
-    "min_per_group": 2,
-    "max_per_cve": 1,
-    "max_per_seed_group": 1,
-    "max_per_distribution": 2,
     "cwe_catalog": CATALOG,
     "groups": [
         {"name": "injection", "cwe_anchors": ["CWE-74"]},
@@ -1170,75 +1174,11 @@ def test_cve_sample_maps_cwes_through_the_pinned_view(tmp_path):
         step02_cve_sample.load_catalog(path, CATALOG)
 
 
-def test_cve_sample_quotas_keep_floor_then_largest_remainder():
-    quotas = step02_cve_sample.quotas
-    assert quotas({"a": 10, "b": 5, "c": 1, "d": 0}, 7, 2) == {"a": 3, "b": 3, "c": 1}
-    assert quotas({"a": 2, "b": 1}, 10, 2) == {"a": 2, "b": 1}
-    with pytest.raises(ValueError, match="cannot give 2 pairs"):
-        quotas({"a": 5, "b": 5, "c": 5}, 5, 2)
-
-
-def test_cve_sample_draw_applies_cve_and_distribution_caps():
-    def row(cve, dist):
-        return {"cve_id": cve, "distribution": dist}
-
-    candidates = {
-        "web_http": [
-            row("CVE-1", "django"),
-            row("CVE-2", "django"),
-            row("CVE-3", "django"),
-            row("CVE-6", "django"),
-            row("CVE-4", "flask"),
-        ],
-        "data": [row("CVE-1", "sqlalchemy"), row("CVE-5", "sqlalchemy")],
-    }
-    selected, skipped = step02_cve_sample.draw(
-        candidates, {"web_http": 3, "data": 2}, SAMPLE_CONFIG
-    )
-    assert [(item["cve_id"], item["distribution"]) for item in selected] == [
-        ("CVE-1", "sqlalchemy"),
-        ("CVE-2", "django"),
-        ("CVE-5", "sqlalchemy"),
-        ("CVE-3", "django"),
-        ("CVE-4", "flask"),
-    ]
-    assert skipped == {"web_http:CVE_CAP": 1, "web_http:DISTRIBUTION_CAP": 1}
-    assert [item["sample_order"] for item in selected] == list(range(1, len(selected) + 1))
-
-
-def test_cve_sample_takes_one_pair_per_seed_record():
-    rows = [
-        {"cve_id": "CVE-1", "distribution": "zope", "seed_groups": ["CVE-1::zope"]},
-        {"cve_id": "CVE-2", "distribution": "zope", "seed_groups": ["CVE-1::zope"]},
-        {"cve_id": "CVE-3", "distribution": "zope", "seed_groups": ["CVE-3::zope"]},
-    ]
-    selected, skipped = step02_cve_sample.draw({"a": rows}, {"a": 3}, SAMPLE_CONFIG)
-    assert [item["cve_id"] for item in selected] == ["CVE-1", "CVE-3"]
-    assert skipped == {"a:SEED_GROUP_CAP": 1}
-
-
-def test_cve_sample_waves_are_prefixes_of_one_ordered_draw():
-    def row(cve, dist):
-        return {"cve_id": cve, "distribution": dist}
-
-    candidates = {
-        "a": [row(f"CVE-A{i}", f"a{i}") for i in range(5)],
-        "b": [row("CVE-B0", "b0"), row("CVE-B1", "b1")],
-    }
-    quota = {"a": 2, "b": 1}
-    three, _ = step02_cve_sample.draw(candidates, quota, SAMPLE_CONFIG, 3)
-    one, _ = step02_cve_sample.draw(candidates, quota, SAMPLE_CONFIG, 1)
-    assert three[: len(one)] == one
-    assert [(item["wave"], item["cve_id"]) for item in three] == [
-        (1, "CVE-A0"), (1, "CVE-B0"), (1, "CVE-A1"),
-        (2, "CVE-A2"), (2, "CVE-B1"), (2, "CVE-A3"),
-        (3, "CVE-A4"),
-    ]
-
-
 def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
-    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"wave_size": 2})
-    args, _ = cve_fixture(work, vulnerable_ref=REV, cwe_ids=["CWE-862", "CWE-80"])
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG)
+    args, _ = cve_fixture(
+        work, vulnerable_ref=REV, cwe_ids=["CWE-862", "CWE-80"], severity="HIGH"
+    )
     step01_cves.collect(work, **args)
     stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
     stored(
@@ -1272,7 +1212,10 @@ def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
         "CWE-80",
         "CWE-74",
     )
-    assert weak["advisories"] == [{"ghsa": GHSA, "cwe_ids": ["CWE-80", "CWE-862"]}]
+    assert weak["advisories"] == [
+        {"ghsa": GHSA, "cwe_ids": ["CWE-80", "CWE-862"], "severity": "HIGH"}
+    ]
+    assert (frame["severity"], weak["severity"]) == ("HIGH", "HIGH")
     [kind] = work.rows("cve_sample", "package_types.jsonl")
     assert (kind["version"], kind["rule"], kind["matched_classifier"]) == (
         "1.0",
@@ -1280,28 +1223,29 @@ def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
         "Framework :: Django",
     )
     [picked] = work.rows("cve_sample", "sample.jsonl")
-    assert (picked["cve_id"], picked["distribution"]) == (CVE, "fixture-lib")
+    assert (picked["cve_id"], picked["distribution"], picked["severity"]) == (
+        CVE,
+        "fixture-lib",
+        "HIGH",
+    )
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
     assert report["groups"]["injection"] == {
-        "frame_pairs": 1,
-        "frame_cves": 1,
-        "frame_distributions": 1,
-        "quota_per_wave": 1,
-        "selected": 1,
-        "selected_by_wave": [1],
-        "shortfall": 0,
+        "pairs": 1,
+        "cves": 1,
+        "distributions": 1,
+        "severity": {"HIGH": 1},
         "package_types": {"web_http": 1},
     }
+    assert report["eligible_pairs"] == 1
     assert weak["pillars"] == ["CWE-284", "CWE-707"]
-    pillars = {"CWE-284": 1, "CWE-707": 1}
-    assert report["pillar_pairs"] == {"frame": pillars, "sample": pillars}
-    assert report["groups"]["no_cwe"]["frame_pairs"] == 0
+    assert report["pillar_pairs"] == {"CWE-284": 1, "CWE-707": 1}
+    assert report["groups"]["no_cwe"]["pairs"] == 0
     assert report["cwe_catalog"]["version"] == "9.9"
     assert "cve_sample" in step09_lookup.verify(work)["verified_stages"]
 
 
 def test_cve_sample_without_upstream_reference_is_not_eligible(work, monkeypatch):
-    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"wave_size": 1})
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG)
     args, _ = cve_fixture(work)
     step01_cves.collect(work, **args)
     stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
@@ -1355,7 +1299,7 @@ third = {version = "~1.4"}
     assert pipfile["x"][0] == {"section": "dev", "version": None, "specifier": None}
 
 
-def test_discovery_match_levels_and_stop_cut():
+def test_discovery_match_levels():
     from packaging.version import Version
 
     affected = {Version("1.0"), Version("1.1")}
@@ -1366,26 +1310,13 @@ def test_discovery_match_levels_and_stop_cut():
     assert level([entry(None, ">=1.1,<2")], affected)[0] == "CONSTRAINT_MATCH"
     assert level([entry(None, ">=1.1"), entry("1.1", "==1.1")], affected)[0] == "LOCK_MATCH"
     assert level([entry(None, None)], affected)[0] == "CONSTRAINT_MATCH"
-    rows = [
-        {"cve_id": "A", "repo_id": 1, "wave": 1, "level": "LOCK_MATCH"},
-        {"cve_id": "A", "repo_id": 2, "wave": 1, "level": "CONSTRAINT_MATCH"},
-        {"cve_id": "B", "repo_id": 1, "wave": 2, "level": "LOCK_MATCH"},
-        {"cve_id": "C", "repo_id": 3, "wave": 3, "level": "LOCK_MATCH"},
-    ]
-    assert step03_discovery.stop_cut(rows, 3, 2) == {
-        "target_lock_matched_pairs": 2,
-        "lock_matched_pairs_by_waves": [1, 2, 3],
-        "waves_kept": 2,
-        "target_reached": True,
-    }
-    assert step03_discovery.stop_cut(rows, 3, 9)["waves_kept"] == 3
 
 
 def discovery_fixture(work, monkeypatch):
     monkeypatch.setitem(
         work.config,
         "cve_sample",
-        SAMPLE_CONFIG | {"wave_size": 1, "candidates_per_query": 1},
+        SAMPLE_CONFIG,
     )
     monkeypatch.setitem(
         work.config,
@@ -1477,8 +1408,8 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
     levels = {row["repo_id"]: row["level"] for row in work.rows("discovery", "candidates.jsonl")}
     assert levels == {1: "LOCK_MATCH", 2: "NO_MATCH"}
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    assert report["stop_rule"]["waves_kept"] == 1
-    assert report["stop_rule"]["lock_matched_pairs_by_waves"] == [1]
+    assert (report["lock_matched_pairs"], report["lock_matched_repositories"]) == (1, 1)
+    assert report["per_cve"][CVE]["LOCK_MATCH"] == 1
     assert report["share"]["pinned_versions"] == 2
     assert "discovery" in step09_lookup.verify(work)["verified_stages"]
 

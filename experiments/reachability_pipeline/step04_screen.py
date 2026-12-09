@@ -1,7 +1,7 @@
 """Step 4: screen discovered repositories, pin them before the cutoff, freeze the cohort.
 
-Input is the frozen Step 3 discovery. Only the leading waves kept by the stop
-rule and the match levels listed in `screen.levels` go on. Each repository is
+Input is the frozen Step 3 discovery: every (CVE, repository) candidate at a
+match level listed in `screen.levels`. Each repository is
 screened once, in `rank(seed, "repo", repo_id)` order:
 
 1. Public, not a fork, ID unchanged, not archived, below `max_repo_size_mib`.
@@ -142,12 +142,10 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
     if work.path(f"{STAGE}/manifest.json").is_file():
         if work.manifest(STAGE)["inputs"]["discovery"] != work.stage_ref(step03_discovery.STAGE):
             raise EvidenceError("screening belongs to a different discovery")
-    report3 = read_json(work.checked(discovery["outputs"]["report.json"]))
-    waves = report3["stop_rule"]["waves_kept"]
     candidates = [
         row
         for row in work.rows(step03_discovery.STAGE, "candidates.jsonl")
-        if row["wave"] <= waves and row["level"] in config["levels"]
+        if row["level"] in config["levels"]
     ]
     matches = defaultdict(list)
     keep = {(row["cve_id"], row["repo_id"]) for row in candidates}
@@ -228,9 +226,9 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         for position, row in enumerate(group, start=1)
     ]
     per_cve = Counter(cve for row in primary for cve in row["cves_at_revision"])
+    labels = {row["cve_id"]: row for row in work.rows("cve_sample", "sample.jsonl")}
     report = {
         "settings": config,
-        "waves_kept": waves,
         "candidate_pairs": len(candidates),
         "repositories": len(repos),
         "status": dict(Counter(row["status"] for row in screening)),
@@ -241,6 +239,10 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "primary_cve_repo_pairs": sum(per_cve.values()),
         "cves_with_primary_repo": len(per_cve),
         "repos_per_cve": dict(sorted(per_cve.items())),
+        "cves_with_primary_repo_by": {
+            key: dict(sorted(Counter(labels[cve][key] for cve in per_cve).items()))
+            for key in ("group", "severity", "package_type")
+        },
     }
     inputs = {"discovery": work.stage_ref(step03_discovery.STAGE), "cve_sample": work.stage_ref("cve_sample")}
     screen = work.seal(STAGE, {"repo_screening.jsonl": screening, "report.json": report}, inputs=inputs, repositories=len(repos))

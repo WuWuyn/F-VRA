@@ -1,26 +1,23 @@
-"""Draw the CVE sample from the frozen Step 1 scope before any downstream search.
+"""Freeze the CVE set from the Step 1 scope before any downstream search.
 
-The sampling unit is a (CVE, distribution) pair. A pair enters the frame when its
-CVE was published before the cutoff, it has a supported reviewed PyPI claim, at
-least one hashed affected file, and a VF candidate with an upstream reference.
+The unit is a (CVE, distribution) pair. A pair enters when its CVE was
+published before the cutoff, it has a supported reviewed PyPI claim, at least
+one hashed affected file, and a VF candidate with an upstream reference. Every
+eligible pair is kept: there is no sampling, so the set is fixed by the seed
+records and the cutoff alone.
 
-Each pair is assigned to one stratum by the weakness type of its CVE. The CWE
-IDs come from the reviewed GitHub advisories that support the pair. A fixed
-rule maps each CWE to the first protocol group whose anchor is the CWE itself or
-one of its ancestors in the pinned MITRE CWE catalog (Research Concepts view,
-CWE-1000). Pairs without a CWE form their own stratum.
+Each pair is labelled, for reporting only:
 
-The PyPI Trove classifiers of each distribution's newest affected release give a
-package type that is recorded and cross-tabulated but does not stratify.
+- weakness group: the first protocol group whose anchor is one of the pair's
+  CWE IDs or an ancestor in the pinned MITRE CWE catalog (Research Concepts
+  view, CWE-1000), from the reviewed GitHub advisories behind the pair; pairs
+  without a CWE form their own group;
+- severity: the highest GitHub-reviewed severity among those advisories;
+- package type: from the PyPI Trove classifiers of the distribution's newest
+  affected release.
 
-The rules, the wave size, the number of waves and the caps come from the
-`cve_sample` block of the locked protocol. Per-wave quotas are proportional to
-group frame sizes with a floor per group. Within a group pairs are drawn in
-`rank(seed, "cve-sample", "<CVE>|<distribution>")` order, skipping pairs that
-would exceed the per-CVE, per-seed-row or per-distribution cap. The seed-row cap
-keeps one CVE-to-VF record from entering twice under two alias CVE IDs. Every
-step runs to completion on its whole input; the waves only fix the order in
-which the protocol's stop rule cuts the list once, before the costly steps.
+Popularity (downstream repositories per CVE) is measured later, in Steps 3
+and 4.
 """
 
 from __future__ import annotations
@@ -29,8 +26,7 @@ import hashlib
 import json
 import re
 import xml.etree.ElementTree as ET
-from collections import Counter, defaultdict
-from fractions import Fraction
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 from zipfile import ZipFile
@@ -44,19 +40,12 @@ from .common import (
     Workspace,
     parser,
     print_result,
-    rank,
     read_json,
     utc,
 )
 
 STAGE = "cve_sample"
 SETTING_KEYS = (
-    "wave_size",
-    "waves",
-    "min_per_group",
-    "max_per_cve",
-    "max_per_seed_group",
-    "max_per_distribution",
     "cwe_catalog",
     "groups",
     "fallback_group",
@@ -66,6 +55,8 @@ SETTING_KEYS = (
 CATALOG_KEYS = ("url", "member", "version", "view")
 PACKAGE_TYPE_KEYS = ("groups", "fallback", "unclassified")
 CWE_ID = re.compile(r"CWE-[1-9][0-9]*")
+SEVERITY = ("LOW", "MODERATE", "HIGH", "CRITICAL")
+UNRATED = "UNRATED"
 PYPI_JSON = "https://pypi.org/pypi/{name}/{version}/json"
 
 
@@ -87,11 +78,6 @@ def settings(work: Workspace) -> dict:
             CWE_ID.fullmatch(anchor) for anchor in group["cwe_anchors"]
         ):
             raise ValueError(f"cve_sample group {group['name']} needs CWE-<n> anchors")
-    for key in ("wave_size", "waves", "max_per_cve", "max_per_seed_group", "max_per_distribution"):
-        if not isinstance(config[key], int) or config[key] < 1:
-            raise ValueError(f"cve_sample.{key} must be a positive integer")
-    if not isinstance(config["min_per_group"], int) or config["min_per_group"] < 0:
-        raise ValueError("cve_sample.min_per_group must be a nonnegative integer")
     return config
 
 
@@ -179,22 +165,29 @@ def classify_cwes(cwes: list[str], catalog: dict, config: dict) -> dict:
     return row | {"group": config["fallback_group"], "rule": "FALLBACK"}
 
 
-def pair_cwes(archive: ZipFile, scope: dict) -> tuple[list[str], list[dict]]:
-    """CWE IDs from the reviewed advisories behind the supported claims of a pair."""
-    cwes, sources = set(), []
+def pair_advisories(archive: ZipFile, scope: dict) -> tuple[list[str], str, list[dict]]:
+    """CWE IDs and highest severity from the reviewed advisories behind a pair."""
+    cwes, severities, sources = set(), set(), []
     for claim in scope["claims"]:
         if claim["status"] != "SUPPORTED":
             continue
         data = archive.read(claim["osv_path"])
         if hashlib.sha256(data).hexdigest() != claim["osv_sha256"]:
             raise EvidenceError(f"advisory changed since Step 1: {claim['osv_path']}")
-        found = (json.loads(data).get("database_specific") or {}).get("cwe_ids") or []
+        specific = json.loads(data).get("database_specific") or {}
+        found = specific.get("cwe_ids") or []
         bad = [cwe for cwe in found if not CWE_ID.fullmatch(cwe)]
         if bad:
             raise EvidenceError(f"malformed CWE IDs in {claim['ghsa']}: {bad}")
+        severity = specific.get("severity")
+        if severity in SEVERITY:
+            severities.add(severity)
         cwes.update(found)
-        sources.append({"ghsa": claim["ghsa"], "cwe_ids": sorted(set(found), key=_cwe_key)})
-    return sorted(cwes, key=_cwe_key), sources
+        sources.append(
+            {"ghsa": claim["ghsa"], "cwe_ids": sorted(set(found), key=_cwe_key), "severity": severity}
+        )
+    highest = max(severities, key=SEVERITY.index) if severities else UNRATED
+    return sorted(cwes, key=_cwe_key), highest, sources
 
 
 def frame_status(scope: dict, has_files: bool, has_vf: bool, cutoff) -> str:
@@ -271,80 +264,6 @@ def classify_distributions(
     return rows
 
 
-def quotas(sizes: dict[str, int], size: int, floor: int) -> dict[str, int]:
-    """Floor per non-empty group, then largest-remainder shares of the rest."""
-    groups = sorted(name for name, count in sizes.items() if count)
-    quota = {name: min(floor, sizes[name]) for name in groups}
-    if sum(quota.values()) > size:
-        raise ValueError(
-            f"sample size {size} cannot give {floor} pairs to each of {len(groups)} groups"
-        )
-    while sum(quota.values()) < size:
-        room = {name: sizes[name] - quota[name] for name in groups if sizes[name] > quota[name]}
-        if not room:
-            break
-        remaining = size - sum(quota.values())
-        total = sum(room.values())
-        shares = {name: Fraction(remaining * room[name], total) for name in room}
-        whole = {name: min(int(shares[name]), room[name]) for name in room}
-        extra = remaining - sum(whole.values())
-        order = sorted(room, key=lambda name: (-(shares[name] - whole[name]), name))
-        for name in order:
-            if extra and whole[name] < room[name]:
-                whole[name] += 1
-                extra -= 1
-        if not any(whole.values()):
-            break
-        for name in room:
-            quota[name] += whole[name]
-    return quota
-
-
-def draw(
-    candidates: dict[str, list[dict]], quota: dict[str, int], config: dict, waves: int = 1
-) -> tuple[list, dict]:
-    """Draw `waves` successive waves, each taking `quota` from every group.
-
-    Groups take turns within a wave so the cross-group CVE cap treats groups
-    alike. Queues and caps carry over between waves, so the union of the first
-    k waves is the sample a k-wave design would have drawn.
-    """
-    queues = {name: list(candidates[name]) for name in quota}
-    per_cve, per_seed, per_dist = Counter(), Counter(), Counter()
-    selected, skipped = [], Counter()
-    for wave in range(1, waves + 1):
-        taken = {name: 0 for name in quota}
-        active = sorted(name for name in quota if quota[name])
-        while active:
-            for name in list(active):
-                pick = None
-                while queues[name]:
-                    row = queues[name].pop(0)
-                    if per_cve[row["cve_id"]] >= config["max_per_cve"]:
-                        skipped[name, "CVE_CAP"] += 1
-                    elif any(
-                        per_seed[group] >= config["max_per_seed_group"]
-                        for group in row.get("seed_groups", ())
-                    ):
-                        skipped[name, "SEED_GROUP_CAP"] += 1
-                    elif per_dist[row["distribution"]] >= config["max_per_distribution"]:
-                        skipped[name, "DISTRIBUTION_CAP"] += 1
-                    else:
-                        pick = row
-                        break
-                if pick is None:
-                    active.remove(name)
-                    continue
-                per_cve[pick["cve_id"]] += 1
-                per_seed.update(pick.get("seed_groups", ()))
-                per_dist[pick["distribution"]] += 1
-                taken[name] += 1
-                selected.append(pick | {"wave": wave, "sample_order": len(selected) + 1})
-                if taken[name] >= quota[name]:
-                    active.remove(name)
-    return selected, {f"{group}:{reason}": count for (group, reason), count in sorted(skipped.items())}
-
-
 def collect(work: Workspace, *, fetch: bool) -> dict:
     config = settings(work)
     if work.path(f"{STAGE}/manifest.json").is_file():
@@ -380,14 +299,17 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                 "published": scope["cve_record"]["metadata"].get("datePublished"),
                 "vf_candidates": vf_counts[key],
                 "status": frame_status(scope, key in with_files, bool(vf_counts[key]), work.cutoff),
-                "rank_hash": rank(work.seed, "cve-sample", f"{key[0]}|{key[1]}")[0],
                 "seed_groups": sorted({row["group_id"] for row in scope.get("seed_rows", [])}),
             }
             if row["status"] == "ELIGIBLE":
-                cwes, sources = pair_cwes(advisories, scope)
+                cwes, severity, sources = pair_advisories(advisories, scope)
                 weakness = classify_cwes(cwes, catalog, config)
-                weaknesses.append({"cve_id": key[0], "distribution": key[1]} | weakness | {"advisories": sources})
-                row["group"] = weakness["group"]
+                weaknesses.append(
+                    {"cve_id": key[0], "distribution": key[1]}
+                    | weakness
+                    | {"severity": severity, "advisories": sources}
+                )
+                row.update(group=weakness["group"], severity=severity)
             frame.append(row)
     eligible = {(row["cve_id"], row["distribution"]) for row in frame if row["status"] == "ELIGIBLE"}
     types = classify_distributions(raw, newest_versions(work, eligible), config["package_types"])
@@ -395,53 +317,45 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
     for row in frame:
         if row["status"] == "ELIGIBLE":
             row["package_type"] = type_of[row["distribution"]]
-    candidates = defaultdict(list)
-    for row in sorted(frame, key=lambda item: (item["rank_hash"], item["cve_id"], item["distribution"])):
-        if row["status"] == "ELIGIBLE":
-            candidates[row["group"]].append(row)
-    sizes = {name: len(rows) for name, rows in candidates.items()}
-    quota = quotas(sizes, config["wave_size"], config["min_per_group"])
-    selected, skipped = draw(candidates, quota, config, config["waves"])
-    counts = Counter(row["group"] for row in selected)
-    by_wave = Counter((row["wave"], row["group"]) for row in selected)
-    picked = {(row["cve_id"], row["distribution"]) for row in selected}
+    selected = sorted(
+        (row for row in frame if row["status"] == "ELIGIBLE"),
+        key=lambda item: (item["cve_id"], item["distribution"]),
+    )
     names = [group["name"] for group in config["groups"]]
     names += [config["fallback_group"], config["unclassified_group"]]
-    groups = {
-        name: {
-            "frame_pairs": sizes.get(name, 0),
-            "frame_cves": len({row["cve_id"] for row in candidates.get(name, [])}),
-            "frame_distributions": len({row["distribution"] for row in candidates.get(name, [])}),
-            "quota_per_wave": quota.get(name, 0),
-            "selected": counts[name],
-            "selected_by_wave": [by_wave[wave, name] for wave in range(1, config["waves"] + 1)],
-            "shortfall": quota.get(name, 0) * config["waves"] - counts[name],
-            "package_types": dict(sorted(Counter(row["package_type"] for row in candidates.get(name, [])).items())),
+
+    def tally(rows: list[dict]) -> dict:
+        return {
+            "pairs": len(rows),
+            "cves": len({row["cve_id"] for row in rows}),
+            "distributions": len({row["distribution"] for row in rows}),
+            "severity": dict(sorted(Counter(row["severity"] for row in rows).items())),
+            "package_types": dict(sorted(Counter(row["package_type"] for row in rows).items())),
         }
-        for name in names
-    }
+
+    per_distribution = Counter(row["distribution"] for row in selected)
     report = {
         "settings": config,
         "cwe_catalog": {"version": catalog["version"], "capture": raw.evidence(catalog_path)},
         "frame_status_counts": dict(Counter(row["status"] for row in frame)),
-        "eligible_pairs": len(eligible),
+        "eligible_pairs": len(selected),
+        "all": tally(selected),
+        "groups": {name: tally([row for row in selected if row["group"] == name]) for name in names},
         "cwe_rules": dict(Counter(row["rule"] for row in weaknesses)),
         "pairs_with_several_cwes": sum(len(row["cwes"]) > 1 for row in weaknesses),
-        "pillar_pairs": {
-            scope: dict(sorted(Counter(p for row in rows for p in row["pillars"] or ["NONE"]).items()))
-            for scope, rows in (
-                ("frame", weaknesses),
-                ("sample", [row for row in weaknesses if (row["cve_id"], row["distribution"]) in picked]),
-            )
-        },
+        "pillar_pairs": dict(sorted(Counter(p for row in weaknesses for p in row["pillars"] or ["NONE"]).items())),
         "unmapped_cwes": dict(sorted(Counter(cwe for row in weaknesses for cwe in row["unmapped_cwes"]).items())),
         "distributions_typed": len(types),
         "package_type_rules": dict(Counter(row["rule"] for row in types)),
-        "groups": groups,
-        "skipped_by_cap": skipped,
-        "sample_size": len(selected),
-        "requested_size": config["wave_size"] * config["waves"],
-        "wave_sizes": [sum(row["wave"] == wave for row in selected) for wave in range(1, config["waves"] + 1)],
+        "pairs_per_distribution": {
+            "max": max(per_distribution.values(), default=0),
+            "top": dict(per_distribution.most_common(10)),
+        },
+        "seed_groups_with_several_pairs": sorted(
+            group
+            for group, count in Counter(g for row in selected for g in row["seed_groups"]).items()
+            if count > 1
+        ),
     }
     manifest = work.seal(
         STAGE,
@@ -453,7 +367,7 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             "report.json": report,
         },
         inputs=inputs,
-        sample_size=len(selected),
+        eligible_pairs=len(selected),
     )
     return manifest
 
@@ -462,14 +376,14 @@ def main() -> None:
     arg = parser(__doc__, network=True)
     args = arg.parse_args()
     if not (args.work / "cves/manifest.json").is_file():
-        arg.error(f"complete Step 1 in {args.work} before drawing the CVE sample")
+        arg.error(f"complete Step 1 in {args.work} before freezing the CVE set")
     work = Workspace(args.work, args.protocol)
     try:
         manifest = collect(work, fetch=args.fetch)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))
-    print(json.dumps({key: report[key] for key in ("eligible_pairs", "groups", "sample_size")}, indent=2))
+    print(json.dumps({key: report[key] for key in ("eligible_pairs", "all", "groups")}, indent=2))
     print_result(manifest)
 
 

@@ -37,12 +37,6 @@
     "pycg_iterations": 256
   },
   "cve_sample": {
-    "wave_size": 21,
-    "waves": 10,
-    "min_per_group": 2,
-    "max_per_cve": 1,
-    "max_per_seed_group": 1,
-    "max_per_distribution": 2,
     "cwe_catalog": {
       "url": "https://cwe.mitre.org/data/xml/cwec_v5.0.xml.zip",
       "member": "cwec_v5.0.xml",
@@ -118,9 +112,7 @@
       ],
       "fallback": "other",
       "unclassified": "unclassified"
-    },
-    "stop_rule": "Steps 2 and 3 run to completion on all waves. Before Step 4, keep the smallest number k of leading waves whose Step 3 lock-matched repository candidates reach candidates_per_query times query_limit (all waves if none do). Steps 4 to 8 then run to completion on those k waves. If Step 6 yields fewer than query_limit eligible queries, report the achieved size; do not add waves.",
-    "candidates_per_query": 3
+    }
   },
   "rationale": {
     "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
@@ -139,27 +131,21 @@
     "analysis.pyflow_iterations": "PROVISIONAL. Choose from the development-cohort saturation curve with equal time and memory for all backends (section III.5).",
     "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends.",
     "activity_archive_start": "PROVISIONAL. Selects one hour of OpenDigger archives, which ties the activity frame to the time zones active in that hour. Widen to [activity_start, cutoff) or report this frame as comparison only (proposal section III.3).",
-    "cve_sample.min_per_group": "Floor of 2 pairs per non-empty stratum per wave, so every stratum is observed in every wave and small strata (no_cwe) reach a usable count after a few waves. Floors over-represent small strata; analysis weights each stratum by frame_pairs / processed pairs.",
-    "cve_sample.max_per_cve": "One slot per CVE, so a CVE affecting several distributions does not take several slots.",
-    "cve_sample.max_per_distribution": "At most 2 CVEs per distribution, so large frameworks with many advisories do not dominate the sample (proposal III.1).",
-    "cve_sample.groups": "Strata are weakness types because the sampling unit is a CVE and the outcome (reachability of the vulnerable function) depends on what the vulnerable code does. A pair's CWE IDs are the union of database_specific.cwe_ids over the reviewed advisories that support it. Each CWE maps to the first group, in protocol order, whose anchor is the CWE or one of its ChildOf ancestors in view CWE-1000 of the pinned catalog. Anchors are class-level nodes chosen by mechanism: CWE-74 injection (XSS, SQL, OS command, code), CWE-706 incorrectly resolved name or reference (path traversal, link following), CWE-610 externally controlled reference (SSRF, open redirect, XXE), CWE-400 uncontrolled resource consumption (DoS, ReDoS), CWE-284 improper access control (pillar; authentication and authorization). Narrow mechanisms come before the broad access-control pillar. CWEs outside every anchor form other_weakness; pairs with no CWE form no_cwe. Deprecated or category IDs are kept, reported as unmapped, and match only through no ancestor. The anchor set was chosen after looking at the CWE distribution of this frame and is fixed before any downstream search. As a sensitivity check the report also counts pairs by CWE-1000 pillar, which involves no choice.",
+    "cve_sample.groups": "Pairs are grouped by weakness type for reporting because the unit is a CVE and the outcome (reachability of the vulnerable function) depends on what the vulnerable code does. A pair's CWE IDs are the union of database_specific.cwe_ids over the reviewed advisories that support it. Each CWE maps to the first group, in protocol order, whose anchor is the CWE or one of its ChildOf ancestors in view CWE-1000 of the pinned catalog. Anchors are class-level nodes chosen by mechanism: CWE-74 injection (XSS, SQL, OS command, code), CWE-706 incorrectly resolved name or reference (path traversal, link following), CWE-610 externally controlled reference (SSRF, open redirect, XXE), CWE-400 uncontrolled resource consumption (DoS, ReDoS), CWE-284 improper access control (pillar; authentication and authorization). Narrow mechanisms come before the broad access-control pillar. CWEs outside every anchor form other_weakness; pairs with no CWE form no_cwe. Deprecated or category IDs are kept, reported as unmapped, and match only through no ancestor. The anchor set was chosen after looking at the CWE distribution of this frame and was fixed before any downstream search. As a sensitivity check the report also counts pairs by CWE-1000 pillar, which involves no choice.",
     "cve_sample.cwe_catalog": "MITRE CWE List v5.0 (released 2026-10-27, before the cutoff), fetched once with a receipt; the loader checks the XML Version attribute.",
     "cve_sample.package_types": "PyPI Trove classifier rule over the newest affected release, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
-    "cve_sample.wave_size": "21 pairs = floor 2 for each of the 7 strata (14) plus 7 allocated proportionally to stratum frame size. Each wave is a complete stratified draw, so any prefix of waves is a valid stratified sample. PROVISIONAL: chosen so that one wave fits one working batch of discovery and review.",
-    "cve_sample.waves": "Upper bound of the ordered list (210 pairs). Drawing more waves costs nothing; the stop rule decides how many are processed. No pilot measured the funnel yield, so the wave design replaces a fixed sample size.",
-    "cve_sample.stop_rule": "Each step finishes on its whole input and is frozen before the next one starts. The single cut uses only Step 3 discovery counts, not exposure, labels or analyzer results, and keeps whole waves, so the processed set stays a complete stratified draw.",
-    "cve_sample.max_per_seed_group": "One slot per CVE-to-VF seed record. Step 1 expands a seed record to every CVE alias it lists (e.g. CVE-2021-32633 and CVE-2021-32674 for one zope record), so without this cap one VF set could be sampled twice.",
-    "cve_sample.candidates_per_query": "PROVISIONAL. Inflation for losses between a lock-matched candidate and an eligible query (missing source, unverified environment, VF not bound, scope). 3 is a planning value with no pilot behind it; the achieved ratio is reported.",
     "code_search.per_page": "GitHub REST code search maximum page size.",
     "code_search.pages": "One page (100 results, GitHub best-match order) per distribution, filename and spelling. Truncated queries are flagged with GitHub's total_count, so the candidate set is a convenience sample within each distribution, not a random one. Cost: about 1,000 search requests for 153 distributions.",
-    "code_search.fetch_per_query": "Up to 10 non-fork, non-upstream files per distribution and filename are fetched and parsed, chosen by seeded hash order inside the returned page, not by GitHub rank. Cost: at most about 7,700 blob requests, within the 5,000 per hour core API limit over two hours.",
+    "code_search.fetch_per_query": "Up to 10 non-fork, non-upstream files per distribution and filename are fetched and parsed, chosen by seeded hash order inside the returned page, not by GitHub rank. Cost over the 366 distributions: about 2,400 searches (about 6 hours at the search limit) and at most about 18,300 blob requests, within the 5,000 per hour core API limit.",
     "code_search.search_interval_seconds": "GitHub code search allows 10 authenticated requests per minute; 6.5 s keeps below it.",
     "code_search.files": "Dependency files that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. GitHub's filename qualifier matches substrings, so each query adds an extension qualifier (a test query for aiohttp raised exact poetry.lock names on the first page from 13 to 95 of 100), and name_pattern keeps only exact names, or any requirements*.txt / *requirements.txt for pip. Backup copies such as poetry.lock.bak are dropped.",
     "screen.levels": "Only exact pins on an affected version continue. A range that admits an affected version gives no evidence that the installed version is affected; resolution at the cutoff usually picks the newest, often fixed, release.",
     "screen.activity_window_days": "A maintained repository has a default-branch commit in [cutoff - 90 days, cutoff). 90 days covers a quarterly release cycle (proposal III.3). PROVISIONAL: no EDA over 30/90/365 days has been run on this frame.",
     "screen.max_repo_size_mib": "PROVISIONAL cost bound on source capture, from GitHub's repository size field (includes history). Larger repositories are reported as REPO_TOO_LARGE, not dropped silently.",
     "screen.dev_repos": "PROVISIONAL. Five passing repositories, chosen by seeded hash, form the development cohort for analyzer calibration and the review codebook; they never enter the primary results.",
-    "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review."
+    "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review.",
+    "cve_sample": "No sampling. Every (CVE, distribution) pair of the seed CVE-to-VF records that passes the Step 1 checks and was published before the cutoff is kept (1,503 pairs over 366 distributions in the main run). The frame is small enough to search in full, so a census replaces any draw or stop rule: the CVE set follows from the seed and the cutoff alone, and nothing depends on a random order. Weakness group, severity and package type label each pair for reporting; they select nothing. Because a few distributions carry many CVEs (Django 140, Airflow 91), results are reported per CVE and per distribution.",
+    "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only."
   },
   "code_search": {
     "files": [
