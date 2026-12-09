@@ -199,6 +199,7 @@ def fetch_batch(raw: RawCapture, kind: str, query: str, ids: list[str], variable
             "receipt": raw.evidence(path),
             "errors": [error.get("type") for error in data.get("errors") or []],
             "cost": ((data.get("data") or {}).get("rateLimit") or {}).get("cost"),
+            "resolved": nodes is not None and len(nodes) == len(ids),
         }
     )
     if nodes is not None and len(nodes) == len(ids):
@@ -398,7 +399,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         "fails_rule_alone_base": {"light": len(ok), "history": len(history_rows)},
         "graphql_requests": {kind: sum(1 for call in calls if call["pass"] == kind) for kind in ("light", "history")},
         "graphql_cost": sum(call["cost"] or 0 for call in calls),
-        "split_requests": sum(1 for call in calls if call["http_status"] != 200 or call["errors"]),
+        "split_requests": sum(1 for call in calls if not call["resolved"]),
         "distributions_with_metadata": {
             "python_bytes": quantiles([row["python_bytes"] for row in ok]),
             "python_share": quantiles([row["python_share"] for row in ok]),
