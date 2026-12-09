@@ -37,12 +37,12 @@ Trạng thái: ✅ đã chạy trên dữ liệu thật · 🟢 có code, chưa 
 
 Số bước ở đây là bước của quy trình, không trùng với số module. Ví dụ bước 6 dùng `step05_calibrate`, bước 7–8 dùng `step06_queries`.
 
-### Chạy một vòng, theo đợt (cập nhật 09/12/2026)
+### Chạy một vòng, mỗi bước chạy trọn (cập nhật 09/12/2026)
 
-Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính, bốc thành danh sách có thứ tự gồm nhiều đợt (wave). Mỗi đợt là một mẫu phân tầng đầy đủ.
-1. **Xử lý từng đợt trọn vẹn** qua bước 3 → 8, theo đúng thứ tự đợt.
-2. **Quy tắc dừng** (`cve_sample.stop_rule`): sau mỗi đợt, nếu tổng query đủ điều kiện đạt `query_limit` thì dừng, nếu chưa thì sang đợt kế. Không xử lý dở một đợt. Quy tắc này chỉ nhìn số query, không nhìn nhãn hay kết quả analyzer.
-3. **Các số *(giả định)* ở Phần V** được đo trên đợt đầu tiên. Nếu cần đổi tham số của bước sau, commit thay đổi và ghi vào `DEVIATIONS.md` trước khi xử lý đợt kế. Không bốc lại mẫu CVE.
+Bỏ vòng pilot riêng vì không còn thời gian. Mẫu CVE là mẫu chính, bốc thành danh sách có thứ tự gồm 10 đợt (wave); mỗi đợt là một mẫu phân tầng đầy đủ.
+1. **Mỗi bước chạy trọn trên toàn bộ đầu vào** và khóa manifest trước khi sang bước sau. Bước 2 và bước 3 chạy trên cả 10 đợt.
+2. **Cắt đợt một lần** (`cve_sample.stop_rule`), sau bước 3 và trước bước 4: giữ k đợt đầu nhỏ nhất sao cho số cặp (CVE, repo) có `LOCK_MATCH` đạt `candidates_per_query × query_limit` (3 × 97 = 291). Không đạt thì giữ cả 10 đợt. Việc cắt chỉ dùng số đếm của bước 3, không nhìn nhãn hay kết quả analyzer.
+3. **Bước 4 → 8 chạy trọn trên k đợt.** Nếu bước 6 cho ít hơn `query_limit` query, báo cỡ mẫu thực tế, không thêm đợt.
 
 ---
 
@@ -108,7 +108,7 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 
 ### III.1. Bước 2 — Chọn mẫu CVE
 
-> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-main`. Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
+> **Đã triển khai (09/12/2026), commit `b4eef498`.** Mẫu chính nằm ở `artifacts/pipeline_runs/reachability-main`. Mỗi cặp ghi `seed_groups` (dòng seed CVE→VF gốc), và `max_per_seed_group = 1` chặn một dòng seed vào mẫu hai lần qua hai mã CVE alias (commit `2b72f205`). Thiết kế cuối khác đề xuất bên dưới ở các điểm sau:
 > - **Phân tầng theo loại lỗ hổng (CWE), không theo loại package.** Đơn vị lấy mẫu là CVE, và việc VF reach được hay không phụ thuộc vào việc code lỗi làm gì. CWE lấy từ `database_specific.cwe_ids` của reviewed advisory (1.480/1.503 cặp có CWE). Mỗi CWE quy về nhóm theo cây `ChildOf` của view CWE-1000 trong danh mục MITRE v5.0 (phát hành 27/10/2026, trước cutoff), lưu kèm receipt.
 > - **Bảy tầng**, xét theo thứ tự: injection (CWE-74), path_resolution (CWE-706), external_reference (CWE-610), resource_consumption (CWE-400), access_control (CWE-284), other_weakness, no_cwe. Bộ mốc được chọn sau khi xem phân bố CWE của khung chọn và khóa trước mọi bước tìm downstream. Report đếm thêm theo 10 pillar của CWE-1000 để phân tích độ nhạy, vì cách chia này không cần chọn gì.
 > - **Loại package (PyPI classifier) chỉ ghi lại và lập bảng chéo,** không dùng để phân tầng. Nhãn tự khai nên nhiễu (nicegui không khai chủ đề nào). Phạm vi web app được kiểm ở cấp repo bằng entry point và route, không lọc ở cấp package.
@@ -145,6 +145,13 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 **Tham khảo.** VPSS (ASE 2025) lấy mẫu CVE trước rồi lọc qua dependency, import và call graph. PyReach (APSEC 2025) dùng 15 CVE với 45 client làm mốc quy mô.
 
 ### III.2. Bước 3 — Tìm repo dùng package
+
+> **Đã triển khai (09/12/2026)** trong [step03_discovery.py](step03_discovery.py), commit `0f217ddd` và `6019bd72`, tham số ở khối `code_search`. Khác so với đề xuất bên dưới:
+> - **Chạy trên toàn bộ 153 package của mẫu**, mỗi loại file 1 trang (100 kết quả), không dùng quota q repo mỗi CVE. Số đợt đi tiếp do quy tắc cắt ở Phần I quyết định.
+> - **`filename:` của GitHub khớp chuỗi con**: truy vấn thử với aiohttp cho 13/100 file đúng tên `poetry.lock` (còn lại là `.bak`, `.txt`…). Thêm `extension:` nâng lên 95/100, rồi lọc tên chính xác. Với pip, nhận mọi `requirements*.txt` / `*requirements.txt`.
+> - **Chọn file để tải theo hash của seed** trong trang kết quả (tối đa 10 file mỗi package × loại file), bỏ fork và repo upstream của chính package.
+> - **Ba mức khớp:** `LOCK_MATCH` (pin chính xác vào phiên bản lỗi), `CONSTRAINT_MATCH` (dải phiên bản chứa phiên bản lỗi), `NO_MATCH`.
+> - **Chưa làm:** chia truy vấn theo `size:` để thoát thứ tự best-match, và đối chiếu deps.dev. Mẫu repo trong mỗi package vì vậy là mẫu thuận tiện theo xếp hạng của GitHub; truy vấn bị cắt có cờ `truncated`.
 
 #### Nguồn
 

@@ -27,9 +27,21 @@ Each eligible pair gets one stratum from the weakness type of its CVE. Its CWE I
 
 The PyPI Trove classifiers of each distribution's newest affected release give a package type by the rules in `cve_sample.package_types`. It is recorded in `cve_sample/package_types.jsonl` and cross-tabulated per stratum, but it does not stratify. The metadata responses are kept with receipts under `raw/pypi-json/`.
 
-The sample is an ordered list of `waves` waves of `wave_size` pairs. Per-wave quotas give each non-empty stratum `min_per_group` pairs, then split the rest by stratum frame size with largest remainders. Strata take turns drawing in `rank(seed, "cve-sample", "<CVE>|<distribution>")` order. A draw skips a pair that would exceed `max_per_cve` or `max_per_distribution` over the whole list. Queues and caps carry over between waves, so the first k waves are exactly the sample of a k-wave design. Later steps process whole waves in order and stop by `cve_sample.stop_rule`. `cve_sample/report.json` lists each stratum's frame size, package types, quota, selection by wave and shortfall, the skips made by each cap, and pillar counts for the frame and the sample.
+The sample is an ordered list of `waves` waves of `wave_size` pairs. Per-wave quotas give each non-empty stratum `min_per_group` pairs, then split the rest by stratum frame size with largest remainders. Strata take turns drawing in `rank(seed, "cve-sample", "<CVE>|<distribution>")` order. A draw skips a pair that would exceed `max_per_cve` or `max_per_distribution` over the whole list. Queues and caps carry over between waves, so the first k waves are exactly the sample of a k-wave design. Every pair has `seed_groups`, the CVE-to-VF seed records behind it, and `max_per_seed_group` keeps one record from entering twice under alias CVE IDs. Every later step runs to completion on its whole input. The waves are cut once, after Step 3, by `cve_sample.stop_rule`. `cve_sample/report.json` lists each stratum's frame size, package types, quota, selection by wave and shortfall, the skips made by each cap, and pillar counts for the frame and the sample.
 
 The protocol in an existing workspace cannot change. To sample a snapshot captured under an earlier protocol, copy its `raw/` directory into a new workspace and replay Step 1 offline with the current protocol.
+
+## Find repositories that use the sampled packages
+
+```powershell
+python -m experiments.reachability_pipeline.step03_discovery --work $work --fetch
+```
+
+Step 3 runs on every sampled distribution. For each entry of `code_search.files` it sends `"<name>" <query>` to GitHub code search, once per spelling (the canonical name and, for names with `-`, the `_` spelling), for `code_search.pages` pages. GitHub's `filename:` qualifier matches substrings, so each query carries an extension qualifier and `name_pattern` keeps exact dependency filenames only. Results are GitHub best-match order; `queries.jsonl` flags a query as `truncated` when `total_count` exceeds the pages read.
+
+Inside the returned results, files are ordered by `rank(seed, "discovery", "<distribution>|<repo_id>|<path>")`. Forks and the distribution's own upstream repository are skipped. Up to `fetch_per_query` files per distribution and file kind are fetched by blob SHA and parsed. `files.jsonl` records each file as `DECLARED`, `NOT_DECLARED`, `PARSE_ERROR`, `FORK`, `UPSTREAM_REPOSITORY`, `NOT_FETCHED` or `BLOB_UNAVAILABLE`. For each declaring file and each sampled CVE of the distribution, `matches.jsonl` gives `LOCK_MATCH` (an exact pin on an affected version), `CONSTRAINT_MATCH` (a range that admits an affected version) or `NO_MATCH`. `candidates.jsonl` keeps the strongest level per (CVE, repository).
+
+`report.json` counts candidates per CVE and applies the stop rule: it lists lock-matched (CVE, repository) pairs by number of leading waves and the number of waves kept for Step 4, the smallest k that reaches `candidates_per_query × query_limit`. It also gives a first share measure from parsed pins: how many pinned `name==version` entries appear in at least 2, 5 and 10 projects. Code search reflects the index at capture time; Step 4 pins each repository to a revision before the cutoff and re-reads its manifest there.
 
 ## Configure and run collection on Windows
 
@@ -151,6 +163,7 @@ See the stage commands below for those inputs. Replay calibration using the save
 |---|---|---|
 | `step01_cves` | CVE-to-VF seed, pinned reviewed OSV archive, CVE List snapshot, PyPI file records | CVE scope, affected file hashes, VF candidates, exclusions |
 | `step02_cve_sample` | Step 1 snapshot, `cve_sample` protocol block, pinned MITRE CWE catalog, PyPI JSON metadata of the newest affected release | Sampling frame with eligibility, CWE strata, package types, frozen sample in waves and allocation report |
+| `step03_discovery` | CVE sample, Step 1 affected versions, `code_search` protocol block, GitHub code search pages and blobs | Search audit, parsed dependency files, per-CVE match levels, candidates and wave cut |
 | `step02_eda` | Frozen CVE package list, GitHub Repository Search and default-branch snapshots | Search frame, screening of up to 300 candidates and an EDA report |
 | `step03_cohort` | Frozen filtered EDA, declared quotas and pinned source archives | Primary and disjoint development cohorts with a hash-linked selection plan |
 | `step02_downstream` | GH Archive hourly evidence and GitHub metadata, tree and source snapshots | Independent activity frame and optional development capture |
