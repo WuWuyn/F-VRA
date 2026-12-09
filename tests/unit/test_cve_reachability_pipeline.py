@@ -1629,8 +1629,10 @@ def stored_graphql(work, kind, ids, nodes, *, status=200):
         query, variables = step03b_repos.HISTORY_QUERY, {"since": "2026-09-02T00:00:00Z", "until": "2026-12-01T00:00:00Z"}
     body = {"query": query, "variables": variables | {"ids": ids}}
     path = work.path(f"raw/github/graphql/{kind}/{digest(body)}.json")
-    payload = {"data": {"rateLimit": {"cost": 1}, "nodes": nodes}} if status == 200 else {}
-    write_once(path, json_bytes(payload))
+    if nodes is None:
+        write_once(path, b"")
+    else:
+        write_once(path, json_bytes({"data": {"rateLimit": {"cost": 1}, "nodes": nodes}} if status == 200 else {}))
     write_once(
         path.with_name(path.name + ".receipt.json"),
         json_bytes({"request": {"url": step03b_repos.GRAPHQL_URL, "method": "POST", "body": body}, "artifact": work.ref(path), "captured_at": "2026-12-09T00:00:00Z", "status": status, "headers": {}}),
@@ -1651,7 +1653,7 @@ def screened_fixture(work, monkeypatch):
     step03a_search.collect(work, fetch=False)
     app = repo_node("R_1", "acme/app", description="A Flask web app", topics=["rest-api"])
     new = repo_node("R_2", "acme/new", description="Python library for parsing")
-    stored_graphql(work, "light", ["R_1", "R_2"], [], status=502)
+    stored_graphql(work, "light", ["R_1", "R_2"], None)
     stored_graphql(work, "light", ["R_1"], [app])
     stored_graphql(work, "light", ["R_2"], [new])
     stored_graphql(work, "light", ["R_4"], [None])

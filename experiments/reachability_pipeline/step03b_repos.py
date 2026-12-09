@@ -182,7 +182,14 @@ def fetch_batch(raw: RawCapture, kind: str, query: str, ids: list[str], variable
     """Node data by ID; a timed-out request is split in half, recursively."""
     body = {"query": query, "variables": variables | {"ids": ids}}
     path, receipt = post(raw, f"github/graphql/{kind}/{digest(body)}.json", body, interval)
-    data = read_json(path) if receipt["status"] == 200 else {}
+    data = {}
+    if receipt["status"] == 200:
+        try:
+            data = read_json(path)
+        except ValueError:
+            # GitHub occasionally answers 200 with an empty or truncated body;
+            # it is kept as recorded and handled like a timeout.
+            data = {}
     nodes = (data.get("data") or {}).get("nodes")
     calls.append(
         {
