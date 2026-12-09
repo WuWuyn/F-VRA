@@ -24,8 +24,9 @@ distribution keeps the first rule it fails, or `PASS`:
   and its sdist holds `lockfiles.compiled_suffixes` files or
   `lockfiles.extension_markers` in `setup.py`;
 - `VF_NOT_IN_VERSION`: none of the CVE's vulnerable functions (Step 1 VF
-  candidates) is defined in the locked release, found by file path and
-  qualified name in its AST.
+  candidates) is defined in the locked release's file of the same path, by
+  qualified name (`vf_match` `exact`) or by final name in another scope
+  (`name_in_file`, kept and labelled for review).
 
 Release archives are fetched from the PyPI URLs recorded in Step 1, kept under
 `raw/pypi-files/`, and checked against their recorded SHA-256. Pairs also get
@@ -203,27 +204,34 @@ def defined_names(source: bytes) -> set[str]:
     return found
 
 
-def vf_present(members: dict, vf: dict) -> bool:
-    """Whether the VF's file is in the release and defines the VF's qualified name.
+def vf_present(members: dict, vf: dict) -> str | None:
+    """How the release defines the VF: `exact`, `name_in_file` or None.
 
     The file matches by path suffix (wheel members start at the package, sdist
     members under a `name-version/` folder, upstream paths may start with `src/`).
-    The qualified name is `module.local`, where the module comes from the upstream
-    path; when it does not, any defined name that ends the qualified name counts.
+    `exact`: the release file defines the VF's local name, its qualified name
+    without the module prefix taken from the upstream path (with or without the
+    leading folders that are not part of the import path). `name_in_file`: the
+    file defines a function with the VF's final name in another scope, e.g. a
+    module-level function that was a closure in the older release. Dunder names
+    never match by name alone.
     """
     target = vf["file"].removeprefix("src/")
-    module = target.removesuffix(".py").removesuffix("/__init__").replace("/", ".")
     qualified = vf["qualified_name"]
-    expected = qualified[len(module) + 1 :] if qualified.startswith(module + ".") else None
+    parts = vf["file"].removesuffix(".py").removesuffix("/__init__").split("/")
+    modules = [".".join(parts[index:]) for index in range(len(parts))]
+    expected = {qualified[len(module) + 1 :] for module in modules if qualified.startswith(module + ".")}
+    last = qualified.rsplit(".", 1)[-1]
+    result = None
     for name, content in members.items():
         if not ("/" + name).endswith("/" + target):
             continue
         local = defined_names(content)
-        if expected is not None and expected in local:
-            return True
-        if expected is None and any(qualified.endswith("." + item) for item in local):
-            return True
-    return False
+        if expected & local:
+            return "exact"
+        if not (last.startswith("__") and last.endswith("__")) and any(item.rsplit(".", 1)[-1] == last for item in local):
+            result = "name_in_file"
+    return result
 
 
 def release_check(raw: RawCapture, rows: list[dict], vfs: list[dict], config: dict) -> dict:
@@ -363,9 +371,11 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                         checks[key] = release_check(raw, rows, list(unique.values()), config)
                     check = checks[key]
                     pair["purity"] = check["purity"]
-                    found = [check["vf_found"].get(f"{vf['qualified_name']}@{vf['file']}", False) for vf in vfs[cve["cve_id"], name]]
+                    matches = [check["vf_found"].get(f"{vf['qualified_name']}@{vf['file']}") for vf in vfs[cve["cve_id"], name]]
+                    found = [match is not None for match in matches]
                     pair["vfs"] = len(found)
                     pair["vfs_in_version"] = sum(found)
+                    pair["vf_match"] = "exact" if "exact" in matches else ("name_in_file" if any(found) else None)
                     if not check["pure"]:
                         pair["status"] = "NOT_PURE_PYTHON"
                     elif not any(found):
@@ -452,6 +462,7 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         "pairs_by_dependency": dict(Counter(pair["dependency"] for pair in kept)),
         "pairs_by_depth": dict(Counter(str(pair["depth"]) for pair in kept)),
         "pairs_by_scope": dict(Counter(pair["scope"] for pair in kept)),
+        "pairs_by_vf_match": dict(Counter(pair["vf_match"] for pair in kept)),
         "greedy_repositories": sum(1 for row in order if row["new_cves"]),
         "cves_per_repository": dict(sorted(Counter(row["cves"] for row in order).items())),
     }

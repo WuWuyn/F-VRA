@@ -1778,7 +1778,7 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     assert (repo["status"], repo["source"], repo["web_frameworks"], repo["lock_packages"]) == ("PASS", "sbom", ["flask"], 2)
     [pair] = work.rows("lockfiles", "pairs.jsonl")
     assert (pair["status"], pair["version"], pair["file"], pair["purity"]) == ("PASS", "1.0", "poetry.lock", "PURE_WHEEL")
-    assert (pair["dependency"], pair["depth"], pair["scope"], pair["vfs_in_version"]) == ("transitive", 2, "runtime", 1)
+    assert (pair["dependency"], pair["depth"], pair["scope"], pair["vfs_in_version"], pair["vf_match"]) == ("transitive", 2, "runtime", 1, "exact")
     [order] = work.rows("lockfiles", "selection.jsonl")
     assert (order["rank"], order["full_name"], order["new_cves"]) == (1, "acme/app", 1)
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
@@ -1787,8 +1787,10 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
 
 def test_lockfile_helpers_purity_vf_and_depth():
     members = {"pkg-1.0/src/pkg/views.py": b"class View:\n    def get(self):\n        pass\n", "pkg-1.0/setup.py": b"setup(ext_modules=[])"}
-    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.get"})
-    assert not step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.post"})
+    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.get"}) == "exact"
+    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "src.pkg.views.View.get"}) == "exact"
+    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.get"}) == "name_in_file"
+    assert step03c_lockfiles.vf_present(members, {"file": "src/pkg/views.py", "qualified_name": "pkg.views.View.post"}) is None
     assert not step03c_lockfiles.vf_present(members, {"file": "pkg/other.py", "qualified_name": "pkg.other.get"})
     assert step03c_lockfiles.compiled(members, LOCKFILES_CONFIG) == ["pkg-1.0/setup.py"]
     assert step03c_lockfiles.compiled({"a/b.pyx": b""}, LOCKFILES_CONFIG) == ["a/b.pyx"]
