@@ -304,12 +304,20 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     if fetch:
         raw.source()
     local = threading.local()
+    guard = threading.Lock()
+    repo_locks: dict = defaultdict(threading.Lock)
+    submitted = set()
 
     def download(row: dict) -> None:
+        # One writer per repository directory: Windows path resolution fails
+        # when two threads create files in the same new directory at once.
         if not hasattr(local, "raw"):
             local.raw = RawCapture(work, fetch)
             local.raw._source = raw._source
-        blob(local.raw, row)
+        with guard:
+            lock = repo_locks[row["repo_id"]]
+        with lock:
+            blob(local.raw, row)
 
     queries, files, matches = [], [], []
     names = sorted(cves_of)
@@ -355,7 +363,11 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
                 rows.sort(key=lambda row: (row["rank_hash"], row["repo_id"], row["path"]))
                 plan += selected(rows, name, upstream[name], config["fetch_per_query"])
             plans[name] = plan
-            pending += [pool.submit(download, row) for row, status in plan if status == "FETCH"]
+            for row, status in plan:
+                key = row["repo_id"], row["blob_sha"]
+                if status == "FETCH" and key not in submitted:
+                    submitted.add(key)
+                    pending.append(pool.submit(download, row))
             for future in [item for item in pending if item.done()]:
                 future.result()
         for future in pending:
