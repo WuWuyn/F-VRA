@@ -397,8 +397,8 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     for key, (node, receipt, alias) in zip(candidates, tree_results, strict=True):
         tree_of[key] = blob_paths(node, folders[key]) if alias else None
         tree_record[key] = {"status": "OK" if tree_of[key] is not None else ("FAILED" if alias is None else "MISSING"), "receipt": receipt, "alias": alias}
-    chosen = {key: choose_paths(tree_of[key], hit_paths[key], config["max_files"]) for key in candidates}
-    blob_items = [(repos[key], path) for key in candidates for path in chosen[key]]
+    paths_of = {key: choose_paths(tree_of[key], hit_paths[key], config["max_files"]) for key in candidates}
+    blob_items = [(repos[key], path) for key in candidates for path in paths_of[key]]
     blob_results, blob_calls = run_batches(work, fetch, workers, "blob", blob_items, config["blob_batch_size"], blob_query, interval)
     blob_of = {(repo["repo_id"], path): result for (repo, path), result in zip(blob_items, blob_results, strict=True)}
 
@@ -410,7 +410,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
             print(f"Step 3c   pairs   {number}/{len(candidates)}", flush=True)
         repo = repos[repo_id]
         files = []
-        for path in chosen[repo_id]:
+        for path in paths_of[repo_id]:
             node, receipt, alias = blob_of[repo_id, path]
             blob = (node or {}).get("object")
             status = "FAILED" if alias is None else ("MISSING" if not blob else ("TRUNCATED" if blob["isTruncated"] or blob["text"] is None else "OK"))
