@@ -1390,7 +1390,13 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
         work.config,
         "code_search",
         {
-            "filenames": ["poetry.lock"],
+            "files": [
+                {
+                    "kind": "poetry.lock",
+                    "query": "filename:poetry.lock extension:lock",
+                    "name_pattern": "poetry\.lock",
+                }
+            ],
             "per_page": 100,
             "pages": 1,
             "fetch_per_query": 3,
@@ -1423,11 +1429,16 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
             item(2, "acme/new"),
             item(3, "acme/fork", fork=True),
             item(4, "acme/other"),
+            item(5, "acme/backup") | {"name": "poetry.lock.bak", "path": "poetry.lock.bak"},
         ],
         "fixture_lib": [item(1, "acme/app")],
     }
     for term, items in pages.items():
-        params = {"q": f'"{term}" filename:poetry.lock', "per_page": 100, "page": 1}
+        params = {
+            "q": f'"{term}" filename:poetry.lock extension:lock',
+            "per_page": 100,
+            "page": 1,
+        }
         stored(
             work,
             f"github/code-search/{digest(params)}.json",

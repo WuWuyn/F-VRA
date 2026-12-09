@@ -46,7 +46,7 @@ from .common import (
 STAGE = "discovery"
 SEARCH_URL = "https://api.github.com/search/code"
 BLOB_URL = "https://api.github.com/repos/{repo}/git/blobs/{sha}"
-SETTING_KEYS = ("filenames", "per_page", "pages", "fetch_per_query", "search_interval_seconds")
+SETTING_KEYS = ("files", "per_page", "pages", "fetch_per_query", "search_interval_seconds")
 EXACT = re.compile(r"^===?\s*([^\s,;]+)$")
 
 
@@ -57,6 +57,10 @@ def settings(work: Workspace) -> dict:
         raise EvidenceError("protocol.json lacks code_search settings: " + ", ".join(missing))
     if "cve_sample" not in work.config or "candidates_per_query" not in work.config["cve_sample"]:
         raise EvidenceError("protocol.json lacks cve_sample.candidates_per_query")
+    for spec in config["files"]:
+        if spec.get("kind") not in PARSERS or not spec.get("query") or not spec.get("name_pattern"):
+            raise ValueError(f"code_search.files entry needs a known kind, query and name_pattern: {spec}")
+        re.compile(spec["name_pattern"])
     return config
 
 
@@ -282,9 +286,10 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
     for number, name in enumerate(names, start=1):
         print(f"Step 3   {number}/{len(names)}   {name}", flush=True)
         results = {}
-        for filename in config["filenames"]:
+        for spec in config["files"]:
+            filename, pattern = spec["kind"], re.compile(spec["name_pattern"])
             for term in search_terms(name):
-                query = f'"{term}" filename:{filename}'
+                query = f'"{term}" {spec["query"]}'
                 for page in range(1, config["pages"] + 1):
                     params = {"q": query, "per_page": config["per_page"], "page": page}
                     path, receipt = get(
@@ -305,8 +310,8 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                     for item in items:
                         repo = item["repository"]
                         key = (repo["id"], item["path"])
-                        if key not in results and item["name"] == filename:
-                            results[key] = {"filename": filename, "repo_id": repo["id"], "full_name": repo["full_name"], "fork": bool(repo.get("fork")), "path": item["path"], "blob_sha": item["sha"]}
+                        if key not in results and pattern.fullmatch(item["name"]):
+                            results[key] = {"filename": filename, "file_name": item["name"], "repo_id": repo["id"], "full_name": repo["full_name"], "fork": bool(repo.get("fork")), "path": item["path"], "blob_sha": item["sha"]}
                     if page * config["per_page"] >= min(data["total_count"], 1000):
                         break
         by_file = defaultdict(list)
