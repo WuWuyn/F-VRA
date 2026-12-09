@@ -30,7 +30,7 @@ import threading
 import tomllib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from time import sleep, time
+from time import monotonic, sleep, time
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
@@ -278,7 +278,7 @@ def blob(raw: RawCapture, row: dict):
     )
 
 
-def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
+def collect(work: Workspace, *, fetch: bool, workers: int = 4, blob_interval: float = 0.75) -> dict:
     config = settings(work)
     sample_ref = work.stage_ref("cve_sample")
     if work.path(f"{STAGE}/manifest.json").is_file():
@@ -307,6 +307,16 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     guard = threading.Lock()
     repo_locks: dict = defaultdict(threading.Lock)
     submitted = set()
+    pace = {"next": 0.0}
+
+    def paced() -> None:
+        # Spread live blob requests across all threads under the core API
+        # limit (5,000 per hour); recorded blobs are read without waiting.
+        with guard:
+            wait = pace["next"] - monotonic()
+            pace["next"] = max(pace["next"], monotonic()) + blob_interval
+        if wait > 0:
+            sleep(wait)
 
     def download(row: dict) -> None:
         # One writer per repository directory: Windows path resolution fails
@@ -317,6 +327,9 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         with guard:
             lock = repo_locks[row["repo_id"]]
         with lock:
+            receipt = work.path(f"raw/github/blobs/{row['repo_id']}/{row['blob_sha']}.receipt.json")
+            if fetch and not receipt.exists():
+                paced()
             blob(local.raw, row)
 
     queries, files, matches = [], [], []
@@ -368,10 +381,17 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
                 if status == "FETCH" and key not in submitted:
                     submitted.add(key)
                     pending.append(pool.submit(download, row))
-            for future in [item for item in pending if item.done()]:
+            finished = [item for item in pending if item.done()]
+            for future in finished:
                 future.result()
-        for future in pending:
+            pending = [item for item in pending if item not in finished]
+            if number % 10 == 0:
+                print(f"Step 3   files queued {len(pending)}   submitted {len(submitted)}", flush=True)
+        print(f"Step 3   searches done; waiting for {len(pending)} file downloads", flush=True)
+        for count, future in enumerate(pending, start=1):
             future.result()
+            if count % 1000 == 0:
+                print(f"Step 3   files downloaded {count}/{len(pending)}", flush=True)
 
     for name in names:
         for row, status in plans[name]:
@@ -474,12 +494,13 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
 def main() -> None:
     arg = parser(__doc__, network=True)
     arg.add_argument("--workers", type=int, default=4, help="Background threads that download chosen files (does not change the output)")
+    arg.add_argument("--blob-interval", type=float, default=0.75, help="Seconds between live file requests across all threads (0.75 keeps under 5,000 per hour)")
     args = arg.parse_args()
     if not (args.work / "cve_sample/manifest.json").is_file():
         arg.error(f"freeze the CVE set in {args.work} before discovery")
     work = Workspace(args.work, args.protocol)
     try:
-        manifest = collect(work, fetch=args.fetch, workers=args.workers)
+        manifest = collect(work, fetch=args.fetch, workers=args.workers, blob_interval=args.blob_interval)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))

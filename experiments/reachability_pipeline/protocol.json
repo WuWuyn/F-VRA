@@ -132,7 +132,7 @@
     "cve_sample.package_types": "PyPI Trove classifier rule over the newest affected release, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
     "code_search.per_page": "GitHub REST code search maximum page size.",
     "code_search.pages": "One page (100 results, GitHub best-match order) per distribution, filename and spelling. Truncated queries are flagged with GitHub's total_count, so the candidate set is a convenience sample within each distribution, not a random one. Cost: about 1,000 search requests for 153 distributions.",
-    "code_search.fetch_per_query": "Up to 10 non-fork, non-upstream files per distribution and filename are fetched and parsed, chosen by seeded hash order inside the returned page, not by GitHub rank. Cost over the 366 distributions: about 2,400 searches (about 6 hours at the search limit) and at most about 18,300 blob requests, within the 5,000 per hour core API limit.",
+    "code_search.fetch_per_query": "100 = per_page: every non-fork, non-upstream hit on the captured result page is fetched and parsed, so no number of files to read is chosen. A blob is fetched once per (repository ID, blob SHA): the same lockfile found under several distributions, or at two paths with equal content, is downloaded once and parsed for each distribution. Cost over the 366 distributions: about 2,500 searches (code search limit, 10 per minute) and about 80,000 distinct blobs, paced under the core API limit of 5,000 requests per hour (about 16 hours). History: an earlier setting read 10 hits per distribution and file kind in rank(seed, \"discovery\", ...) order; on 283 searched distributions 952 of 1,415 distribution and file-kind pairs had more than 10 hits, so most pages were cut. A second pass for CVEs left without a screened repository was registered on 2026-12-09 (commit b72421d9) and withdrawn the same day, before any Step 4 result existed, because reading the whole page in the first pass makes it empty.",
     "code_search.search_interval_seconds": "GitHub code search allows 10 authenticated requests per minute; 6.5 s keeps below it.",
     "code_search.files": "Dependency files that name a distribution with a parsable version: pip requirements, PEP 621/Poetry pyproject, and the Poetry, uv and Pipenv lockfiles. GitHub's filename qualifier matches substrings, so each query adds an extension qualifier (a test query for aiohttp raised exact poetry.lock names on the first page from 13 to 95 of 100), and name_pattern keeps only exact names, or any requirements*.txt / *requirements.txt for pip. Backup copies such as poetry.lock.bak are dropped.",
     "screen.levels": "Only exact pins on an affected version continue. A range that admits an affected version gives no evidence that the installed version is affected; resolution at the cutoff usually picks the newest, often fixed, release.",
@@ -141,12 +141,7 @@
     "screen.dev_repos": "PROVISIONAL. Five passing repositories, chosen by seeded hash, form the development cohort for analyzer calibration and the review codebook; they never enter the primary results.",
     "screen.web_patterns": "Scope is web applications and HTTP APIs. A repository is in scope when a runtime Python file (outside test, doc, example and vendor directories) at the pinned revision constructs or routes an application of a known web framework. Gradio and Streamlit count as web UIs. The match is a heuristic; the file and line are kept as evidence for review.",
     "cve_sample": "No sampling. Every (CVE, distribution) pair of the seed CVE-to-VF records that passes the Step 1 checks and was published before the cutoff is kept (1,503 pairs over 366 distributions in the main run). The frame is small enough to search in full, so a census replaces any draw or stop rule: the CVE set follows from the seed and the cutoff alone, and nothing depends on a random order. Weakness group, severity and package type label each pair for reporting; they select nothing. Because a few distributions carry many CVEs (Django 140, Airflow 91), results are reported per CVE and per distribution.",
-    "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only.",
-    "top_up": "Registered on 2026-12-09, before any Step 4 result exists (the git commit that adds this block is the timestamp). Trigger: after Step 4 has screened every first-pass candidate, a CVE is under-served when fewer than min_screened_repos_per_cve repositories reached PINNED_IN_SCOPE with that CVE still matched at the pinned revision (screen/repo_screening.jsonl, field cves_at_revision). Scope: every distribution that has at least one under-served CVE. The trigger is evaluated once, on the frozen first-pass screening, from status counts only; it uses no exposure, reachability label, review or analyzer output. Action: for each such distribution, every hit on the search pages already captured in Step 3 (same queries, same pages) that was NOT_FETCHED in the first pass is fetched and parsed, up to fetch_per_query files per distribution and file kind, in the same rank(seed, \"discovery\", \"<distribution>|<repo_id>|<path>\") order, with the same fork and upstream exclusions, parsers and match levels. No new search query is sent. Files are matched against every CVE of the distribution, not only the under-served ones, so the second pass is a deterministic function of the distribution and not of which CVE triggered it. Repositories not seen in the first pass are then screened by Step 4 with unchanged rules; a repository already screened keeps its first-pass result and is not screened again. Every candidate, screening row and project records discovery_pass (1 or 2), so every result can be reported with and without the second pass. CVEs still under-served after the pass are reported as 'no exposed repository found within the search bounds', not as unexposed. Cost bound: at most (per_page - first-pass fetches) blobs per distribution, file kind and search term, fetched under the core API limit (5,000 requests per hour); no code search quota is used.",
-    "top_up.min_screened_repos_per_cve": "1: the pass serves CVEs with no usable repository at all. Any higher threshold would be a choice of sample depth without a pilot to justify it; one repository is the least needed for a CVE to yield a query.",
-    "top_up.fetch_per_query": "100 = code_search.per_page: the pass reads every hit already captured on page 1, so it adds no discretion about how many files to read and no new searches.",
-    "top_up.passes": "1: the pass runs once. Repeating until a target is met would make the sample depend on how long the search was continued.",
-    "top_up.new_searches": "false: the pass reuses the captured search pages only. Further pages would spend the code search limit (10 requests per minute) and change GitHub's best-match window, which Step 3 fixed at one page."
+    "cve_sample.severity": "Severity is the highest database_specific.severity (LOW, MODERATE, HIGH, CRITICAL) among the GitHub-reviewed advisories that support the pair, as captured in the seed archive; UNRATED when none is given. It is the advisory database's own rating, so it needs no rescoring, and it labels results only."
   },
   "code_search": {
     "files": [
@@ -178,7 +173,7 @@
     ],
     "per_page": 100,
     "pages": 1,
-    "fetch_per_query": 10,
+    "fetch_per_query": 100,
     "search_interval_seconds": 6.5
   },
   "screen": {
@@ -241,11 +236,5 @@
         "^\\s*import streamlit\\b"
       ]
     }
-  },
-  "top_up": {
-    "min_screened_repos_per_cve": 1,
-    "fetch_per_query": 100,
-    "passes": 1,
-    "new_searches": false
   }
 }

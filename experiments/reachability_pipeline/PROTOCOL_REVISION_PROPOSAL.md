@@ -151,7 +151,7 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 > **Đã triển khai (09/12/2026)** trong [step03_discovery.py](step03_discovery.py), commit `0f217ddd` và `6019bd72`, tham số ở khối `code_search`. Khác so với đề xuất bên dưới:
 > - **Chạy trên toàn bộ 366 package của tập CVE**, mỗi loại file 1 trang (100 kết quả), không dùng quota q repo mỗi CVE. Tìm theo package, nên mọi CVE của một package so với cùng các file. Lượt trước đã tìm 153 package; lượt này dùng lại các trang và file đó, chỉ tìm thêm 213 package.
 > - **`filename:` của GitHub khớp chuỗi con**: truy vấn thử với aiohttp cho 13/100 file đúng tên `poetry.lock` (còn lại là `.bak`, `.txt`…). Thêm `extension:` nâng lên 95/100, rồi lọc tên chính xác. Với pip, nhận mọi `requirements*.txt` / `*requirements.txt`.
-> - **Chọn file để tải theo hash của seed** trong trang kết quả (tối đa 10 file mỗi package × loại file), bỏ fork và repo upstream của chính package.
+> - **Đọc mọi file trên trang kết quả** (tối đa 100 mỗi package × loại file), bỏ fork và repo upstream của chính package. Mỗi file chỉ tải một lần theo (repo, mã blob), dù xuất hiện ở nhiều package. Trước đó đọc 10 file theo hash của seed; đổi sang đọc hết ngày 09/12/2026 vì 952/1.415 cặp package × loại file bị cắt ở 10.
 > - **Ba mức khớp:** `LOCK_MATCH` (pin chính xác vào phiên bản lỗi), `CONSTRAINT_MATCH` (dải phiên bản chứa phiên bản lỗi), `NO_MATCH`.
 > - **Chưa làm:** chia truy vấn theo `size:` để thoát thứ tự best-match, và đối chiếu deps.dev. Mẫu repo trong mỗi package vì vậy là mẫu thuận tiện theo xếp hạng của GitHub; truy vấn bị cắt có cờ `truncated`.
 
@@ -221,29 +221,11 @@ Tính trên **toàn bộ closure** của app, không chỉ package bị lỗi. S
 
 **Cohort dev và main** tách bằng seed như code hiện có. Dev dùng cho hiệu chuẩn (III.5), codebook (III.7) và không xuất hiện trong kết quả chính.
 
-### III.3b. Lượt tìm thứ hai cho CVE chưa có repo (đăng ký 09/12/2026, chưa có code)
+### III.3b. Lượt tìm thứ hai — đã rút lại (09/12/2026)
 
-Quy tắc này nằm trong khối `top_up` của protocol. Nó được ghi **trước khi có bất kỳ kết quả nào của bước 4**; commit thêm khối này là mốc thời gian đăng ký.
+Quy tắc đọc thêm phần còn lại của trang kết quả cho CVE không còn repo sau bước 4 đã được đăng ký lúc 15:21 ngày 09/12/2026 (commit `b72421d9`, khối `top_up`, đã push). Cùng ngày, **trước khi có bất kỳ kết quả nào của bước 4**, bước 3 đổi từ đọc 10 file sang **đọc toàn bộ trang 1** (100 kết quả) mỗi package × loại file. Khi lượt 1 đã đọc hết mọi kết quả đã lưu thì lượt 2 không còn gì để làm, nên quy tắc được rút khỏi protocol.
 
-**Lý do.** Ở bước 3, mỗi lượt tìm trả tối đa 100 kết quả, nhưng mỗi package × loại file chỉ đọc 10 file. Độ sâu đó đủ cho phần lớn CVE, nhưng có thể khiến một số CVE không còn repo nào sau khi qua sàng ở bước 4. Nếu đợi xem kết quả rồi mới chọn CVE nào để tìm thêm, mẫu sẽ phụ thuộc vào những gì đã thấy. Vì vậy điều kiện, phạm vi và cách làm đều được chốt từ trước.
-
-**Quy tắc.**
-
-1. **Điều kiện kích hoạt.** Xét một lần, trên kết quả sàng lượt 1 đã khóa. Một CVE gọi là *thiếu repo* khi có ít hơn `min_screened_repos_per_cve` (= 1) repo đạt `PINNED_IN_SCOPE` mà tại commit đã khóa vẫn khớp CVE đó (trường `cves_at_revision` trong `screen/repo_screening.jsonl`). Điều kiện này chỉ dùng số đếm trạng thái sàng, không dùng exposure, nhãn reachability, kết quả review hay output của analyzer.
-2. **Phạm vi.** Mọi package có ít nhất một CVE thiếu repo.
-3. **Cách làm.** Với mỗi package đó, đọc **mọi kết quả còn lại** trên các trang tìm kiếm đã lưu ở bước 3 (các file mang trạng thái `NOT_FETCHED` ở lượt 1), tối đa `fetch_per_query` (= 100, tức cả trang) mỗi package × loại file. Thứ tự đọc (hash của seed), cách loại fork và repo upstream, bộ parser và các mức khớp đều giữ nguyên như bước 3.
-4. **Không tìm kiếm mới** (`new_searches = false`). Chỉ dùng các trang đã lưu, nên không tốn giới hạn 10 lượt/phút của Code Search và không mở rộng cửa sổ "best match" của GitHub ra ngoài trang 1.
-5. **So khớp với mọi CVE của package**, không chỉ CVE thiếu repo. Nhờ vậy lượt 2 chỉ phụ thuộc vào package, không phụ thuộc CVE nào đã kích hoạt nó.
-6. **Sàng.** Repo mới chưa gặp ở lượt 1 đi qua bước 4 với đúng các quy tắc cũ. Repo đã sàng ở lượt 1 giữ nguyên kết quả cũ, không sàng lại.
-7. **Chỉ chạy một lần** (`passes = 1`). Không lặp lại cho tới khi đạt một con số nào đó, vì như vậy mẫu sẽ phụ thuộc vào việc dừng tìm lúc nào.
-8. **Truy vết.** Mọi ứng viên, dòng sàng và project đều ghi `discovery_pass` (1 hoặc 2). Mọi kết quả đều báo được theo hai cách: có và không có lượt 2.
-9. **Báo cáo.** Ghi số CVE và package thiếu repo trước lượt 2; số file đọc thêm; số ứng viên mới theo mức khớp; số repo mới theo trạng thái sàng; số CVE vẫn thiếu repo sau lượt 2. Các CVE còn thiếu được ghi là *"không tìm thấy repo bị ảnh hưởng trong phạm vi tìm"*, không phải "không bị ảnh hưởng".
-
-**Chi phí.** Tối đa (100 − 10) file mỗi package × loại file × cách viết tên, tải theo giới hạn API thông thường (5.000 request/giờ). Không tốn lượt tìm kiếm.
-
-**Lý do chọn từng tham số** (ghi đầy đủ trong `rationale` của protocol):
-- Ngưỡng = 1 vì lượt 2 nhằm phục vụ CVE **hoàn toàn không có** repo dùng được. Ngưỡng cao hơn là một lựa chọn độ sâu mẫu mà không có pilot để biện minh. Một repo là mức tối thiểu để CVE đó sinh ra được query.
-- Đọc 100 = cả trang đã lưu, nên không có thêm lựa chọn tùy ý nào về số file đọc.
+Lý do đổi: trên 283 package đã tìm lúc đó, 952/1.415 cặp package × loại file (67%) có hơn 10 kết quả và bị cắt; chỉ 32/283 package được đọc hết ở cả 5 loại file. Con số 10 là mức chi phí chọn trước, không có số liệu nào chứng minh nó đủ. Đọc hết trang 1 bỏ được lựa chọn tùy ý đó: phạm vi chỉ còn do GitHub quyết định (trang 1, tối đa 100 kết quả theo "best match").
 
 **Gợi ý viết trong bài báo (threats to validity).** Repo được lấy từ trang kết quả đầu tiên theo xếp hạng "best match" của GitHub Code Search, nên đây là mẫu thuận tiện trong từng package, không phải mẫu xác suất của mọi repo trên GitHub. Kết quả vì thế được diễn giải là tỉ lệ trên các trường hợp bị ảnh hưởng mà ta tìm được, báo theo CVE và theo package; không phải ước lượng độ phổ biến trên GitHub. Số kết quả GitHub báo, số kết quả đã đọc và cờ `truncated` được lưu cho từng truy vấn.
 
