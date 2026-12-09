@@ -16,14 +16,20 @@ Search results reflect GitHub's index when captured. Step 4 pins each
 repository to a revision before the cutoff and re-reads the manifest there.
 Searches run per distribution, so every CVE of a searched distribution is
 matched against the same files.
+
+Searches run one at a time at the protocol's search interval. Chosen files are
+downloaded by `--workers` background threads while the next searches wait, then
+parsed in a fixed order, so the number of workers never changes the output.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import threading
 import tomllib
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from time import sleep, time
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -241,7 +247,32 @@ def match_level(entries: list[dict], affected: set[Version]) -> tuple[str, dict]
     return best, chosen
 
 
-def collect(work: Workspace, *, fetch: bool) -> dict:
+def selected(rows: list[dict], name: str, upstream: set, limit: int) -> list[tuple[dict, str]]:
+    """Status of each search hit in rank order: FORK, UPSTREAM_REPOSITORY, NOT_FETCHED or FETCH."""
+    out, taken = [], 0
+    for row in rows:
+        if row["fork"]:
+            out.append((row, "FORK"))
+        elif row["full_name"].lower() in upstream:
+            out.append((row, "UPSTREAM_REPOSITORY"))
+        elif taken >= limit:
+            out.append((row, "NOT_FETCHED"))
+        else:
+            taken += 1
+            out.append((row, "FETCH"))
+    return out
+
+
+def blob(raw: RawCapture, row: dict):
+    return get(
+        raw,
+        f"github/blobs/{row['repo_id']}/{row['blob_sha']}",
+        BLOB_URL.format(repo=row["full_name"], sha=row["blob_sha"]),
+        accept="application/vnd.github.raw+json",
+    )
+
+
+def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     config = settings(work)
     sample_ref = work.stage_ref("cve_sample")
     if work.path(f"{STAGE}/manifest.json").is_file():
@@ -264,100 +295,110 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             upstream[row["distribution"]].add(row["upstream_repo"].rstrip("/").lower().removeprefix("https://github.com/"))
 
     raw = RawCapture(work, fetch)
+    if fetch:
+        raw.source()
+    local = threading.local()
+
+    def download(row: dict) -> None:
+        if not hasattr(local, "raw"):
+            local.raw = RawCapture(work, fetch)
+            local.raw._source = raw._source
+        blob(local.raw, row)
+
     queries, files, matches = [], [], []
     names = sorted(cves_of)
-    for number, name in enumerate(names, start=1):
-        print(f"Step 3   {number}/{len(names)}   {name}", flush=True)
-        results = {}
-        for spec in config["files"]:
-            filename, pattern = spec["kind"], re.compile(spec["name_pattern"])
-            for term in search_terms(name):
-                query = f'"{term}" {spec["query"]}'
-                for page in range(1, config["pages"] + 1):
-                    params = {"q": query, "per_page": config["per_page"], "page": page}
-                    path, receipt = get(
-                        raw,
-                        f"github/code-search/{digest(params)}.json",
-                        SEARCH_URL,
-                        params=params,
-                        accept="application/vnd.github+json",
-                        min_interval=config["search_interval_seconds"],
-                    )
-                    record = {"distribution": name, "filename": filename, "query": query, "page": page, "http_status": receipt["status"], "receipt": raw.evidence(path)}
-                    if receipt["status"] != 200:
-                        queries.append(record | {"status": "SEARCH_UNAVAILABLE"})
-                        break
-                    data = read_json(path)
-                    items = data.get("items") or []
-                    queries.append(record | {"status": "CAPTURED", "total_count": data["total_count"], "incomplete_results": data["incomplete_results"], "returned": len(items), "truncated": data["total_count"] > config["per_page"] * config["pages"]})
-                    for item in items:
-                        repo = item["repository"]
-                        key = (repo["id"], item["path"])
-                        if key not in results and pattern.fullmatch(item["name"]):
-                            results[key] = {"filename": filename, "file_name": item["name"], "repo_id": repo["id"], "full_name": repo["full_name"], "fork": bool(repo.get("fork")), "path": item["path"], "blob_sha": item["sha"]}
-                    if page * config["per_page"] >= min(data["total_count"], 1000):
-                        break
-        by_file = defaultdict(list)
-        for row in results.values():
-            row["rank_hash"] = rank(work.seed, "discovery", f"{name}|{row['repo_id']}|{row['path']}")[0]
-            by_file[row["filename"]].append(row)
-        for filename, rows in sorted(by_file.items()):
-            rows.sort(key=lambda row: (row["rank_hash"], row["repo_id"], row["path"]))
-            taken = 0
-            for row in rows:
-                base = {"distribution": name} | row
-                if row["fork"]:
-                    files.append(base | {"status": "FORK"})
-                    continue
-                if row["full_name"].lower() in upstream[name]:
-                    files.append(base | {"status": "UPSTREAM_REPOSITORY"})
-                    continue
-                if taken >= config["fetch_per_query"]:
-                    files.append(base | {"status": "NOT_FETCHED"})
-                    continue
-                taken += 1
-                path, receipt = get(
-                    raw,
-                    f"github/blobs/{row['repo_id']}/{row['blob_sha']}",
-                    BLOB_URL.format(repo=row["full_name"], sha=row["blob_sha"]),
-                    accept="application/vnd.github.raw+json",
+    plans, pending = {}, []
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for number, name in enumerate(names, start=1):
+            print(f"Step 3   {number}/{len(names)}   {name}", flush=True)
+            results = {}
+            for spec in config["files"]:
+                filename, pattern = spec["kind"], re.compile(spec["name_pattern"])
+                for term in search_terms(name):
+                    query = f'"{term}" {spec["query"]}'
+                    for page in range(1, config["pages"] + 1):
+                        params = {"q": query, "per_page": config["per_page"], "page": page}
+                        path, receipt = get(
+                            raw,
+                            f"github/code-search/{digest(params)}.json",
+                            SEARCH_URL,
+                            params=params,
+                            accept="application/vnd.github+json",
+                            min_interval=config["search_interval_seconds"],
+                        )
+                        record = {"distribution": name, "filename": filename, "query": query, "page": page, "http_status": receipt["status"], "receipt": raw.evidence(path)}
+                        if receipt["status"] != 200:
+                            queries.append(record | {"status": "SEARCH_UNAVAILABLE"})
+                            break
+                        data = read_json(path)
+                        items = data.get("items") or []
+                        queries.append(record | {"status": "CAPTURED", "total_count": data["total_count"], "incomplete_results": data["incomplete_results"], "returned": len(items), "truncated": data["total_count"] > config["per_page"] * config["pages"]})
+                        for item in items:
+                            repo = item["repository"]
+                            key = (repo["id"], item["path"])
+                            if key not in results and pattern.fullmatch(item["name"]):
+                                results[key] = {"filename": filename, "file_name": item["name"], "repo_id": repo["id"], "full_name": repo["full_name"], "fork": bool(repo.get("fork")), "path": item["path"], "blob_sha": item["sha"]}
+                        if page * config["per_page"] >= min(data["total_count"], 1000):
+                            break
+            by_file = defaultdict(list)
+            for row in results.values():
+                row["rank_hash"] = rank(work.seed, "discovery", f"{name}|{row['repo_id']}|{row['path']}")[0]
+                by_file[row["filename"]].append(row)
+            plan = []
+            for filename, rows in sorted(by_file.items()):
+                rows.sort(key=lambda row: (row["rank_hash"], row["repo_id"], row["path"]))
+                plan += selected(rows, name, upstream[name], config["fetch_per_query"])
+            plans[name] = plan
+            pending += [pool.submit(download, row) for row, status in plan if status == "FETCH"]
+            for future in [item for item in pending if item.done()]:
+                future.result()
+        for future in pending:
+            future.result()
+
+    for name in names:
+        for row, status in plans[name]:
+            base = {"distribution": name} | row
+            if status != "FETCH":
+                files.append(base | {"status": status})
+                continue
+            filename = row["filename"]
+            path, receipt = blob(raw, row)
+            if receipt["status"] != 200:
+                files.append(base | {"status": "BLOB_UNAVAILABLE", "http_status": receipt["status"]})
+                continue
+            try:
+                parsed = PARSERS[filename](path.read_bytes().decode("utf-8-sig"))
+            except (UnicodeDecodeError, ValueError, tomllib.TOMLDecodeError, InvalidVersion, InvalidSpecifier) as error:
+                files.append(base | {"status": "PARSE_ERROR", "error": type(error).__name__, "blob": raw.evidence(path)})
+                continue
+            entries = parsed.get(name)
+            closure = sorted(
+                f"{dep}=={entry['version']}"
+                for dep, items in parsed.items()
+                for entry in items
+                if entry["version"]
+            )
+            files.append(base | {"status": "DECLARED" if entries else "NOT_DECLARED", "blob": raw.evidence(path), "pinned": closure})
+            if not entries:
+                continue
+            for sampled in cves_of[name]:
+                level, entry = match_level(entries, affected[sampled["cve_id"], name])
+                matches.append(
+                    {
+                        "cve_id": sampled["cve_id"],
+                        "distribution": name,
+                        "group": sampled["group"],
+                        "severity": sampled["severity"],
+                        "repo_id": row["repo_id"],
+                        "full_name": row["full_name"],
+                        "path": row["path"],
+                        "filename": filename,
+                        "level": level,
+                        "section": entry["section"],
+                        "version": entry["version"],
+                        "specifier": entry["specifier"],
+                    }
                 )
-                if receipt["status"] != 200:
-                    files.append(base | {"status": "BLOB_UNAVAILABLE", "http_status": receipt["status"]})
-                    continue
-                try:
-                    parsed = PARSERS[filename](path.read_bytes().decode("utf-8-sig"))
-                except (UnicodeDecodeError, ValueError, tomllib.TOMLDecodeError, InvalidVersion, InvalidSpecifier) as error:
-                    files.append(base | {"status": "PARSE_ERROR", "error": type(error).__name__, "blob": raw.evidence(path)})
-                    continue
-                entries = parsed.get(name)
-                closure = sorted(
-                    f"{dep}=={entry['version']}"
-                    for dep, items in parsed.items()
-                    for entry in items
-                    if entry["version"]
-                )
-                files.append(base | {"status": "DECLARED" if entries else "NOT_DECLARED", "blob": raw.evidence(path), "pinned": closure})
-                if not entries:
-                    continue
-                for sampled in cves_of[name]:
-                    level, entry = match_level(entries, affected[sampled["cve_id"], name])
-                    matches.append(
-                        {
-                            "cve_id": sampled["cve_id"],
-                            "distribution": name,
-                            "group": sampled["group"],
-                            "severity": sampled["severity"],
-                            "repo_id": row["repo_id"],
-                            "full_name": row["full_name"],
-                            "path": row["path"],
-                            "filename": filename,
-                            "level": level,
-                            "section": entry["section"],
-                            "version": entry["version"],
-                            "specifier": entry["specifier"],
-                        }
-                    )
     order = {"LOCK_MATCH": 0, "CONSTRAINT_MATCH": 1, "NO_MATCH": 2}
     best = {}
     for row in matches:
@@ -414,12 +455,13 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
 
 def main() -> None:
     arg = parser(__doc__, network=True)
+    arg.add_argument("--workers", type=int, default=4, help="Background threads that download chosen files (does not change the output)")
     args = arg.parse_args()
     if not (args.work / "cve_sample/manifest.json").is_file():
         arg.error(f"freeze the CVE set in {args.work} before discovery")
     work = Workspace(args.work, args.protocol)
     try:
-        manifest = collect(work, fetch=args.fetch)
+        manifest = collect(work, fetch=args.fetch, workers=args.workers)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))
