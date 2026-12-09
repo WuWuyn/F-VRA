@@ -44,6 +44,21 @@ Inside the returned results, files are ordered by `rank(seed, "discovery", "<dis
 `report.json` counts candidates per CVE with its weakness group and severity, and the lock-matched (CVE, repository) pairs and repositories. Searches run per distribution, so every CVE of a distribution is matched against the same files. It also gives a first share measure from parsed pins: how many pinned `name==version` entries appear in at least 2, 5 and 10 projects. Code search reflects the index at capture time; Step 4 pins each repository to a revision before the cutoff and re-reads its manifest there.
 
 
+## Search first, then screen repositories by metadata (Steps 3a and 3b)
+
+Reading every dependency file Step 3 finds costs about 67,000 blob downloads for 56,000 repositories (measured on 2,201 of the search pages), most of them in repositories that later screens drop. Steps 3a and 3b replace the download part of Step 3 with a cheap screen first.
+
+```powershell
+python -m experiments.reachability_pipeline.step03a_search --work $work --fetch
+python -m experiments.reachability_pipeline.step03b_repos --work $work --fetch
+```
+
+Step 3a sends the same searches as Step 3 (same request parameters, so captured pages under `raw/github/code-search/` are reused) and downloads nothing. `search/hits.jsonl` keeps each hit whose file name fully matches the kind's `name_pattern`, with the repository ID, GraphQL node ID, fork flag, whether it is the distribution's own upstream, path and blob SHA. `search/queries.jsonl` records every search with GitHub's `total_count` and a `truncated` flag.
+
+Step 3b looks up every non-fork, non-upstream repository of Step 3a through GitHub GraphQL, `repo_metadata.batch_size` (100) node IDs per request in sorted order. A request the server times out is split in half until it succeeds or holds one repository, and every attempt is kept with its request body and receipt under `raw/github/graphql/repos/`. For each repository `repos/repositories.jsonl` records the archive, mirror, template, fork and private flags, creation date, disk usage, stars and forks, primary language and bytes per language (Python bytes stand in for lines of code), the last default-branch commit before the cutoff with its date, the number of commits before the cutoff and in `[cutoff - screen.activity_window_days, cutoff)`, the description and topics, and the protocol's `web_terms` and `nonapp_terms` found in the description or topics (whole words, case ignored, `-`, `_` and space equivalent).
+
+Step 3b filters nothing. `repos/report.json` gives the funnel each candidate rule would produce in a fixed cumulative order (metadata available; public and not fork, mirror or template; not archived; created before cutoff; a default-branch commit before cutoff; a commit in the activity window; primary language Python; a web term; no non-application term), and quantiles of Python bytes, commits, stars and hits per repository. Thresholds are then fixed in the protocol from this metadata alone, before any dependency file is read at the pinned commit. Commit counts come from the current default branch filtered by commit date; committer dates can be set freely, which is a limit of the activity measure. Description and topics are written by the owner and often empty, so the web terms are a flag, not a scope test; the code-level check in Step 4 stays the scope test.
+
 ## Screen repositories and freeze the cohort
 
 ```powershell

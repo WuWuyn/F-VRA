@@ -21,6 +21,8 @@ from experiments.reachability_pipeline import (
     step02_eda,
     step03_cohort,
     step03_discovery,
+    step03a_search,
+    step03b_repos,
     step04_screen,
     step03_comparison,
     step04_profiles,
@@ -1326,7 +1328,7 @@ def discovery_fixture(work, monkeypatch):
                 {
                     "kind": "poetry.lock",
                     "query": "filename:poetry.lock extension:lock",
-                    "name_pattern": "poetry\.lock",
+                    "name_pattern": r"poetry\.lock",
                 }
             ],
             "per_page": 100,
@@ -1352,7 +1354,7 @@ def discovery_fixture(work, monkeypatch):
             "name": "poetry.lock",
             "path": "poetry.lock",
             "sha": sha or f"sha{repo_id}",
-            "repository": {"id": repo_id, "full_name": name, "fork": fork},
+            "repository": {"id": repo_id, "node_id": f"R_{repo_id}", "full_name": name, "fork": fork},
         }
 
     pages = {
@@ -1544,3 +1546,106 @@ def test_screen_rejects_with_a_reason(work, monkeypatch, lock, main_py, committe
     [row] = work.rows("screen", "repo_screening.jsonl")
     assert row["status"] == status
     assert work.rows("downstream", "projects.jsonl") == []
+
+
+def test_search_records_hits_without_downloading(work, monkeypatch):
+    discovery_fixture(work, monkeypatch)
+    monkeypatch.setattr(
+        "requests.Session.get",
+        lambda *args, **kwargs: pytest.fail("search must replay recorded evidence"),
+    )
+    saved = step03a_search.collect(work, fetch=False)
+    assert step03a_search.collect(work, fetch=False) == saved
+    hits = {row["repo_id"]: row for row in work.rows("search", "hits.jsonl")}
+    assert set(hits) == {1, 2, 3, 4}
+    assert hits[1]["node_id"] == "R_1" and hits[3]["fork"]
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    assert (report["hits"], report["repositories"], report["fork_hits"]) == (4, 4, 1)
+
+
+REPO_META = {
+    "batch_size": 2,
+    "request_interval_seconds": 0,
+    "language_limit": 10,
+    "topic_limit": 20,
+    "web_terms": ["web", "rest-api", "django", "flask"],
+    "nonapp_terms": ["library", "tutorial"],
+}
+
+
+def repo_node(node_id, name, *, language="Python", description=None, topics=(), window=3, archived=False):
+    return {
+        "id": node_id,
+        "databaseId": int(node_id[2:]),
+        "nameWithOwner": name,
+        "isArchived": archived,
+        "isMirror": False,
+        "isTemplate": False,
+        "isFork": False,
+        "isPrivate": False,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "pushedAt": "2026-12-05T00:00:00Z",
+        "diskUsage": 120,
+        "stargazerCount": 4,
+        "forkCount": 1,
+        "description": description,
+        "primaryLanguage": {"name": language} if language else None,
+        "languages": {"totalSize": 1000, "edges": [{"size": 800, "node": {"name": "Python"}}, {"size": 200, "node": {"name": "HTML"}}]},
+        "repositoryTopics": {"nodes": [{"topic": {"name": topic}} for topic in topics]},
+        "licenseInfo": None,
+        "defaultBranchRef": {
+            "name": "main",
+            "target": {
+                "before": {"totalCount": 40, "nodes": [{"oid": "f" * 40, "committedDate": "2026-11-20T00:00:00Z"}]},
+                "window": {"totalCount": window},
+            },
+        },
+    }
+
+
+def stored_graphql(work, ids, nodes, *, status=200):
+    body = {"query": step03b_repos.QUERY, "variables": {"since": "2026-09-02T00:00:00Z", "until": "2026-12-01T00:00:00Z", "languages": 10, "topics": 20, "ids": ids}}
+    path = work.path(f"raw/github/graphql/repos/{digest(body)}.json")
+    payload = {"data": {"rateLimit": {"cost": 1}, "nodes": nodes}} if status == 200 else {}
+    write_once(path, json_bytes(payload))
+    write_once(
+        path.with_name(path.name + ".receipt.json"),
+        json_bytes({"request": {"url": step03b_repos.GRAPHQL_URL, "method": "POST", "body": body}, "artifact": work.ref(path), "captured_at": "2026-12-09T00:00:00Z", "status": status, "headers": {}}),
+    )
+
+
+def test_repo_metadata_flags_web_terms_splits_timeouts_and_replays(work, monkeypatch):
+    discovery_fixture(work, monkeypatch)
+    monkeypatch.setitem(work.config, "repo_metadata", REPO_META)
+    monkeypatch.setitem(work.config, "screen", {"activity_window_days": 90})
+    step03a_search.collect(work, fetch=False)
+    app = repo_node("R_1", "acme/app", description="A Flask web app", topics=["rest-api"])
+    new = repo_node("R_2", "acme/new", description="Python library for parsing", window=0)
+    stored_graphql(work, ["R_1", "R_2"], [], status=502)
+    stored_graphql(work, ["R_1"], [app])
+    stored_graphql(work, ["R_2"], [new])
+    stored_graphql(work, ["R_4"], [None])
+    monkeypatch.setattr(
+        "requests.Session.post",
+        lambda *args, **kwargs: pytest.fail("metadata must replay recorded evidence"),
+    )
+    saved = step03b_repos.collect(work, fetch=False)
+    assert step03b_repos.collect(work, fetch=False) == saved
+    rows = {row["node_id"]: row for row in work.rows("repos", "repositories.jsonl")}
+    assert set(rows) == {"R_1", "R_2", "R_4"}
+    assert rows["R_1"]["web_terms"] == ["flask", "rest-api", "web"] and rows["R_1"]["nonapp_terms"] == []
+    assert rows["R_1"]["python_share"] == 0.8 and rows["R_1"]["head_before_cutoff"] == "f" * 40
+    assert rows["R_2"]["nonapp_terms"] == ["library"] and rows["R_2"]["commits_in_window"] == 0
+    assert rows["R_4"]["status"] == "REPO_UNAVAILABLE"
+    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
+    funnel = {step["rule"]: step["repositories"] for step in report["funnel"]}
+    assert funnel["metadata available"] == 2
+    assert (report["graphql_requests"], report["split_requests"]) == (4, 1)
+    assert funnel["commit in activity window"] == 1
+    assert funnel["no non-application term"] == 1
+
+
+def test_web_terms_match_whole_words_only():
+    pattern = step03b_repos.term_pattern(["web", "rest-api"])
+    assert step03b_repos.matched(pattern, ["web", "rest-api"], "Webhooks for cobweb", []) == []
+    assert step03b_repos.matched(pattern, ["web", "rest-api"], "A REST API (web)", ["rest_api"]) == ["rest-api", "web"]

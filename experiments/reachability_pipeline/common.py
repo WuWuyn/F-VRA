@@ -404,6 +404,66 @@ class RawCapture:
             write_once(receipt_path, json_bytes(receipt))
             return destination, receipt
 
+    def post(
+        self,
+        name: str,
+        url: str,
+        body: dict,
+        *,
+        keep: frozenset = frozenset({200, 502, 503, 504}),
+        min_interval: float = 0,
+    ) -> tuple[Path, dict]:
+        """Capture one JSON POST (GitHub GraphQL) once, request body included.
+
+        Statuses in `keep` are recorded, so a replay meets the same server
+        timeout and takes the same fallback; other errors raise.
+        """
+        destination = self.workspace.path(f"raw/{name}")
+        receipt_path = destination.with_name(destination.name + ".receipt.json")
+        request = {"url": url, "method": "POST", "body": body}
+        if receipt_path.exists():
+            receipt = read_json(receipt_path)
+            if (
+                receipt["request"] != request
+                or self.workspace.checked(receipt["artifact"]) != destination
+            ):
+                raise EvidenceError(f"capture request mismatch: {name}")
+            return destination, receipt
+        if not self.fetch:
+            raise FileNotFoundError(f"raw response missing: {name}")
+        source = self.source()
+        endpoint = urlsplit(url)
+        if endpoint.scheme != "https" or endpoint.hostname != "api.github.com":
+            raise ValueError("POST captures are limited to the GitHub API")
+        headers = {"Accept": "application/json", "X-GitHub-Api-Version": "2022-11-28"}
+        if token := os.environ.get("GITHUB_TOKEN"):
+            headers["Authorization"] = f"Bearer {token}"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if min_interval:
+            delay = self._next_request - monotonic()
+            if delay > 0:
+                sleep(delay)
+            self._next_request = monotonic() + min_interval
+        response = self.session.post(url, json=body, headers=headers, timeout=HTTP_TIMEOUT)
+        if response.status_code not in keep:
+            response.raise_for_status()
+            raise ValueError(f"unexpected HTTP {response.status_code} for {name}")
+        write_once(destination, response.content)
+        receipt = {
+            "request": request,
+            "captured_at": datetime.now(UTC).isoformat(),
+            "status": response.status_code,
+            "headers": {
+                key.lower(): response.headers[key]
+                for key in ("X-RateLimit-Remaining", "X-RateLimit-Reset", "X-RateLimit-Used")
+                if key in response.headers
+            },
+            "artifact": self.workspace.ref(destination),
+            "source": source,
+        }
+        write_once(receipt_path, json_bytes(receipt))
+        return destination, receipt
+
     def evidence(self, path: Path) -> dict:
         return self.workspace.ref(path.with_name(path.name + ".receipt.json"))
 
