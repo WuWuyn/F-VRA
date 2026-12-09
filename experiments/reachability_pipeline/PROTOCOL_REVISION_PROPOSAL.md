@@ -337,6 +337,32 @@ Ca quan trọng nhất cho bài là **transitive và REACHABLE**: cảnh báo SC
    - Nếu share tự nhiên quá thấp để đo được gì, thêm một **cohort reuse riêng**: chọn vài `(distribution, version, artifact_sha256)` phổ biến và lấy nhiều repo dùng đúng artifact đó. Cohort này ghi rõ là chọn có chủ đích, chỉ dùng để đo hiệu năng reuse.
    - Reuse khớp theo **hash artifact**, không chỉ theo version. Hai repo cùng `django==4.2.1` nhưng khác wheel không dùng chung summary được, và điều này cần báo.
 
+### III.9. So sánh với công cụ SCA (chốt 09/12/2026, chưa có code)
+
+Mục tiêu: đo mức giảm cảnh báo so với các công cụ SCA mà developer dùng thật: osv-scanner, pip-audit, Snyk, Semgrep Supply Chain. Phép so chỉ có nghĩa khi công cụ và phân tích của mình nhìn **cùng một thứ**.
+
+**Đầu vào chung cho mọi công cụ**, với mỗi repo trong cohort:
+1. **Revision:** commit đã khóa trước cutoff ở bước 4, tức cùng source mà phân tích reachability dùng.
+2. **Danh sách phụ thuộc chung:** `pip freeze` của môi trường đã dựng và xác nhận ở bước 5, lưu thành một `requirements.txt` pin đủ cả gói bắc cầu. Mỗi công cụ đọc lockfile một kiểu (pip-audit không đọc `poetry.lock` hay `Pipfile.lock`), nên dùng chung một file để chênh lệch kết quả đến từ khả năng phát hiện chứ không đến từ khả năng đọc file.
+3. **Chế độ gốc** của từng công cụ trên repo ở revision đó: chạy thêm để báo kết quả dùng thực tế, chỉ là kết quả phụ.
+
+**Chỉ so trên tập CVE của nghiên cứu.** Cảnh báo được map về CVE qua alias (GHSA, PYSEC, CVE). Cảnh báo ngoài 1.503 CVE (thư viện khác, hoặc công bố sau cutoff) đếm riêng, không vào phép so.
+
+**Hai nhóm công cụ:**
+
+| Nhóm | Công cụ | Đo gì |
+|---|---|---|
+| Chỉ dựa vào phiên bản | osv-scanner, pip-audit | Cảnh báo trên CVE của nghiên cứu là mẫu số. Mức giảm = tỉ lệ cảnh báo mà nhãn chuẩn xác định VF không được gọi tới |
+| Có phân tích reachability | Semgrep Supply Chain, Snyk (nếu hỗ trợ Python) | Precision và recall của nhãn reachable của họ so với nhãn chuẩn đã review tay, cùng thước đo với PyCG, PyFlow, PyShare |
+
+**Ghi lại để tái lập:** phiên bản công cụ, ngày quét, phiên bản cơ sở dữ liệu lỗ hổng nếu công cụ cho biết, lệnh chạy, và toàn bộ output thô kèm receipt. Mọi công cụ chạy trong cùng một ngày.
+
+**Rủi ro cần kiểm tra trước khi viết code:**
+- Cơ sở dữ liệu lỗ hổng của công cụ là dữ liệu hôm nay, không khóa được tại cutoff. Lọc theo tập CVE xử lý phần lớn vấn đề; phần còn lại ghi vào hạn chế.
+- Semgrep Supply Chain và Snyk là dịch vụ thương mại. Cần kiểm tra quyền truy cập, giới hạn gói miễn phí, và mức hỗ trợ reachability cho Python trước khi đưa vào thiết kế cuối.
+
+**Vị trí trong pipeline:** một bước mới sau bước 5 (dựng môi trường), trước bước gán nhãn. Bước 3–4 không đổi.
+
 ---
 
 ## IV. Tài liệu và nguồn
