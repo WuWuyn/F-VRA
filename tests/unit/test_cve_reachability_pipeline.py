@@ -1796,7 +1796,8 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     assert (repo["status"], repo["source"], repo["web_frameworks"], repo["lock_packages"]) == ("PASS", "sbom", ["flask"], 2)
     assert repo["large_environment"] is False and [item["path"] for item in repo["files"]] == ["poetry.lock", "pyproject.toml"]
     [pair] = work.rows("lockfiles", "pairs.jsonl")
-    assert (pair["status"], pair["version"], pair["file"], pair["purity"]) == ("PASS", "1.0", "poetry.lock", "PURE_WHEEL")
+    assert (pair["status"], pair["version"], pair["file"], pair["archive"]) == ("PASS", "1.0", "poetry.lock", "PURE_WHEEL")
+    assert (pair["compiled_parts"], pair["compiled_twin"]) == (False, False)
     assert (pair["dependency"], pair["depth"], pair["scope"], pair["vfs_in_version"], pair["vf_match"]) == ("transitive", 2, "runtime", 1, "exact")
     [order] = work.rows("lockfiles", "selection.jsonl")
     assert (order["rank"], order["full_name"], order["new_cves"]) == (1, "acme/app", 1)
@@ -1815,6 +1816,12 @@ def test_lockfile_helpers_purity_vf_and_depth():
     assert not step03c_lockfiles.vf_present(members, {"file": "pkg/other.py", "qualified_name": "pkg.other.get"})
     assert step03c_lockfiles.compiled(members, LOCKFILES_CONFIG) == ["pkg-1.0/setup.py"]
     assert step03c_lockfiles.compiled({"a/b.pyx": b""}, LOCKFILES_CONFIG) == ["a/b.pyx"]
+    suffixes = (".c", ".pyx", ".so")
+    release = {"aio-3.8/aio/http_parser.py": b"", "aio-3.8/aio/_http_parser.pyx": b"", "aio-3.8/aio/web.py": b"", "aio-3.8/aio/_fast.cpython-312-x86_64-linux-gnu.so": b""}
+    assert step03c_lockfiles.vf_source(release, {"file": "aio/http_parser.py"}, suffixes) == {"python": True, "twin": True}
+    assert step03c_lockfiles.vf_source(release, {"file": "aio/web.py"}, suffixes) == {"python": True, "twin": False}
+    assert step03c_lockfiles.vf_source(release, {"file": "aio/fast.py"}, suffixes) == {"python": False, "twin": True}
+    assert step03c_lockfiles.vf_source(release, {"file": "aio/parser.c"}, suffixes) == {"python": False, "twin": False}
     graph, runtime, dev = step03c_lockfiles.lock_graph(
         "uv.lock",
         '[[package]]\nname = "app"\nsource = { editable = "." }\ndependencies = [{ name = "django" }]\n'

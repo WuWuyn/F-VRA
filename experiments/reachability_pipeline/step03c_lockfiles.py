@@ -28,16 +28,25 @@ Each pair of a CVE in the frozen set and a repository found for its
 distribution keeps the first rule it fails, or `PASS`:
 
 - `NOT_LOCKED_AT_CUTOFF`: no file at the commit pins an affected version;
-- `NOT_PURE_PYTHON`: the locked release ships platform wheels, or has no wheel
-  and its sdist holds `lockfiles.compiled_suffixes` files or
-  `lockfiles.extension_markers` in `setup.py`;
+- `RELEASE_UNAVAILABLE`: no archive of the locked release could be read;
+- `VF_NOT_PYTHON`: no VF of the CVE is Python source in the release: its file
+  is not a `.py` file, or the release ships that module only compiled (a
+  `lockfiles.compiled_suffixes` file with the same stem and no `.py`);
 - `VF_NOT_IN_VERSION`: none of the CVE's vulnerable functions (Step 1 VF
   candidates) is defined in the locked release's file of the same path, by
   qualified name (`vf_match` `exact`) or by final name in another scope
   (`name_in_file`, kept and labelled for review).
 
 Release archives are fetched from the PyPI URLs recorded in Step 1, kept under
-`raw/pypi-files/`, and checked against their recorded SHA-256. Pairs also get
+`raw/pypi-files/`, and checked against their recorded SHA-256: a pure-Python
+wheel when there is one, else the sdist, else the first platform wheel by name.
+Two labels select nothing: `compiled_parts` (the release ships platform wheels,
+or its archive holds `lockfiles.compiled_suffixes` files or
+`lockfiles.extension_markers` in `setup.py`), and `compiled_twin` (a VF's
+module has a compiled alternative in the same folder, e.g. `http_parser.py` and
+`_http_parser.pyx`, so the running code may not be the VF). Pairs with
+`compiled_twin` are analysed with the Python path and reported in the
+Discussion, not counted as reachable or unreachable. Pairs also get
 labels that select nothing: `direct` (declared in a manifest) or `transitive`,
 the dependency depth from the lockfile graph (`poetry.lock`, `uv.lock`), and
 the scope (`runtime`, `dev` or `unknown`). A repository whose largest lockfile
@@ -345,28 +354,52 @@ def vf_present(members: dict, vf: dict) -> str | None:
     return result
 
 
+def compiled_stem(name: str) -> str:
+    """Module stem of a compiled file: `_http_parser.cpython-312-x86_64-linux-gnu.so` -> `_http_parser`."""
+    return PurePosixPath(name).name.split(".", 1)[0]
+
+
+def vf_source(members: dict, vf: dict, suffixes: tuple) -> dict:
+    """Whether the VF is Python source in the release, and whether its module has a compiled twin."""
+    target = vf["file"].removeprefix("src/")
+    if not target.endswith(".py"):
+        return {"python": False, "twin": False}
+    stem = PurePosixPath(target).stem
+    folder = str(PurePosixPath(target).parent)
+    python = any(("/" + name).endswith("/" + target) for name in members)
+    twin = any(
+        name.endswith(suffixes)
+        and compiled_stem(name) in (stem, "_" + stem)
+        and ("/" + str(PurePosixPath(name).parent)).endswith("/" + folder if folder != "." else "")
+        for name in members
+    )
+    return {"python": python or not twin, "twin": twin}
+
+
 def release_check(raw: RawCapture, rows: list[dict], vfs: list[dict], config: dict) -> dict:
-    """Purity and VF presence for one (distribution, version)."""
+    """VF presence, Python source and compiled parts for one (distribution, version)."""
     wheels = [row for row in rows if row["kind"] == "wheel"]
     pure_wheels = [row for row in wheels if row["tags"] and all(tag.endswith("-none-any") for tag in row["tags"])]
-    if wheels and len(pure_wheels) != len(wheels):
-        return {"purity": "PLATFORM_WHEELS", "pure": False, "vf_found": {}}
-    choice = sorted(pure_wheels or [row for row in rows if row["kind"] == "sdist"], key=lambda row: row["filename"])
+    platform_wheels = len(pure_wheels) != len(wheels)
+    sdists = [row for row in rows if row["kind"] == "sdist"]
+    choice = sorted(pure_wheels, key=lambda row: row["filename"]) or sorted(sdists, key=lambda row: row["filename"]) or sorted(wheels, key=lambda row: row["filename"])
     if not choice:
-        return {"purity": "NO_ARTIFACT", "pure": False, "vf_found": {}}
+        return {"archive": "NO_ARTIFACT", "available": False, "compiled_parts": platform_wheels, "vf_found": {}, "vf_source": {}}
     row = choice[0]
     path, receipt = raw.get(f"pypi-files/{row['artifact_sha256']}/{row['filename']}", row["url"])
     if receipt["status"] != 200 or checksum(path) != row["artifact_sha256"]:
-        return {"purity": "ARTIFACT_UNAVAILABLE", "pure": False, "vf_found": {}, "artifact": raw.evidence(path)}
+        return {"archive": "ARTIFACT_UNAVAILABLE", "available": False, "compiled_parts": platform_wheels, "vf_found": {}, "vf_source": {}, "artifact": raw.evidence(path)}
     members = archive_names(path.read_bytes(), row["filename"])
-    markers = [] if pure_wheels else compiled(members, config)
-    found = {f"{vf['qualified_name']}@{vf['file']}": vf_present(members, vf) for vf in vfs}
+    markers = compiled(members, config)
+    suffixes = tuple(config["compiled_suffixes"])
     return {
-        "purity": "PURE_WHEEL" if pure_wheels else ("COMPILED_SDIST" if markers else "PURE_SDIST"),
-        "pure": not markers,
+        "archive": "PURE_WHEEL" if pure_wheels else ("SDIST" if sdists else "PLATFORM_WHEEL"),
+        "available": True,
+        "compiled_parts": platform_wheels or bool(markers),
         "compiled_markers": markers[:10],
         "artifact": raw.evidence(path),
-        "vf_found": found,
+        "vf_found": {f"{vf['qualified_name']}@{vf['file']}": vf_present(members, vf) for vf in vfs},
+        "vf_source": {f"{vf['qualified_name']}@{vf['file']}": vf_source(members, vf, suffixes) for vf in vfs},
     }
 
 
@@ -496,14 +529,20 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
                         unique = {(vf["file"], vf["qualified_name"]): vf for vf in vfs_of[name]}
                         checks[key] = release_check(raw, rows, list(unique.values()), config)
                     check = checks[key]
-                    pair["purity"] = check["purity"]
-                    matches = [check["vf_found"].get(f"{vf['qualified_name']}@{vf['file']}") for vf in vfs[cve["cve_id"], name]]
+                    keys = [f"{vf['qualified_name']}@{vf['file']}" for vf in vfs[cve["cve_id"], name]]
+                    matches = [check["vf_found"].get(key) for key in keys]
+                    sources = [check["vf_source"].get(key, {"python": False, "twin": False}) for key in keys]
                     found = [match is not None for match in matches]
+                    pair["archive"] = check["archive"]
+                    pair["compiled_parts"] = check["compiled_parts"]
+                    pair["compiled_twin"] = any(source["twin"] for source, hit in zip(sources, found, strict=True) if hit)
                     pair["vfs"] = len(found)
                     pair["vfs_in_version"] = sum(found)
                     pair["vf_match"] = "exact" if "exact" in matches else ("name_in_file" if any(found) else None)
-                    if not check["pure"]:
-                        pair["status"] = "NOT_PURE_PYTHON"
+                    if not check["available"]:
+                        pair["status"] = "RELEASE_UNAVAILABLE"
+                    elif not any(source["python"] for source in sources):
+                        pair["status"] = "VF_NOT_PYTHON"
                     elif not any(found):
                         pair["status"] = "VF_NOT_IN_VERSION"
                     else:
@@ -563,7 +602,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         remaining -= sum(1 for row in screening if row["status"] == rule)
         funnel.append({"after": rule, "repositories": remaining})
     pair_funnel, remaining = [], len(pairs)
-    for rule in ("NOT_LOCKED_AT_CUTOFF", "NOT_PURE_PYTHON", "VF_NOT_IN_VERSION"):
+    for rule in ("NOT_LOCKED_AT_CUTOFF", "RELEASE_UNAVAILABLE", "VF_NOT_PYTHON", "VF_NOT_IN_VERSION"):
         remaining -= sum(1 for pair in pairs if pair["status"] == rule)
         pair_funnel.append({"after": rule, "pairs": remaining})
     kept = [pair for pair in pairs if pair["repo_id"] in winners and pair["status"] == "PASS"]
@@ -578,7 +617,8 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         "pairs": len(pairs),
         "pair_status": dict(Counter(pair["status"] for pair in pairs)),
         "pair_funnel": pair_funnel,
-        "purity_of_locked_releases": dict(Counter(check["purity"] for check in checks.values())),
+        "archives_of_locked_releases": dict(Counter(check["archive"] for check in checks.values())),
+        "locked_releases_with_compiled_parts": sum(1 for check in checks.values() if check["compiled_parts"]),
         "passed_repositories": len(winners),
         "large_environment_repositories": sum(1 for row in winners.values() if row["large_environment"]),
         "large_environment_pairs": sum(1 for pair in kept if winners[pair["repo_id"]]["large_environment"]),
@@ -596,6 +636,9 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         "pairs_by_depth": dict(Counter(str(pair["depth"]) for pair in kept)),
         "pairs_by_scope": dict(Counter(pair["scope"] for pair in kept)),
         "pairs_by_vf_match": dict(Counter(pair["vf_match"] for pair in kept)),
+        "pairs_with_compiled_parts": sum(1 for pair in kept if pair["compiled_parts"]),
+        "pairs_with_compiled_twin": sum(1 for pair in kept if pair["compiled_twin"]),
+        "pairs_counted": sum(1 for pair in kept if not pair["compiled_twin"] and not winners[pair["repo_id"]]["large_environment"]),
         "greedy_repositories": sum(1 for row in order if row["new_cves"]),
         "cves_per_repository": dict(sorted(Counter(row["cves"] for row in order).items())),
     }
