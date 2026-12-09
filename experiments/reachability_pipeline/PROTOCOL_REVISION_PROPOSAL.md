@@ -112,6 +112,10 @@ Chỉ gắn `artifact` vào `package` sau khi đã qua kiểm tương thích. Th
 > - **Không dùng `Libraries :: Python Modules`** cho nhóm parsing, vì phần lớn package đều mang classifier này.
 > - **Thêm `max_per_cve = 1`**, để một CVE ảnh hưởng nhiều distribution chỉ chiếm một suất.
 > - **Bốc mẫu xoay vòng giữa các nhóm.** Nhóm thiếu ứng viên giữ nguyên phần thiếu và báo trong report, không chuyển suất sang nhóm khác.
+> - **Thêm `Environment :: Web Environment` vào nhóm web** (commit `fb27405f`). Lần bốc đầu (workspace `reachability-v2`) xếp sanic, flask-admin, websockets… vào `other` vì chúng chỉ khai nhãn này. Mẫu pilot hiện hành nằm ở `artifacts/pipeline_runs/reachability-v3`:
+>   - 27 distribution chuyển sang web. Vì nhóm web được xét trước, streamlit (data), mistune, chatterbot và taguette (parsing) cũng chuyển sang web.
+>   - Cỡ nhóm theo cặp: web 702, other 663, unclassified 112, data 16, parsing 10.
+>   - Giới hạn còn lại: package không khai classifier chủ đề nào (nicegui, aries-cloudagent) vẫn vào `other`. Quy tắc classifier không bắt được, và theo protocol thì không chỉnh tay.
 
 **Vấn đề.** Pilot 12 ca hiện dùng bốn nhóm chức năng do người phân loại, khó bảo vệ tính khách quan. Quota 3 ca mỗi nhóm không gắn với phân phối thật của 1.605 cặp.
 
