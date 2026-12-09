@@ -38,6 +38,7 @@
     "waves": 10,
     "min_per_group": 2,
     "max_per_cve": 1,
+    "max_per_seed_group": 1,
     "max_per_distribution": 2,
     "cwe_catalog": {
       "url": "https://cwe.mitre.org/data/xml/cwec_v5.0.xml.zip",
@@ -115,7 +116,8 @@
       "fallback": "other",
       "unclassified": "unclassified"
     },
-    "stop_rule": "Process whole waves in wave order. After each wave has passed Step 6, stop when the eligible queries from all processed waves reach query_limit; otherwise start the next wave. Never process part of a wave. Unprocessed waves are reported as drawn but not processed."
+    "stop_rule": "Steps 2 and 3 run to completion on all waves. Before Step 4, keep the smallest number k of leading waves whose Step 3 lock-matched repository candidates reach candidates_per_query times query_limit (all waves if none do). Steps 4 to 8 then run to completion on those k waves. If Step 6 yields fewer than query_limit eligible queries, report the achieved size; do not add waves.",
+    "candidates_per_query": 3
   },
   "rationale": {
     "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
@@ -141,6 +143,8 @@
     "cve_sample.package_types": "PyPI Trove classifier rule over the newest affected release, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
     "cve_sample.wave_size": "21 pairs = floor 2 for each of the 7 strata (14) plus 7 allocated proportionally to stratum frame size. Each wave is a complete stratified draw, so any prefix of waves is a valid stratified sample. PROVISIONAL: chosen so that one wave fits one working batch of discovery and review.",
     "cve_sample.waves": "Upper bound of the ordered list (210 pairs). Drawing more waves costs nothing; the stop rule decides how many are processed. No pilot measured the funnel yield, so the wave design replaces a fixed sample size.",
-    "cve_sample.stop_rule": "Ties the number of processed CVEs to the query target (query_limit) without looking at reachability labels or analyzer results, which come after Step 6."
+    "cve_sample.stop_rule": "Each step finishes on its whole input and is frozen before the next one starts. The single cut uses only Step 3 discovery counts, not exposure, labels or analyzer results, and keeps whole waves, so the processed set stays a complete stratified draw.",
+    "cve_sample.max_per_seed_group": "One slot per CVE-to-VF seed record. Step 1 expands a seed record to every CVE alias it lists (e.g. CVE-2021-32633 and CVE-2021-32674 for one zope record), so without this cap one VF set could be sampled twice.",
+    "cve_sample.candidates_per_query": "PROVISIONAL. Inflation for losses between a lock-matched candidate and an eligible query (missing source, unverified environment, VF not bound, scope). 3 is a planning value with no pilot behind it; the achieved ratio is reported."
   }
 }

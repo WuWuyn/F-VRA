@@ -17,9 +17,10 @@ The rules, the wave size, the number of waves and the caps come from the
 `cve_sample` block of the locked protocol. Per-wave quotas are proportional to
 group frame sizes with a floor per group. Within a group pairs are drawn in
 `rank(seed, "cve-sample", "<CVE>|<distribution>")` order, skipping pairs that
-would exceed the per-CVE or per-distribution cap. Later steps process whole
-waves in order and stop by the protocol's stop rule, so the processed sample is
-always a complete stratified draw.
+would exceed the per-CVE, per-seed-row or per-distribution cap. The seed-row cap
+keeps one CVE-to-VF record from entering twice under two alias CVE IDs. Every
+step runs to completion on its whole input; the waves only fix the order in
+which the protocol's stop rule cuts the list once, before the costly steps.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ SETTING_KEYS = (
     "waves",
     "min_per_group",
     "max_per_cve",
+    "max_per_seed_group",
     "max_per_distribution",
     "cwe_catalog",
     "groups",
@@ -85,7 +87,7 @@ def settings(work: Workspace) -> dict:
             CWE_ID.fullmatch(anchor) for anchor in group["cwe_anchors"]
         ):
             raise ValueError(f"cve_sample group {group['name']} needs CWE-<n> anchors")
-    for key in ("wave_size", "waves", "max_per_cve", "max_per_distribution"):
+    for key in ("wave_size", "waves", "max_per_cve", "max_per_seed_group", "max_per_distribution"):
         if not isinstance(config[key], int) or config[key] < 1:
             raise ValueError(f"cve_sample.{key} must be a positive integer")
     if not isinstance(config["min_per_group"], int) or config["min_per_group"] < 0:
@@ -308,7 +310,7 @@ def draw(
     k waves is the sample a k-wave design would have drawn.
     """
     queues = {name: list(candidates[name]) for name in quota}
-    per_cve, per_dist = Counter(), Counter()
+    per_cve, per_seed, per_dist = Counter(), Counter(), Counter()
     selected, skipped = [], Counter()
     for wave in range(1, waves + 1):
         taken = {name: 0 for name in quota}
@@ -320,6 +322,11 @@ def draw(
                     row = queues[name].pop(0)
                     if per_cve[row["cve_id"]] >= config["max_per_cve"]:
                         skipped[name, "CVE_CAP"] += 1
+                    elif any(
+                        per_seed[group] >= config["max_per_seed_group"]
+                        for group in row.get("seed_groups", ())
+                    ):
+                        skipped[name, "SEED_GROUP_CAP"] += 1
                     elif per_dist[row["distribution"]] >= config["max_per_distribution"]:
                         skipped[name, "DISTRIBUTION_CAP"] += 1
                     else:
@@ -329,6 +336,7 @@ def draw(
                     active.remove(name)
                     continue
                 per_cve[pick["cve_id"]] += 1
+                per_seed.update(pick.get("seed_groups", ()))
                 per_dist[pick["distribution"]] += 1
                 taken[name] += 1
                 selected.append(pick | {"wave": wave, "sample_order": len(selected) + 1})
@@ -373,6 +381,7 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
                 "vf_candidates": vf_counts[key],
                 "status": frame_status(scope, key in with_files, bool(vf_counts[key]), work.cutoff),
                 "rank_hash": rank(work.seed, "cve-sample", f"{key[0]}|{key[1]}")[0],
+                "seed_groups": sorted({row["group_id"] for row in scope.get("seed_rows", [])}),
             }
             if row["status"] == "ELIGIBLE":
                 cwes, sources = pair_cwes(advisories, scope)

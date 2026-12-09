@@ -1070,6 +1070,7 @@ SAMPLE_CONFIG = {
     "waves": 1,
     "min_per_group": 2,
     "max_per_cve": 1,
+    "max_per_seed_group": 1,
     "max_per_distribution": 2,
     "cwe_catalog": CATALOG,
     "groups": [
@@ -1201,6 +1202,17 @@ def test_cve_sample_draw_applies_cve_and_distribution_caps():
     ]
     assert skipped == {"web_http:CVE_CAP": 1, "web_http:DISTRIBUTION_CAP": 1}
     assert [item["sample_order"] for item in selected] == list(range(1, len(selected) + 1))
+
+
+def test_cve_sample_takes_one_pair_per_seed_record():
+    rows = [
+        {"cve_id": "CVE-1", "distribution": "zope", "seed_groups": ["CVE-1::zope"]},
+        {"cve_id": "CVE-2", "distribution": "zope", "seed_groups": ["CVE-1::zope"]},
+        {"cve_id": "CVE-3", "distribution": "zope", "seed_groups": ["CVE-3::zope"]},
+    ]
+    selected, skipped = step02_cve_sample.draw({"a": rows}, {"a": 3}, SAMPLE_CONFIG)
+    assert [item["cve_id"] for item in selected] == ["CVE-1", "CVE-3"]
+    assert skipped == {"a:SEED_GROUP_CAP": 1}
 
 
 def test_cve_sample_waves_are_prefixes_of_one_ordered_draw():
