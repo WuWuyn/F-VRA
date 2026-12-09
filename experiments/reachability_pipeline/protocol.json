@@ -3,7 +3,8 @@
   "frozen_on": null,
   "changelog": [
     "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source.",
-    "v2-draft (2026-12-09): added the cve_sample block for rule-based CVE sampling (step02_cve_sample)."
+    "v2-draft (2026-12-09): added the cve_sample block for rule-based CVE sampling (step02_cve_sample).",
+    "v2-draft (2026-12-09): added 'Environment :: Web Environment' to the web_http group; the pilot draw found 23 web distributions (sanic, flask-admin, websockets ...) that declare only this classifier and fell into 'other'."
   ],
   "cutoff": "2026-12-01T00:00:00Z",
   "activity_start": "2026-11-01T00:00:00Z",
@@ -48,6 +49,7 @@
         "name": "web_http",
         "classifier_prefixes": [
           "Topic :: Internet :: WWW/HTTP",
+          "Environment :: Web Environment",
           "Framework :: Django",
           "Framework :: Flask",
           "Framework :: FastAPI",
@@ -97,7 +99,7 @@
     "cve_sample.min_per_group": "Floor of 2 pairs per non-empty group so every group yields at least two observations in the pilot; the rest is proportional to group frame size.",
     "cve_sample.max_per_cve": "One slot per CVE, so a CVE affecting several distributions does not take several slots.",
     "cve_sample.max_per_distribution": "At most 2 CVEs per distribution, so large frameworks with many advisories do not dominate the sample (proposal III.1).",
-    "cve_sample.groups": "Rule-based grouping by PyPI Trove classifiers of the newest affected release; the first matching group wins on a ' :: ' boundary. Web frameworks are listed by name because 'Framework ::' also covers non-web frameworks such as Pytest or Sphinx. 'Software Development :: Libraries :: Python Modules' is not used for parsing because most packages carry it.",
+    "cve_sample.groups": "Rule-based grouping by PyPI Trove classifiers of the newest affected release; the first matching group wins on a ' :: ' boundary. Web frameworks are listed by name because 'Framework ::' also covers non-web frameworks such as Pytest or Sphinx. 'Software Development :: Libraries :: Python Modules' is not used for parsing because most packages carry it. 'Environment :: Web Environment' is included because some web frameworks (e.g. sanic) declare only that classifier; since web_http is checked first, a distribution declaring it is web even if it also declares a data or parsing topic.",
     "cve_sample.unclassified_group": "Distributions without PyPI metadata or without classifiers form their own stratum and are reported, not dropped."
   }
 }
