@@ -112,7 +112,7 @@ def work(tmp_path):
     return Workspace(tmp_path / "work", protocol)
 
 
-def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None):
+def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None, cwe_ids=None):
     seed = work.path("raw/seed/seed.jsonl")
     write_rows(
         seed,
@@ -140,6 +140,7 @@ def cve_fixture(work, artifact=ARTIFACT, vulnerable_ref=None):
                     "id": GHSA,
                     "aliases": [CVE],
                     "published": "2026-01-02T00:00:00Z",
+                    **({"database_specific": {"cwe_ids": cwe_ids}} if cwe_ids else {}),
                     "affected": [
                         {
                             "package": {"ecosystem": "PyPI", "name": "fixture-lib"},
@@ -1058,31 +1059,112 @@ def test_capture_runtime_checks_installed_wheel_bytes(work, tmp_path):
         capture_runtime.capture(export, lock, runtime, installed, wheel.parent, output)
 
 
+CATALOG = {
+    "url": "https://cwe.mitre.org/data/xml/cwec_v9.9.xml.zip",
+    "member": "cwec_v9.9.xml",
+    "version": "9.9",
+    "view": "1000",
+}
 SAMPLE_CONFIG = {
-    "size": 7,
+    "wave_size": 7,
+    "waves": 1,
     "min_per_group": 2,
     "max_per_cve": 1,
     "max_per_distribution": 2,
+    "cwe_catalog": CATALOG,
     "groups": [
-        {
-            "name": "web_http",
-            "classifier_prefixes": ["Topic :: Internet :: WWW/HTTP", "Framework :: Django"],
-        },
-        {"name": "data", "classifier_prefixes": ["Topic :: Database"]},
+        {"name": "injection", "cwe_anchors": ["CWE-74"]},
+        {"name": "access_control", "cwe_anchors": ["CWE-284"]},
     ],
-    "fallback_group": "other",
-    "unclassified_group": "unclassified",
+    "fallback_group": "other_weakness",
+    "unclassified_group": "no_cwe",
+    "package_types": {
+        "groups": [
+            {
+                "name": "web_http",
+                "classifier_prefixes": ["Topic :: Internet :: WWW/HTTP", "Framework :: Django"],
+            },
+            {"name": "data", "classifier_prefixes": ["Topic :: Database"]},
+        ],
+        "fallback": "other",
+        "unclassified": "unclassified",
+    },
 }
+
+
+def weakness(cwe, *parents, status="Draft", view="1000", pillar=False):
+    links = "".join(
+        f'<Related_Weakness Nature="ChildOf" CWE_ID="{parent}" View_ID="{view}"/>'
+        for parent in parents
+    )
+    return (
+        f'<Weakness ID="{cwe}" Status="{status}"'
+        + (' Abstraction="Pillar"' if pillar else "")
+        + ">"
+        f"<Related_Weaknesses>{links}</Related_Weaknesses></Weakness>"
+    )
+
+
+def catalog_zip(version="9.9"):
+    xml = (
+        f'<Weakness_Catalog xmlns="http://cwe.mitre.org/cwe-9" Version="{version}"><Weaknesses>'
+        + weakness(74, 707)
+        + weakness(707, pillar=True)
+        + weakness(79, 74)
+        + weakness(80, 79)
+        + weakness(284, pillar=True)
+        + weakness(862, 284)
+        + weakness(22, 706)
+        + weakness(706, 284, view="1003")
+        + weakness(613, status="Deprecated")
+        + '</Weaknesses><Categories><Category ID="1035"/></Categories></Weakness_Catalog>'
+    )
+    data = io.BytesIO()
+    with ZipFile(data, "w") as zipped:
+        zipped.writestr(CATALOG["member"], xml)
+    return data.getvalue()
 
 
 def test_cve_sample_classifies_on_classifier_boundaries():
     classify = step02_cve_sample.classify
-    assert classify(["Framework :: Pytest"], SAMPLE_CONFIG) == ("other", None)
-    assert classify(["Topic :: Internet :: WWW/HTTPS"], SAMPLE_CONFIG) == ("other", None)
+    types = SAMPLE_CONFIG["package_types"]
+    assert classify(["Framework :: Pytest"], types) == ("other", None)
+    assert classify(["Topic :: Internet :: WWW/HTTPS"], types) == ("other", None)
     assert classify(
-        ["Topic :: Database", "Topic :: Internet :: WWW/HTTP :: WSGI"], SAMPLE_CONFIG
+        ["Topic :: Database", "Topic :: Internet :: WWW/HTTP :: WSGI"], types
     ) == ("web_http", "Topic :: Internet :: WWW/HTTP :: WSGI")
-    assert classify(["Framework :: Django :: 4.2"], SAMPLE_CONFIG)[0] == "web_http"
+    assert classify(["Framework :: Django :: 4.2"], types)[0] == "web_http"
+
+
+def test_cve_sample_maps_cwes_through_the_pinned_view(tmp_path):
+    path = tmp_path / "catalog.zip"
+    path.write_bytes(catalog_zip())
+    catalog = step02_cve_sample.load_catalog(path, CATALOG)
+    classify = step02_cve_sample.classify_cwes
+    deep = classify(["CWE-80"], catalog, SAMPLE_CONFIG)
+    assert (deep["group"], deep["matched_cwe"], deep["anchor"]) == ("injection", "CWE-80", "CWE-74")
+    # Group order wins over CWE order, and ancestry only follows the pinned view.
+    both = classify(["CWE-862", "CWE-79"], catalog, SAMPLE_CONFIG)
+    assert (both["group"], both["matched_cwe"], both["cwes"]) == (
+        "injection",
+        "CWE-79",
+        ["CWE-79", "CWE-862"],
+    )
+    assert classify(["CWE-22"], catalog, SAMPLE_CONFIG)["group"] == "other_weakness"
+    odd = classify(["CWE-613", "CWE-1035", "CWE-99999"], catalog, SAMPLE_CONFIG)
+    assert (odd["group"], odd["rule"]) == ("other_weakness", "FALLBACK")
+    assert odd["unmapped_cwes"] == ["CWE-613", "CWE-1035", "CWE-99999"]
+    assert classify([], catalog, SAMPLE_CONFIG) | {"unmapped_cwes": []} == {
+        "cwes": [],
+        "unmapped_cwes": [],
+        "pillars": [],
+        "group": "no_cwe",
+        "rule": "NO_CWE",
+    }
+    path.unlink()
+    path.write_bytes(catalog_zip(version="9.8"))
+    with pytest.raises(EvidenceError, match="not version 9.9"):
+        step02_cve_sample.load_catalog(path, CATALOG)
 
 
 def test_cve_sample_quotas_keep_floor_then_largest_remainder():
@@ -1121,10 +1203,30 @@ def test_cve_sample_draw_applies_cve_and_distribution_caps():
     assert [item["sample_order"] for item in selected] == list(range(1, len(selected) + 1))
 
 
+def test_cve_sample_waves_are_prefixes_of_one_ordered_draw():
+    def row(cve, dist):
+        return {"cve_id": cve, "distribution": dist}
+
+    candidates = {
+        "a": [row(f"CVE-A{i}", f"a{i}") for i in range(5)],
+        "b": [row("CVE-B0", "b0"), row("CVE-B1", "b1")],
+    }
+    quota = {"a": 2, "b": 1}
+    three, _ = step02_cve_sample.draw(candidates, quota, SAMPLE_CONFIG, 3)
+    one, _ = step02_cve_sample.draw(candidates, quota, SAMPLE_CONFIG, 1)
+    assert three[: len(one)] == one
+    assert [(item["wave"], item["cve_id"]) for item in three] == [
+        (1, "CVE-A0"), (1, "CVE-B0"), (1, "CVE-A1"),
+        (2, "CVE-A2"), (2, "CVE-B1"), (2, "CVE-A3"),
+        (3, "CVE-A4"),
+    ]
+
+
 def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
-    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"size": 2})
-    args, _ = cve_fixture(work, vulnerable_ref=REV)
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"wave_size": 2})
+    args, _ = cve_fixture(work, vulnerable_ref=REV, cwe_ids=["CWE-862", "CWE-80"])
     step01_cves.collect(work, **args)
+    stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
     stored(
         work,
         "pypi-json/fixture-lib/1.0.json",
@@ -1139,14 +1241,26 @@ def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
     )
     monkeypatch.setattr(
         "requests.Session.get",
-        lambda *args, **kwargs: pytest.fail("sample must replay recorded metadata"),
+        lambda *args, **kwargs: pytest.fail("sample must replay recorded evidence"),
     )
     saved = step02_cve_sample.collect(work, fetch=False)
     assert step02_cve_sample.collect(work, fetch=False) == saved
     [frame] = work.rows("cve_sample", "frame.jsonl")
-    assert (frame["status"], frame["group"], frame["vf_candidates"]) == ("ELIGIBLE", "web_http", 1)
-    [klass] = work.rows("cve_sample", "classification.jsonl")
-    assert (klass["version"], klass["rule"], klass["matched_classifier"]) == (
+    assert (frame["status"], frame["group"], frame["package_type"], frame["vf_candidates"]) == (
+        "ELIGIBLE",
+        "injection",
+        "web_http",
+        1,
+    )
+    [weak] = work.rows("cve_sample", "weakness.jsonl")
+    assert (weak["cwes"], weak["matched_cwe"], weak["anchor"]) == (
+        ["CWE-80", "CWE-862"],
+        "CWE-80",
+        "CWE-74",
+    )
+    assert weak["advisories"] == [{"ghsa": GHSA, "cwe_ids": ["CWE-80", "CWE-862"]}]
+    [kind] = work.rows("cve_sample", "package_types.jsonl")
+    assert (kind["version"], kind["rule"], kind["matched_classifier"]) == (
         "1.0",
         "CLASSIFIER_PREFIX",
         "Framework :: Django",
@@ -1154,21 +1268,29 @@ def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
     [picked] = work.rows("cve_sample", "sample.jsonl")
     assert (picked["cve_id"], picked["distribution"]) == (CVE, "fixture-lib")
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    assert report["groups"]["web_http"] == {
+    assert report["groups"]["injection"] == {
         "frame_pairs": 1,
+        "frame_cves": 1,
         "frame_distributions": 1,
-        "quota": 1,
+        "quota_per_wave": 1,
         "selected": 1,
+        "selected_by_wave": [1],
         "shortfall": 0,
+        "package_types": {"web_http": 1},
     }
-    assert report["groups"]["data"]["frame_pairs"] == 0
+    assert weak["pillars"] == ["CWE-284", "CWE-707"]
+    pillars = {"CWE-284": 1, "CWE-707": 1}
+    assert report["pillar_pairs"] == {"frame": pillars, "sample": pillars}
+    assert report["groups"]["no_cwe"]["frame_pairs"] == 0
+    assert report["cwe_catalog"]["version"] == "9.9"
     assert "cve_sample" in step09_lookup.verify(work)["verified_stages"]
 
 
 def test_cve_sample_without_upstream_reference_is_not_eligible(work, monkeypatch):
-    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"size": 1})
+    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG | {"wave_size": 1})
     args, _ = cve_fixture(work)
     step01_cves.collect(work, **args)
+    stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
     step02_cve_sample.collect(work, fetch=False)
     [frame] = work.rows("cve_sample", "frame.jsonl")
     assert frame["status"] == "NO_VF_CANDIDATE"

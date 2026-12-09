@@ -7,7 +7,9 @@
   "changelog": [
     "v2-draft (2026-12-09): moved Discovery and screening constants from step02_eda.py into this file; capped the search window and screened revisions at the cutoff; split exposure levels; added require_clean_source.",
     "v2-draft (2026-12-09): added the cve_sample block for rule-based CVE sampling (step02_cve_sample).",
-    "v2-draft (2026-12-09): added 'Environment :: Web Environment' to the web_http group; the pilot draw found 23 web distributions (sanic, flask-admin, websockets ...) that declare only this classifier and fell into 'other'."
+    "v2-draft (2026-12-09): added 'Environment :: Web Environment' to the web_http group; the pilot draw found 23 web distributions (sanic, flask-admin, websockets ...) that declare only this classifier and fell into 'other'.",
+    "v2-draft (2026-12-09): stratify the CVE sample by CWE weakness type instead of PyPI package type. CWE IDs come from the reviewed GitHub advisories and map to groups through the CWE-1000 hierarchy of the pinned MITRE catalog v5.0. Package type stays as a recorded attribute.",
+    "v2-draft (2026-12-09): dropped the separate pilot. The CVE sample is the main sample, drawn as an ordered list of 10 waves of 21 pairs (floor 2 per stratum per wave) with a stop rule, so the number of CVEs processed follows the query target instead of a guessed funnel yield. Added CWE-1000 pillar counts as a secondary breakdown."
   ],
   "cutoff": "2026-12-01T00:00:00Z",
   "activity_start": "2026-11-01T00:00:00Z",
@@ -43,44 +45,88 @@
     "pycg_iterations": 256
   },
   "cve_sample": {
-    "size": 12,
+    "wave_size": 21,
+    "waves": 10,
     "min_per_group": 2,
     "max_per_cve": 1,
     "max_per_distribution": 2,
+    "cwe_catalog": {
+      "url": "https://cwe.mitre.org/data/xml/cwec_v5.0.xml.zip",
+      "member": "cwec_v5.0.xml",
+      "version": "5.0",
+      "view": "1000"
+    },
     "groups": [
       {
-        "name": "web_http",
-        "classifier_prefixes": [
-          "Topic :: Internet :: WWW/HTTP",
-          "Environment :: Web Environment",
-          "Framework :: Django",
-          "Framework :: Flask",
-          "Framework :: FastAPI",
-          "Framework :: Pyramid",
-          "Framework :: Tornado",
-          "Framework :: Zope",
-          "Framework :: Plone",
-          "Framework :: Wagtail",
-          "Framework :: Bottle",
-          "Framework :: CherryPy",
-          "Framework :: Twisted"
+        "name": "injection",
+        "cwe_anchors": [
+          "CWE-74"
         ]
       },
       {
-        "name": "data",
-        "classifier_prefixes": [
-          "Topic :: Database"
+        "name": "path_resolution",
+        "cwe_anchors": [
+          "CWE-706"
         ]
       },
       {
-        "name": "parsing_serialization",
-        "classifier_prefixes": [
-          "Topic :: Text Processing"
+        "name": "external_reference",
+        "cwe_anchors": [
+          "CWE-610"
+        ]
+      },
+      {
+        "name": "resource_consumption",
+        "cwe_anchors": [
+          "CWE-400"
+        ]
+      },
+      {
+        "name": "access_control",
+        "cwe_anchors": [
+          "CWE-284"
         ]
       }
     ],
-    "fallback_group": "other",
-    "unclassified_group": "unclassified"
+    "fallback_group": "other_weakness",
+    "unclassified_group": "no_cwe",
+    "package_types": {
+      "groups": [
+        {
+          "name": "web_http",
+          "classifier_prefixes": [
+            "Topic :: Internet :: WWW/HTTP",
+            "Environment :: Web Environment",
+            "Framework :: Django",
+            "Framework :: Flask",
+            "Framework :: FastAPI",
+            "Framework :: Pyramid",
+            "Framework :: Tornado",
+            "Framework :: Zope",
+            "Framework :: Plone",
+            "Framework :: Wagtail",
+            "Framework :: Bottle",
+            "Framework :: CherryPy",
+            "Framework :: Twisted"
+          ]
+        },
+        {
+          "name": "data",
+          "classifier_prefixes": [
+            "Topic :: Database"
+          ]
+        },
+        {
+          "name": "parsing_serialization",
+          "classifier_prefixes": [
+            "Topic :: Text Processing"
+          ]
+        }
+      ],
+      "fallback": "other",
+      "unclassified": "unclassified"
+    },
+    "stop_rule": "Process whole waves in wave order. After each wave has passed Step 6, stop when the eligible queries from all processed waves reach query_limit; otherwise start the next wave. Never process part of a wave. Unprocessed waves are reported as drawn but not processed."
   },
   "rationale": {
     "cutoff": "Shared observation time for the CVE List, reviewed advisories, PyPI files and downstream revisions. Fixed by the Step 1 snapshot.",
@@ -99,11 +145,14 @@
     "analysis.pyflow_iterations": "PROVISIONAL. Choose from the development-cohort saturation curve with equal time and memory for all backends (section III.5).",
     "analysis.pycg_iterations": "PROVISIONAL. About 195 times lower than pyflow_iterations; recalibrate under the same rule before comparing backends.",
     "activity_archive_start": "PROVISIONAL. Selects one hour of OpenDigger archives, which ties the activity frame to the time zones active in that hour. Widen to [activity_start, cutoff) or report this frame as comparison only (proposal section III.3).",
-    "cve_sample.size": "PILOT. 12 pairs to measure funnel yields before the main size is derived (proposal sections V and III.6).",
-    "cve_sample.min_per_group": "Floor of 2 pairs per non-empty group so every group yields at least two observations in the pilot; the rest is proportional to group frame size.",
+    "cve_sample.min_per_group": "Floor of 2 pairs per non-empty stratum per wave, so every stratum is observed in every wave and small strata (no_cwe) reach a usable count after a few waves. Floors over-represent small strata; analysis weights each stratum by frame_pairs / processed pairs.",
     "cve_sample.max_per_cve": "One slot per CVE, so a CVE affecting several distributions does not take several slots.",
     "cve_sample.max_per_distribution": "At most 2 CVEs per distribution, so large frameworks with many advisories do not dominate the sample (proposal III.1).",
-    "cve_sample.groups": "Rule-based grouping by PyPI Trove classifiers of the newest affected release; the first matching group wins on a ' :: ' boundary. Web frameworks are listed by name because 'Framework ::' also covers non-web frameworks such as Pytest or Sphinx. 'Software Development :: Libraries :: Python Modules' is not used for parsing because most packages carry it. 'Environment :: Web Environment' is included because some web frameworks (e.g. sanic) declare only that classifier; since web_http is checked first, a distribution declaring it is web even if it also declares a data or parsing topic.",
-    "cve_sample.unclassified_group": "Distributions without PyPI metadata or without classifiers form their own stratum and are reported, not dropped."
+    "cve_sample.groups": "Strata are weakness types because the sampling unit is a CVE and the outcome (reachability of the vulnerable function) depends on what the vulnerable code does. A pair's CWE IDs are the union of database_specific.cwe_ids over the reviewed advisories that support it. Each CWE maps to the first group, in protocol order, whose anchor is the CWE or one of its ChildOf ancestors in view CWE-1000 of the pinned catalog. Anchors are class-level nodes chosen by mechanism: CWE-74 injection (XSS, SQL, OS command, code), CWE-706 incorrectly resolved name or reference (path traversal, link following), CWE-610 externally controlled reference (SSRF, open redirect, XXE), CWE-400 uncontrolled resource consumption (DoS, ReDoS), CWE-284 improper access control (pillar; authentication and authorization). Narrow mechanisms come before the broad access-control pillar. CWEs outside every anchor form other_weakness; pairs with no CWE form no_cwe. Deprecated or category IDs are kept, reported as unmapped, and match only through no ancestor. The anchor set was chosen after looking at the CWE distribution of this frame and is fixed before any downstream search. As a sensitivity check the report also counts pairs by CWE-1000 pillar, which involves no choice.",
+    "cve_sample.cwe_catalog": "MITRE CWE List v5.0 (released 2026-10-27, before the cutoff), fetched once with a receipt; the loader checks the XML Version attribute.",
+    "cve_sample.package_types": "PyPI Trove classifier rule from the previous draft, kept as a recorded attribute and cross-tabulated per stratum. It does not stratify.",
+    "cve_sample.wave_size": "21 pairs = floor 2 for each of the 7 strata (14) plus 7 allocated proportionally to stratum frame size. Each wave is a complete stratified draw, so any prefix of waves is a valid stratified sample. PROVISIONAL: chosen so that one wave fits one working batch of discovery and review.",
+    "cve_sample.waves": "Upper bound of the ordered list (210 pairs). Drawing more waves costs nothing; the stop rule decides how many are processed. No pilot measured the funnel yield, so the wave design replaces a fixed sample size.",
+    "cve_sample.stop_rule": "Ties the number of processed CVEs to the query target (query_limit) without looking at reachability labels or analyzer results, which come after Step 6."
   }
 }
