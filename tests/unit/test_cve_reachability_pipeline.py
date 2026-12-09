@@ -1773,7 +1773,16 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     files = [(app, "poetry.lock"), (app, "pyproject.toml")]
     stored_lockfile_graphql(work, "blob", files, None, status=502)
     stored_lockfile_graphql(work, "blob", files[:1], {"a0": blob(lock)})
-    stored_lockfile_graphql(work, "blob", files[1:], {"a0": blob('[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n')})
+    truncated = {"object": {"byteSize": 900000, "isTruncated": True, "isBinary": False, "text": None}}
+    stored_lockfile_graphql(work, "blob", files[1:], {"a0": truncated})
+    stored(
+        work,
+        f"github/contents/1/{digest({'path': 'pyproject.toml', 'ref': 'f' * 40})}",
+        step03c_lockfiles.CONTENTS_URL.format(repo="acme/app", path="pyproject.toml"),
+        b'[tool.poetry.dependencies]\npython = "^3.12"\nflask = "3.0.0"\n',
+        params={"ref": "f" * 40},
+        accept="application/vnd.github.raw+json",
+    )
     stored(
         work,
         f"pypi-files/{ARTIFACT}/fixture_lib-1.0-py3-none-any.whl",
@@ -1794,6 +1803,7 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
     assert (report["passed_repositories"], report["passed_pairs"], report["cves_covered"]) == (1, 1, 1)
     assert report["graphql_requests"] == {"tree": 1, "blob": 3} and report["split_requests"] == 1
+    assert report["files_read"] == {"OK": 1, "TRUNCATED": 1} and report["files_read_by_rest"] == {"200": 1}
 
 
 def test_lockfile_helpers_purity_vf_and_depth():

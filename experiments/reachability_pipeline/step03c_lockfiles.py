@@ -13,7 +13,9 @@ Then every dependency file (requirements files, `pyproject.toml`, `Pipfile`,
 `poetry.lock`, `uv.lock`, `Pipfile.lock`) in those folders or a `requirements/`
 folder below them, at most `lockfiles.max_files` per repository, shallowest
 first (`lockfiles.blob_batch_size` files per request). Code Search misses many
-lockfiles beside a manifest it does return. When no tree is returned, the
+lockfiles beside a manifest it does return. A file GraphQL truncates (large
+lockfiles) or fails on is read through the REST contents API at the same
+commit (`raw/github/contents/`). When no tree is returned, the
 files Step 3a found and the root `pyproject.toml` are read.
 
 A repository keeps the first rule it fails, or `PASS`:
@@ -63,6 +65,7 @@ import zipfile
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
+from urllib.parse import quote
 
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
@@ -77,10 +80,11 @@ from .common import (
     print_result,
     read_json,
 )
-from .step03_discovery import EXACT, PARSERS, match_level
+from .step03_discovery import EXACT, PARSERS, get, match_level
 from .step03b_repos import post
 
 STAGE = "lockfiles"
+CONTENTS_URL = "https://api.github.com/repos/{repo}/contents/{path}"
 SETTING_KEYS = ("request_interval_seconds", "compiled_suffixes", "extension_markers", "max_files", "tree_batch_size", "blob_batch_size", "max_folders")
 TREE_FRAGMENT = "fragment T on Tree { entries { path type object { ... on Tree { entries { path type } } } } }"
 LOCKS = ("poetry.lock", "uv.lock", "Pipfile.lock")
@@ -253,6 +257,18 @@ def choose_paths(tree: list[str] | None, hit_paths: set[str], limit: int) -> lis
     return sorted(chosen, key=lambda path: (path.count("/"), path))[:limit]
 
 
+def read_file(raw: RawCapture, repo: dict, path: str, interval: float):
+    """REST contents at the commit before the cutoff, for files GraphQL truncates or fails on."""
+    return get(
+        raw,
+        f"github/contents/{repo['repo_id']}/{digest({'path': path, 'ref': repo['head_before_cutoff']})}",
+        CONTENTS_URL.format(repo=repo["full_name"], path=quote(path)),
+        params={"ref": repo["head_before_cutoff"]},
+        accept="application/vnd.github.raw+json",
+        min_interval=interval,
+    )
+
+
 def archive_names(data: bytes, filename: str) -> dict[str, bytes]:
     """Members of a wheel or sdist that later checks need: .py files, setup.py and compiled markers."""
     members = {}
@@ -415,8 +431,13 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
             blob = (node or {}).get("object")
             status = "FAILED" if alias is None else ("MISSING" if not blob else ("TRUNCATED" if blob["isTruncated"] or blob["text"] is None else "OK"))
             record = {"path": path, "kind": kind_of(path), "status": status, "receipt": receipt, "alias": alias}
-            if status == "OK":
-                text = blob["text"]
+            text = blob["text"] if status == "OK" else None
+            if status in ("TRUNCATED", "FAILED"):
+                file_path, rest = read_file(raw, repo, path, interval)
+                record |= {"fallback_status": rest["status"], "fallback_receipt": raw.evidence(file_path)}
+                if rest["status"] == 200:
+                    text = file_path.read_bytes().decode("utf-8", errors="replace")
+            if text is not None:
                 try:
                     record["entries"] = parse(path, text)
                     record["graph"] = lock_graph(record["kind"], text) if record["kind"] in ("poetry.lock", "uv.lock") else None
@@ -563,6 +584,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         "large_environment_pairs": sum(1 for pair in kept if winners[pair["repo_id"]]["large_environment"]),
         "trees": dict(Counter(row["tree"]["status"] for row in screening)),
         "files_read": dict(Counter(item["status"] for row in screening for item in row["files"])),
+        "files_read_by_rest": dict(Counter(str(item["fallback_status"]) for row in screening for item in row["files"] if "fallback_status" in item)),
         "graphql_requests": {"tree": len(tree_calls), "blob": len(blob_calls)},
         "split_requests": sum(1 for call in tree_calls + blob_calls if not call["resolved"]),
         "passed_pairs": len(kept),
