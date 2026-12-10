@@ -28,6 +28,11 @@ holds on the target (`uv.lock` dependency markers and extras; `poetry.lock`
 dependency `markers`, `python`, `platform`, `optional` and extras, with roots from
 the pyproject; `Pipfile.lock` entry markers, `default` and `develop`). Packages
 that are not from a package index (git, URL, path) are recorded as unsupported.
+Each active package of a uv.lock or poetry.lock also lists the active packages
+it depends on (`requires`, every marker and extra included, an
+over-approximation); Step 4.3 uses these edges to install only the packages on
+a path to a vulnerable release. A Pipfile.lock has no edges
+(`dependency_edges: false`).
 
 Each cohort pair is then checked: its vulnerable distribution must be active at
 the version Step 3c found (`ACTIVE`), else `VERSION_DIFFERS` or `NOT_ACTIVE`; a
@@ -111,11 +116,15 @@ def holds(marker: str | None, env: dict, extras=()) -> bool:
 
 
 def admits(spec: str | None, python: str) -> bool | None:
-    """Whether a Python requirement (PEP 440 or Poetry syntax) admits the version; None when unreadable."""
+    """Whether a Python requirement (PEP 440 or Poetry syntax) admits some patch release of the minor version.
+
+    The image runs the latest patch of each minor version, so `>=3.13.2` admits 3.13. None when unreadable.
+    """
     if not spec or not spec.strip() or spec.strip() == "*":
         return None
     try:
-        return SpecifierSet(_poetry_spec(spec.strip()) or "").contains(f"{python}.0", prereleases=True)
+        specifiers = SpecifierSet(_poetry_spec(spec.strip()) or "")
+        return any(specifiers.contains(f"{python}.{patch}", prereleases=True) for patch in range(30))
     except (InvalidSpecifier, InvalidVersion, ValueError):
         return None
 
@@ -204,7 +213,17 @@ def uv_active(data: dict, env: dict) -> tuple[dict, list, bool]:
             continue
         files = list(package.get("wheels") or []) + ([package["sdist"]] if package.get("sdist") else [])
         active[name] = {"distribution": name, "version": package["version"], "hashes": _hashes(files)}
+    for package in packages:
+        name = canonicalize_name(package["name"])
+        if name in active and active[name]["version"] == package.get("version"):
+            items = deps(package, (package.get("optional-dependencies") or {}).keys())
+            active[name]["requires"] = _requires(name, (item["name"] for item in items), active)
     return active, unsupported, complete
+
+
+def _requires(name: str, names, active: dict) -> list[str]:
+    """Active packages a package depends on, any marker or extra included (an over-approximation of the edges)."""
+    return sorted({canonicalize_name(other) for other in names} & set(active) - {name})
 
 
 def _poetry_roots(pyproject: dict) -> list[tuple[str, object]]:
@@ -304,6 +323,10 @@ def poetry_active(data: dict, pyproject: dict | None, env: dict, python: str) ->
             unsupported.append({"distribution": name, "reason": "NOT_FROM_INDEX", "source": [source.get("type")]})
             continue
         active[name] = {"distribution": name, "version": package["version"], "hashes": _hashes(package.get("files") or [])}
+    for package in packages:
+        name = canonicalize_name(package["name"])
+        if name in active and active[name]["version"] == package.get("version"):
+            active[name]["requires"] = _requires(name, (package.get("dependencies") or {}).keys(), active)
     return active, unsupported, complete
 
 
@@ -469,6 +492,7 @@ def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], confi
             "python": python,
             "markers": env,
             "roots_complete": roots_complete,
+            "dependency_edges": kind != "Pipfile.lock",
             "packages": [active[name] for name in sorted(active)],
             "unsupported": unsupported,
         }

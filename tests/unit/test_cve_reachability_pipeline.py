@@ -2051,10 +2051,16 @@ def test_install_chooses_best_compatible_wheel():
 
 
 def test_install_reads_resolution_and_exact_pins():
-    resolved = "django==4.2.1\n    # via -r requirements.in\nPillow[extra]==10.0.0 ; python_version >= '3'\n--index-url x\n"
+    resolved = (
+        "django==4.2.1  # via -r requirements.in, djangorestframework\n"
+        "djangorestframework==3.15.0  # via -r requirements.in\n"
+        "Pillow[extra]==10.0.0 ; python_version >= '3'  # via -r requirements.in\n"
+        "--index-url x\n"
+    )
     assert step04c_install.parse_resolved(resolved) == [
-        {"distribution": "django", "version": "4.2.1", "hashes": []},
-        {"distribution": "pillow", "version": "10.0.0", "hashes": []},
+        {"distribution": "django", "version": "4.2.1", "hashes": [], "requires": []},
+        {"distribution": "djangorestframework", "version": "3.15.0", "hashes": [], "requires": ["django"]},
+        {"distribution": "pillow", "version": "10.0.0", "hashes": [], "requires": []},
     ]
     platform = {"sys_platform": "linux", "platform_system": "Linux", "platform_machine": "x86_64", "os_name": "posix"}
     lines = ["Django==4.2.1", "pillow>=9", "pywin32==306; sys_platform == 'win32'", "foo==1.*", "Bar===2.0"]
@@ -2080,6 +2086,9 @@ def test_install_marks_pairs_whose_release_is_missing(work):
     result = {
         "python": "3.12",
         "image": {"image": "img:3.12", "digest": "sha256:" + "0" * 64},
+        "scope": "SLICE",
+        "environment_packages": 9,
+        "slice": ["django", "local", "pyyaml"],
         "resolution": None,
         "inventory": {"python_full_version": "3.12.12", "cache_tag": "cpython-312", "sys_platform": "linux", "platform_machine": "x86_64"},
         "packages": [
@@ -2131,3 +2140,45 @@ def test_github_retry_announces_waits(monkeypatch, capsys):
     assert common.github_retry(call, "github/graphql/commit/x.json") == "ok"
     assert waits == [7]
     assert "rate limited (HTTP 429) on github/graphql/commit/x.json; waiting 7 s, retry 1/5" in capsys.readouterr().err
+
+
+def test_install_slice_keeps_paths_to_vulnerable_releases():
+    packages = [
+        {"distribution": "app-sdk", "version": "1", "requires": ["fastmcp", "numpy"]},
+        {"distribution": "fastmcp", "version": "1", "requires": ["authlib", "httpx"]},
+        {"distribution": "authlib", "version": "1", "requires": ["cryptography"]},
+        {"distribution": "cryptography", "version": "1", "requires": []},
+        {"distribution": "httpx", "version": "1", "requires": []},
+        {"distribution": "numpy", "version": "1", "requires": []},
+        {"distribution": "torch", "version": "1", "requires": ["numpy"]},
+    ]
+    assert step04c_install.dependency_slice(packages, {"authlib"}) == {"authlib", "fastmcp", "app-sdk"}
+    assert step04c_install.dependency_slice(packages, {"absent"}) == set()
+
+
+def test_install_full_sample_takes_dev_and_seeded_repos(work):
+    rows = [{"repo_id": str(number), "cohort": "dev" if number < 2 else "cve_discovery"} for number in range(10)]
+    chosen = step04c_install.full_sample(work, rows, {"full_sample_repos": 3})
+    assert {"0", "1"} <= chosen and len(chosen) == 5
+    assert chosen == step04c_install.full_sample(work, list(reversed(rows)), {"full_sample_repos": 3})
+
+
+def test_pins_record_lock_dependency_edges():
+    lock = {
+        "package": [
+            {"name": "app", "version": "0", "source": {"editable": "."}, "dependencies": [{"name": "fastmcp"}]},
+            {"name": "fastmcp", "version": "1", "source": {"registry": "x"}, "dependencies": [{"name": "authlib"}, {"name": "pywin32", "marker": "sys_platform == 'win32'"}]},
+            {"name": "authlib", "version": "2", "source": {"registry": "x"}},
+        ]
+    }
+    env = step04b_pins.marker_environment("3.12", {"sys_platform": "linux", "platform_system": "Linux", "platform_machine": "x86_64", "os_name": "posix"})
+    active, _, _ = step04b_pins.uv_active(lock, env)
+    assert active["fastmcp"]["requires"] == ["authlib"] and active["authlib"]["requires"] == []
+
+
+def test_pins_range_admits_any_patch_of_a_minor_version():
+    assert step04b_pins.admits(">=3.13.2, <3.14", "3.13") is True
+    assert step04b_pins.admits("==3.12.11", "3.12") is True
+    assert step04b_pins.admits(">=3.14", "3.13") is False
+    config = {"python_versions": ["3.12", "3.13", "3.14"], "default_python": "3.12"}
+    assert step04b_pins.choose_python(None, ">=3.14.5, <3.15", config)["version"] == "3.14"

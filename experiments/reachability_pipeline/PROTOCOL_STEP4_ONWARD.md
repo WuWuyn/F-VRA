@@ -101,6 +101,22 @@ Ký hiệu trạng thái: ✅ đã có code · 🟡 đã viết, chưa test/comm
 
 Repo xử lý lần lượt theo thứ tự tham lam của 3c. Wheel dùng chung một kho `raw/wheels/<sha256>.whl`.
 
+**Chỉ cài lát cắt (chốt 2026-12-10, trước mọi kết quả 4.3).** Đường gọi từ code app tới VF chỉ có thể đi qua các package phụ thuộc vào package có lỗ hổng, trực tiếp hoặc bắc cầu. Vì vậy mỗi repo chỉ cài **lát cắt** của nó:
+- các bản có lỗ hổng mà môi trường của repo cài (theo 4.2);
+- mọi package phụ thuộc vào chúng, đi ngược theo cạnh phụ thuộc.
+
+Cạnh phụ thuộc lấy từ:
+- `uv.lock` và `poetry.lock`: bước 4.2 ghi `requires` cho mỗi package, tính cả mọi marker và extra. Đây là ước lượng dư, nên lát cắt chỉ có thể lớn hơn mức cần;
+- repo resolve tại cutoff: ghi chú `# via` của uv.
+
+Repo không có cạnh phụ thuộc (`Pipfile.lock`, `PINS_ONLY`) cài toàn bộ môi trường (`FULL_NO_EDGES`).
+
+Trên v9, 187 repo dùng `uv.lock` chỉ cần 527/19.307 package (3%).
+
+**Mẫu kiểm chứng:** 5 repo dev và 20 repo chọn theo `rank(seed, "full", repo_id)` cài toàn bộ môi trường (`FULL`). Mọi repo đều ghi lát cắt của mình, nên với mẫu này có thể tính reachability trên cả môi trường đầy đủ lẫn lát cắt rồi so sánh.
+
+**Hạn chế:** lát cắt bỏ sót đường gọi qua callback, khi app truyền một đối tượng của package có lỗ hổng vào một package không khai báo phụ thuộc nó, và đường đi qua import không được khai báo.
+
 **Với mỗi repo:**
 1. **Resolve** (chỉ với `RESOLVE_AT_CUTOFF`): chạy `uv pip compile --python-version X --python-platform x86_64-manylinux_2_36 --exclude-newer 2026-12-01T00:00:00Z` **bên trong image đích**.
    - Các pin của package lỗi nằm trong đầu vào nên được giữ nguyên.
@@ -120,7 +136,7 @@ Repo xử lý lần lượt theo thứ tự tham lam của 3c. Wheel dùng chung
 
 **Nhãn cặp:** `ENV_INCOMPLETE` khi bản lỗi không được cài, và cặp này đưa vào Discussion. Package trung gian bị thiếu thì được liệt kê theo repo. Việc nó có nằm trên đường gọi hay không sẽ quyết ở 4.4, dựa trên metadata đã cài.
 
-**Đo chi phí (RQ4):** mỗi repo ghi số wheel, cache hit, byte tải mới, byte lấy từ kho, thời gian tải và thời gian cài. Chi phí khi không chia sẻ là tổng kích thước wheel của từng repo. Với `--cold`, chọn 20 repo theo `rank(seed, "cold", repo_id)` và tải lại vào thư mục trống để kiểm chứng ước lượng.
+**Đo chi phí (RQ4):** mỗi repo ghi số wheel, cache hit, byte tải mới, byte lấy từ kho, thời gian tải và thời gian cài, tính trên tập package thực sự cài (lát cắt hoặc toàn bộ). Chi phí khi không chia sẻ là tổng kích thước wheel của từng repo. Chi phí của môi trường đầy đủ được đo trên mẫu `FULL`. Với `--cold`, chọn 20 repo theo `rank(seed, "cold", repo_id)` và tải lại vào thư mục trống để kiểm chứng ước lượng.
 
 **Ghi một lần:** kết quả mỗi repo (`install/envs/<repo_id>/result.json`, `install/resolve/...`) được ghi một lần rồi phát lại ở các lần chạy sau, nên stage niêm phong không đổi. Lần chạy bị ngắt giữa chừng thì chạy lại từ đầu cho repo đó.
 

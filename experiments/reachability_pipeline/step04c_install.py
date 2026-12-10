@@ -1,4 +1,4 @@
-"""Step 4.3: install each cohort environment in Docker and measure the cost of building it.
+"""Step 4.3: install the dependency slice of each cohort repository in Docker and measure the cost.
 
 Input is the sealed `pins` stage (Step 4.2): for every cohort repository, its
 target Python version and either the packages its lockfile installs on the
@@ -6,6 +6,22 @@ target (`LOCKED`) or the requirement lines to resolve at the cutoff
 (`RESOLVE_AT_CUTOFF`). Repositories are processed one at a time in the greedy
 order of Step 3c, so a release shared with an earlier repository comes from the
 shared wheel store (decided 2026-12-10).
+
+Scope (`install.scope`, decided 2026-12-10 before any Step 4.3 result). A call
+path from application code to a vulnerable function can only pass through
+packages that depend on the vulnerable package, directly or through others.
+So a repository installs its slice: the vulnerable releases of its pairs that
+its environment installs (Step 4.2) and every package that depends on one of
+them. The edges come from the lockfile (Step 4.2 `requires`: uv.lock and
+poetry.lock dependencies, every marker and extra included, which can only add
+packages) or from the `# via` notes of the cutoff resolution. A repository
+without edges (Pipfile.lock, `PINS_ONLY`) installs its whole environment
+(`FULL_NO_EDGES`). To check the slice, the development cohort and
+`install.full_sample_repos` repositories chosen by `rank(seed, "full",
+repo_id)` install their whole environment (`FULL`); every repository records
+its slice, so reachability can be computed on both sets for the sample. Paths
+the slice misses (a callback through a package that does not declare the
+vulnerable one, or an undeclared import) are a limitation.
 
 For each repository:
 
@@ -16,7 +32,8 @@ For each repository:
    vulnerable releases are part of the input, so they are kept. An sdist whose
    metadata uv must build is built inside the container for its metadata only,
    never on the host, and is not installed (step 2). The input, output, log, uv
-   version and command are stored once under `install/resolve/<repo_id>/`. When
+   version and command are stored once under `install/resolve/<repo_id>/`; the
+   output keeps uv's `# via` notes (`--annotation-style line`). When
    the lines cannot be resolved together (the repository pins releases that
    conflict, as a frozen environment installed piece by piece can), the
    repository is labelled `PINS_ONLY` and its exact `name==version` lines whose
@@ -96,7 +113,7 @@ from .step04b_pins import holds, marker_environment
 
 STAGE = "install"
 PINS = "pins"
-SETTING_KEYS = ("image", "docker_platform", "glibc", "uv_python_platform", "exclude_newer", "index_url", "cold_rebuild_repos")
+SETTING_KEYS = ("image", "docker_platform", "glibc", "uv_python_platform", "exclude_newer", "index_url", "cold_rebuild_repos", "scope", "full_sample_repos")
 
 INSTALL_SCRIPT = """set -u
 uv venv /env --python python >/out/venv.log 2>&1
@@ -201,15 +218,52 @@ def choose_artifact(entries: list[dict], name: str, version: str, priority: dict
 
 
 def parse_resolved(text: str) -> list[dict]:
-    packages = []
+    """Packages of a `uv pip compile --annotation-style line` output, with the edges its `# via` notes give."""
+    packages, parents = {}, {}
     for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line or line.startswith("-"):
+        body, _, note = line.partition("#")
+        body = body.strip()
+        if not body or body.startswith("-"):
             continue
-        name, separator, version = line.partition("==")
-        if separator:
-            packages.append({"distribution": canonicalize_name(name.split("[")[0].strip()), "version": version.split(";")[0].strip(), "hashes": []})
-    return sorted(packages, key=lambda item: item["distribution"])
+        name, separator, version = body.partition("==")
+        if not separator:
+            continue
+        name = canonicalize_name(name.split("[")[0].strip())
+        packages[name] = version.split(";")[0].strip()
+        via = note.strip().removeprefix("via").strip()
+        parents[name] = {canonicalize_name(item.strip().split("[")[0]) for item in via.split(",") if item.strip() and not item.strip().startswith("-")}
+    requires = {name: set() for name in packages}
+    for child, found in parents.items():
+        for parent in found & set(packages):
+            requires[parent].add(child)
+    return [
+        {"distribution": name, "version": packages[name], "hashes": [], "requires": sorted(requires[name])}
+        for name in sorted(packages)
+    ]
+
+
+def dependency_slice(packages: list[dict], targets: set[str]) -> set[str]:
+    """The targets and every package that depends on one of them, directly or through others."""
+    parents: dict[str, set] = {}
+    for item in packages:
+        for child in item.get("requires") or []:
+            parents.setdefault(child, set()).add(canonicalize_name(item["distribution"]))
+    present = {canonicalize_name(item["distribution"]) for item in packages}
+    keep = set(targets) & present
+    stack = list(keep)
+    while stack:
+        for parent in parents.get(stack.pop(), ()):
+            if parent not in keep:
+                keep.add(parent)
+                stack.append(parent)
+    return keep
+
+
+def full_sample(work: Workspace, rows: list[dict], config: dict) -> set[str]:
+    """Repositories installed in full to check the slice: the development cohort and a seeded sample of the rest."""
+    dev = {row["repo_id"] for row in rows if row["cohort"] != "cve_discovery"}
+    rest = sorted((row for row in rows if row["repo_id"] not in dev), key=lambda row: rank(work.seed, "full", row["repo_id"]))
+    return dev | {row["repo_id"] for row in rest[: config["full_sample_repos"]]}
 
 
 def exact_pins(lines: list[str], python: str, platform: dict) -> list[dict]:
@@ -242,7 +296,7 @@ def resolve(work: Workspace, row: dict, image: dict, config: dict, *, run: bool)
         "uv", "pip", "compile", "/in/requirements.in", "--output-file", "/out/resolved.txt",
         "--python-version", row["python"]["version"], "--python-platform", config["uv_python_platform"],
         "--exclude-newer", config["exclude_newer"], "--index-url", config["index_url"],
-        "--no-header", "--no-annotate", "--no-config", "--quiet",
+        "--no-header", "--annotation-style", "line", "--no-config", "--quiet",
     ]
     with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
         done = subprocess.run(
@@ -339,7 +393,7 @@ def docker_install(work: Workspace, wheels: list[tuple[str, Path]], image: dict,
     return {"docker_returncode": done.returncode, "install_status": status or "no_status", "failed_wheels": sorted(failed), "inventory": inventory, "install_seconds": seconds}
 
 
-def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, run: bool) -> dict:
+def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, run: bool, full: bool = False) -> dict:
     """Plan, download and install one repository once; replay the stored result afterwards."""
     folder = work.path(f"{STAGE}/envs/{row['repo_id']}")
     result_path = folder / "result.json"
@@ -360,6 +414,14 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
             packages = [item | {"source": "pins_only"} for item in exact_pins(row["requirements"], python, work.config["pins"]["platform"])]
     else:
         packages = [item | {"source": "lock"} for item in row["packages"]]
+    edges = row["status"] == "LOCKED" and row.get("dependency_edges", False) or bool(resolution and resolution["returncode"] == 0)
+    targets = {canonicalize_name(check["distribution"]) for check in row.get("pair_checks", []) if check["installed_on_target"]}
+    in_slice = dependency_slice(packages, targets) if edges else {canonicalize_name(item["distribution"]) for item in packages}
+    if full or not edges or config["scope"] == "full":
+        scope = "FULL" if full or config["scope"] == "full" else "FULL_NO_EDGES"
+    else:
+        scope = "SLICE"
+        packages = [item for item in packages if canonicalize_name(item["distribution"]) in in_slice]
     priority = target_tags(python, config["glibc"])
     plan, wheels = [], []
     downloaded = from_store = total = 0
@@ -406,6 +468,9 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
         "repo_id": row["repo_id"],
         "python": python,
         "image": image,
+        "scope": scope,
+        "environment_packages": len(row.get("packages") or []) if row["status"] == "LOCKED" else (len(resolution["packages"]) if resolution else 0),
+        "slice": sorted(in_slice),
         "resolution": resolution and {key: resolution[key] for key in ("uv", "command", "image_digest", "returncode", "log")},
         "packages": plan,
         "docker_returncode": installed["docker_returncode"],
@@ -459,6 +524,7 @@ def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
     ] + [
         {"distribution": item.get("distribution") or item.get("line"), "version": None, "reason": item["reason"]}
         for item in row.get("unsupported", [])
+        if result["scope"] != "SLICE" or item.get("distribution") in result["slice"]
     ]
     installed = {(entry["distribution"], entry["version"]) for entry in packages if entry["installed"]}
     if not packages:
@@ -481,6 +547,8 @@ def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
             {
                 "environment": environment,
                 "capture_method": "docker run --network none; uv pip install --no-deps --no-index --offline; importlib.metadata inventory",
+                "scope": result["scope"],
+                "slice": result["slice"],
                 "packages": [
                     {"distribution": entry["distribution"], "version": entry["version"], "artifact_sha256": entry["artifact_sha256"]}
                     for entry in packages
@@ -498,6 +566,9 @@ def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
         "resolution": None if not result["resolution"] else ("RESOLVED" if result["resolution"]["returncode"] == 0 else "PINS_ONLY"),
         "python": result["python"],
         "environment": environment,
+        "scope": result["scope"],
+        "environment_packages": result["environment_packages"],
+        "slice_packages": len(result["slice"]),
         "packages": len(packages),
         "installed_packages": len(installed),
         "missing": missing,
@@ -569,17 +640,18 @@ def collect(work: Workspace, *, run: bool, cold: bool = False, limit: int | None
     raw = RawCapture(work, run)
     results, rows = {}, []
     selected = pins[:limit] if limit else pins
+    full = full_sample(work, pins, config)
     for number, row in enumerate(selected, start=1):
-        results[row["repo_id"]] = install_repo(work, raw, row, config, run=run)
+        results[row["repo_id"]] = install_repo(work, raw, row, config, run=run, full=row["repo_id"] in full)
         cost = results[row["repo_id"]]["cost"]
         print(
-            f"Step 4.3   {number}/{len(selected)}   {row['repo']}   wheels {cost['wheels']}, hits {cost['cache_hits']}, "
+            f"Step 4.3   {number}/{len(selected)}   {row['repo']}   {results[row['repo_id']]['scope']}, wheels {cost['wheels']}, hits {cost['cache_hits']}, "
             f"{cost['bytes_downloaded'] / 2**20:.1f} MiB new, {cost['install_seconds']} s install",
             flush=True,
         )
         rows.append(summarize(work, row, results[row["repo_id"]], config))
     if limit:
-        return {"probe": True, "repositories": [{key: row[key] for key in ("repo", "status", "packages", "installed_packages", "cost")} | {"missing": row["missing"][:10]} for row in rows]}
+        return {"probe": True, "repositories": [{key: row[key] for key in ("repo", "status", "scope", "environment_packages", "slice_packages", "packages", "installed_packages", "cost")} | {"missing": row["missing"][:10]} for row in rows]}
     cold_rows = cold_rebuild(work, selected, results, config, run=run) if cold or work.path(f"{STAGE}/cold").is_dir() else []
     costs = [row["cost"] for row in rows]
     pairs = [check for row in rows for check in row["pair_checks"] if check["installed_on_target"]]
@@ -590,6 +662,10 @@ def collect(work: Workspace, *, run: bool, cold: bool = False, limit: int | None
         "resolved_at_cutoff": sum(row["resolved_at_cutoff"] for row in rows),
         "resolution": dict(Counter(row["resolution"] for row in rows if row["resolution"])),
         "python": dict(Counter(row["python"] for row in rows)),
+        "scope": dict(Counter(row["scope"] for row in rows)),
+        "full_sample": sorted(row["repo"] for row in rows if row["scope"] == "FULL"),
+        "environment_packages": sum(row["environment_packages"] for row in rows),
+        "slice_packages": sum(row["slice_packages"] for row in rows),
         "packages": sum(row["packages"] for row in rows),
         "installed_packages": sum(row["installed_packages"] for row in rows),
         "missing_by_reason": dict(Counter(item["reason"] for row in rows for item in row["missing"])),
