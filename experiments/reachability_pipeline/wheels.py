@@ -27,12 +27,28 @@ def target_tags(python: str, glibc: list[int]) -> dict[Tag, int]:
     return priority
 
 
+def _index(name: str, entry: dict, cutoff) -> dict:
+    """index_artifact, also for the legacy .tar.bz2 sdists (Twisted 20.3.0) that the sdist name parser refuses."""
+    filename = entry["filename"]
+    if filename.endswith(".tar.bz2"):
+        return index_artifact(name, entry | {"filename": filename[: -len(".tar.bz2")] + ".tar.gz"}, cutoff) | {"filename": filename}
+    return index_artifact(name, entry, cutoff)
+
+
+def built_wheel_fits(filename: str, priority: dict) -> bool:
+    """A wheel built inside the target image fits it when a tag is in the priority, or when it is the image's own
+    plain `linux_x86_64` platform for an interpreter and ABI the target accepts (setuptools never tags manylinux)."""
+    tags = parse_wheel_filename(filename)[3]
+    pairs = {(tag.interpreter, tag.abi) for tag in priority}
+    return any(tag in priority or (tag.platform == "linux_x86_64" and (tag.interpreter, tag.abi) in pairs) for tag in tags)
+
+
 def choose_artifact(entries: list[dict], name: str, version: str, priority: dict, cutoff, lock_hashes: list[str]) -> dict:
     """The wheel to install for one pinned package, or the reason there is none."""
     files = []
     for entry in entries:
         try:
-            indexed = index_artifact(name, entry, cutoff)
+            indexed = _index(name, entry, cutoff)
         except (KeyError, TypeError, ValueError):
             continue
         try:

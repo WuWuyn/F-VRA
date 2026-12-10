@@ -2175,6 +2175,61 @@ def test_install_builds_sdist_once_inside_the_image(work, monkeypatch, tmp_path)
     assert failed["status"] == "BUILD_FAILED"
 
 
+def test_install_retries_failed_build_with_era_requirements(work, monkeypatch, tmp_path):
+    sdist_bytes = b"old sdist"
+    sha = hashlib.sha256(sdist_bytes).hexdigest()
+    stored = tmp_path / "raw" / "old-0.4.tar.gz"
+    stored.parent.mkdir()
+    stored.write_bytes(sdist_bytes)
+
+    class Raw:
+        def get(self, name, url):
+            return stored, {"status": 200, "artifact": {"sha256": sha}}
+
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        if "UV_EXCLUDE_NEWER=2026-12-01T00:00:00Z" in command:
+            return subprocess.CompletedProcess(command, 2, "", "ImportError: cannot import name 'convert_path'")
+        out = Path(next(item for item in command if item.endswith(":/out")).rsplit(":/out", 1)[0])
+        (out / "dist").mkdir()
+        (out / "dist" / "old-0.4-cp312-cp312-linux_x86_64.whl").write_bytes(b"wheel")
+        return subprocess.CompletedProcess(command, 0, "built", "")
+
+    monkeypatch.setattr(step04c_install.subprocess, "run", fake_run)
+    work.path("install").mkdir(parents=True, exist_ok=True)
+    sdist = {"filename": "old-0.4.tar.gz", "artifact_sha256": sha, "url": "https://files.example/old-0.4.tar.gz", "upload_time": "2021-07-12T10:00:00.5Z"}
+    image = {"python": "3.12", "image": "img:3.12", "digest": "sha256:" + "0" * 64}
+    config = {
+        "docker_platform": "linux/amd64", "exclude_newer": "2026-12-01T00:00:00Z", "index_url": "https://pypi.org/simple",
+        "build_retry": "era", "python_released": {"3.12": "2023-10-02T00:00:00Z"},
+    }
+    priority = step04c_install.target_tags("3.12", [2, 36])
+    built = step04c_install.build_sdist(work, Raw(), sdist, image, config, priority, run=True)
+    # The second attempt uses the later of the sdist upload and the Python release; linux_x86_64 from the image fits.
+    assert "UV_EXCLUDE_NEWER=2023-10-02T00:00:00Z" in calls[1]
+    assert built["status"] == "BUILT" and not built["pure"] and len(built["attempts"]) == 2
+    assert built["attempts"][0]["returncode"] == 2 and built["exclude_newer"] == "2023-10-02T00:00:00Z"
+    # Without the retry rule a failure is final; an sdist newer than the Python uses its own upload date.
+    assert step04c_install.build_dates(sdist, "3.12", config | {"build_retry": None}) == ["2026-12-01T00:00:00Z"]
+    assert step04c_install.build_dates(sdist, "3.8", config | {"python_released": {"3.8": "2019-10-14T00:00:00Z"}})[1] == "2021-07-12T10:00:00Z"
+    # A built wheel for another interpreter does not fit.
+    assert not step04c_install.built_wheel_fits("old-0.4-cp311-cp311-linux_x86_64.whl", priority)
+    assert not step04c_install.built_wheel_fits("old-0.4-cp312-cp312-linux_aarch64.whl", priority)
+
+
+def test_choose_artifact_accepts_tar_bz2_sdists():
+    cutoff = step04c_install.utc("2026-12-01T00:00:00Z")
+    entry = {
+        "filename": "Twisted-20.3.0.tar.bz2", "hashes": {"sha256": "a" * 64}, "upload-time": "2020-03-13T00:00:00Z",
+        "url": "https://files.example/Twisted-20.3.0.tar.bz2",
+    }
+    wheel = entry | {"filename": "Twisted-20.3.0-cp37-cp37m-manylinux1_x86_64.whl", "hashes": {"sha256": "b" * 64}}
+    choice = step04c_install.choose_artifact([entry, wheel], "twisted", "20.3.0", step04c_install.target_tags("3.12", [2, 36]), cutoff, [])
+    assert choice["status"] == "NO_COMPATIBLE_WHEEL" and choice["sdist"]["filename"] == "Twisted-20.3.0.tar.bz2"
+
+
 def test_install_counts_wheels_built_from_sdists(work):
     config = {"glibc": [2, 36]}
     row = {

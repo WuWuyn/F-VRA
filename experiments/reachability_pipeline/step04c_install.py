@@ -54,7 +54,12 @@ For each repository:
    `install.exclude_newer`; no C compiler), stored under
    `install/builds/<sdist sha256>-py<X>/` and installed as `BUILT_FROM_SDIST`.
    Without edges only the vulnerable releases are built. A failed build keeps
-   the reason and adds `build: BUILD_FAILED` (or `BUILD_INCOMPATIBLE`).
+   the reason and adds `build: BUILD_FAILED` (or `BUILD_INCOMPATIBLE`). Since
+   v12 a `.tar.bz2` sdist counts, a wheel tagged with the image's own
+   `linux_x86_64` platform fits, and with `install.build_retry: era` a failed
+   build is tried once more with build requirements no newer than the later of
+   the sdist upload and the Python release (`install.python_released`); every
+   attempt is recorded.
 3. Download. Each chosen wheel is fetched once into the shared store
    `raw/wheels/<sha256>.whl` and checked against its hash. A wheel already in
    the store is a cache hit. Bytes downloaded, bytes served from the store and
@@ -115,11 +120,12 @@ from .common import (
     print_result,
     rank,
     read_json,
+    utc,
     write_once,
 )
 from .step01_cves import capture_index
 from .step04b_pins import holds, marker_environment
-from .wheels import choose_artifact, target_tags
+from .wheels import built_wheel_fits, choose_artifact, target_tags
 
 STAGE = "install"
 PINS = "pins"
@@ -312,6 +318,19 @@ def _docker_path(path: Path) -> str:
 BUILD_TIMEOUT = 1800
 
 
+def build_dates(sdist: dict, python: str, config: dict) -> list[str]:
+    """The UV_EXCLUDE_NEWER of each build attempt: the cutoff first, then, after a failure, the build requirements of the
+    later of the sdist upload and the target Python release (an old setup.py that the current setuptools no longer
+    runs; never older than the Python, whose setuptools must already support it)."""
+    dates = [config["exclude_newer"]]
+    released = config.get("python_released", {}).get(python)
+    if config.get("build_retry") == "era" and sdist.get("upload_time") and released:
+        era = max(utc(sdist["upload_time"]), utc(released))
+        if era < utc(config["exclude_newer"]):
+            dates.append(era.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return dates
+
+
 def build_sdist(work: Workspace, raw: RawCapture, sdist: dict, image: dict, config: dict, priority: dict, *, run: bool) -> dict:
     """Build one sdist into a wheel for one Python version, once; replay the stored result afterwards.
 
@@ -337,44 +356,50 @@ def build_sdist(work: Workspace, raw: RawCapture, sdist: dict, image: dict, conf
         "uv", "build", "--wheel", "--no-config", "--python", "python", "--out-dir", "/out/dist",
         f"/in/{sdist['filename']}",
     ]
-    started = monotonic()
-    with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
-        out = Path(scratch)
-        try:
-            done = subprocess.run(
-                [
-                    "docker", "run", "--rm", "--platform", config["docker_platform"],
-                    "-e", "UV_NO_PROGRESS=1", "-e", f"UV_EXCLUDE_NEWER={config['exclude_newer']}",
-                    "-e", f"UV_INDEX_URL={config['index_url']}",
-                    "-v", f"{_docker_path(source.parent)}:/in:ro", "-v", f"{_docker_path(out)}:/out",
-                    _pinned(image), *command,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=BUILD_TIMEOUT,
-            )
-            returncode, log = done.returncode, done.stdout + done.stderr
-        except subprocess.TimeoutExpired as error:
-            returncode, log = None, f"timed out after {BUILD_TIMEOUT} s\n{error.stdout or ''}{error.stderr or ''}"
-        seconds = round(monotonic() - started, 2)
-        built = sorted((out / "dist").glob("*.whl")) if (out / "dist").is_dir() else []
-        write_once(folder / "build.log", log.encode() if isinstance(log, str) else log)
-        result = {"sdist": sdist, "python": python, "image_digest": image["digest"], "command": command, "returncode": returncode, "build_seconds": seconds, "log": work.ref(folder / "build.log")}
-        if returncode != 0 or len(built) != 1:
+    result = {"sdist": sdist, "python": python, "image_digest": image["digest"], "command": command, "attempts": []}
+    for attempt, exclude_newer in enumerate(build_dates(sdist, python, config)):
+        started = monotonic()
+        with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
+            out = Path(scratch)
+            try:
+                done = subprocess.run(
+                    [
+                        "docker", "run", "--rm", "--platform", config["docker_platform"],
+                        "-e", "UV_NO_PROGRESS=1", "-e", f"UV_EXCLUDE_NEWER={exclude_newer}",
+                        "-e", f"UV_INDEX_URL={config['index_url']}",
+                        "-v", f"{_docker_path(source.parent)}:/in:ro", "-v", f"{_docker_path(out)}:/out",
+                        _pinned(image), *command,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=BUILD_TIMEOUT,
+                )
+                returncode, log = done.returncode, done.stdout + done.stderr
+            except subprocess.TimeoutExpired as error:
+                returncode, log = None, f"timed out after {BUILD_TIMEOUT} s\n{error.stdout or ''}{error.stderr or ''}"
+            seconds = round(monotonic() - started, 2)
+            built = sorted((out / "dist").glob("*.whl")) if (out / "dist").is_dir() else []
+            log_path = folder / ("build.log" if attempt == 0 else f"build-{attempt + 1}.log")
+            write_once(log_path, log.encode() if isinstance(log, str) else log)
+            result["attempts"].append({"exclude_newer": exclude_newer, "returncode": returncode, "build_seconds": seconds, "log": work.ref(log_path)})
+            result |= {"returncode": returncode, "exclude_newer": exclude_newer, "log": work.ref(log_path)}
+            if returncode == 0 and len(built) == 1 and not built_wheel_fits(built[0].name, priority):
+                result |= {"status": "BUILD_INCOMPATIBLE", "filename": built[0].name}
+                break
+            if returncode == 0 and len(built) == 1:
+                target = folder / built[0].name
+                write_once(target, built[0].read_bytes())
+                result |= {
+                    "status": "BUILT",
+                    "filename": built[0].name,
+                    "artifact_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                    "size": target.stat().st_size,
+                    "wheel": work.ref(target),
+                    "pure": any(tag.abi == "none" and tag.platform == "any" for tag in parse_wheel_filename(built[0].name)[3]),
+                }
+                break
             result["status"] = "BUILD_FAILED"
-        elif not any(tag in priority for tag in parse_wheel_filename(built[0].name)[3]):
-            result |= {"status": "BUILD_INCOMPATIBLE", "filename": built[0].name}
-        else:
-            target = folder / built[0].name
-            write_once(target, built[0].read_bytes())
-            result |= {
-                "status": "BUILT",
-                "filename": built[0].name,
-                "artifact_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-                "size": target.stat().st_size,
-                "wheel": work.ref(target),
-                "pure": any(tag.abi == "none" and tag.platform == "any" for tag in parse_wheel_filename(built[0].name)[3]),
-            }
+    result["build_seconds"] = round(sum(item["build_seconds"] for item in result["attempts"]), 2)
     write_once(result_path, json_bytes(result))
     return result
 
@@ -463,7 +488,7 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
         choice = choose_artifact(entries, name, item["version"], priority, work.cutoff, item.get("hashes") or [])
         entry = {"distribution": name, "version": item["version"], "source": item["source"], "status": choice["status"]}
         if choice["sdist"]:
-            entry["sdist"] = {key: choice["sdist"][key] for key in ("filename", "artifact_sha256", "url")}
+            entry["sdist"] = {key: choice["sdist"][key] for key in ("filename", "artifact_sha256", "url", "upload_time")}
         artifact = choice["artifact"]
         lock_hashes = item.get("hashes") or []
         if (
