@@ -20,6 +20,12 @@ Pipfile.lock `python_version`) when it is one of `pins.python_versions`;
 otherwise `pins.default_python` if the declared range (uv.lock
 `requires-python`, poetry.lock `python-versions`, pyproject) admits it;
 otherwise the highest listed version the range admits; otherwise the default.
+Without an explicit version, every listed version the range admits is tried:
+the one that installs (or, without a lockfile, pins) the most cohort pairs
+wins; with `pins.prefer_wheels`, a tie goes to the version for which PyPI has a
+compatible wheel (Step 4.3 tag rule, uploaded before the cutoff, within the
+lockfile hashes) for the most of those pairs (`source: wheels`); then the range
+rule. The PyPI index is read from `raw/` (`--fetch` captures a missing one).
 
 Active packages. A lockfile lists packages for every platform and Python. The
 active set is the closure from the project's own dependencies, every extra and
@@ -62,7 +68,8 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
-from .common import EvidenceError, Workspace, parser, print_result, read_json
+from .common import EvidenceError, RawCapture, Workspace, parser, print_result, read_json
+from .step01_cves import capture_index
 from .step03_discovery import _poetry_spec
 from .step03c_lockfiles import STAGE as LOCKFILES
 from .step03c_lockfiles import kind_of
@@ -441,7 +448,22 @@ def _pyproject_python(pyproject: dict | None) -> str | None:
     return python if isinstance(python, str) else None
 
 
-def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], config: dict) -> dict:
+def pick_python(base: dict, spec: str | None, candidates: list[str], installed, with_wheel=None) -> dict:
+    """The candidate that installs the most cohort pairs, then has a compatible wheel for most of them, then comes first.
+
+    `with_wheel` is None when wheels are not checked (only the pair count decides).
+    """
+    by_pairs = max(candidates, key=lambda version: (installed(version), -candidates.index(version)))
+    best = by_pairs
+    if with_wheel is not None:
+        best = max(candidates, key=lambda version: (installed(version), with_wheel(version), -candidates.index(version)))
+    if best == base["version"]:
+        return base
+    return {"version": best, "source": "cohort_pairs" if best == by_pairs else "wheels", "declared": spec}
+
+
+def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], config: dict, wheel_ok=None) -> dict:
+    """`wheel_ok(python, distribution, version, hashes)` says whether PyPI has a compatible wheel; None skips the check."""
     row = {key: project[key] for key in ("repo_id", "repo", "commit_sha", "cohort")}
     locks = [path for path in files if kind_of(path) in LOCK_KINDS]
     pinned_in = Counter(pair["file"] for pair in pairs)
@@ -482,8 +504,18 @@ def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], confi
                 active = results[version][1]
                 return sum(1 for pair in pairs if (found := active.get(canonicalize_name(pair["distribution"]))) and Version(found["version"]) == Version(pair["version"]))
 
-            best = max(candidates, key=lambda version: (installed(version), -candidates.index(version)))
-            python = base if best == base["version"] else {"version": best, "source": "cohort_pairs", "declared": spec}
+            def with_wheel(version):
+                active = results[version][1]
+                return sum(
+                    1
+                    for pair in pairs
+                    if (found := active.get(canonicalize_name(pair["distribution"])))
+                    and Version(found["version"]) == Version(pair["version"])
+                    and wheel_ok(version, canonicalize_name(pair["distribution"]), found["version"], found.get("hashes") or [])
+                )
+
+            python = pick_python(base, spec, candidates, installed, with_wheel if wheel_ok else None)
+            best = python["version"]
             env, active, unsupported, roots_complete = results[best]
         except PARSE_ERRORS + (tomllib.TOMLDecodeError,) as error:
             return row | {"status": "PARSE_ERROR", "error": f"{type(error).__name__}: {error}"[:300]}
@@ -525,15 +557,39 @@ def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], confi
         pyproject = tomllib.loads(files[pyproject_path].decode("utf-8-sig")) if pyproject_path in files else None
     except PARSE_ERRORS + (tomllib.TOMLDecodeError,):
         pyproject = None
-    python = choose_python(_explicit_python(files, folder, None), _pyproject_python(pyproject), config)
-    env = marker_environment(python["version"], config["platform"])
-    declared = defaultdict(set)
-    for line in lines:
-        requirement = Requirement(line)
-        if requirement.marker is None or holds(str(requirement.marker), env):
-            specifiers = list(requirement.specifier)
-            if len(specifiers) == 1 and specifiers[0].operator in ("==", "==="):
-                declared[canonicalize_name(requirement.name)].add(specifiers[0].version)
+    spec = _pyproject_python(pyproject)
+    base = choose_python(_explicit_python(files, folder, None), spec, config)
+
+    def pins_on(version):
+        env = marker_environment(version, config["platform"])
+        found = defaultdict(set)
+        for line in lines:
+            requirement = Requirement(line)
+            if requirement.marker is None or holds(str(requirement.marker), env):
+                specifiers = list(requirement.specifier)
+                if len(specifiers) == 1 and specifiers[0].operator in ("==", "==="):
+                    found[canonicalize_name(requirement.name)].add(specifiers[0].version)
+        return env, found
+
+    # As for a lockfile: without an explicit version, every admitted version is tried (markers can change the pins).
+    candidates = [base["version"]]
+    if base["source"] != "explicit":
+        candidates += sorted((v for v in config["python_versions"] if v != base["version"] and admits(spec, v) is not False), key=Version, reverse=True)
+    by_version = {version: pins_on(version) for version in candidates}
+
+    def pinned(version):
+        return sum(1 for pair in pairs if pair["version"] in by_version[version][1].get(canonicalize_name(pair["distribution"]), set()))
+
+    def pinned_with_wheel(version):
+        return sum(
+            1
+            for pair in pairs
+            if pair["version"] in by_version[version][1].get(canonicalize_name(pair["distribution"]), set())
+            and wheel_ok(version, canonicalize_name(pair["distribution"]), pair["version"], [])
+        )
+
+    python = pick_python(base, spec, candidates, pinned, pinned_with_wheel if wheel_ok else None)
+    env, declared = by_version[python["version"]]
     checks = []
     for pair in pairs:
         name = canonicalize_name(pair["distribution"])
@@ -550,8 +606,29 @@ def pin_project(project: dict, files: dict[str, bytes], pairs: list[dict], confi
     }
 
 
-def collect(work: Workspace) -> dict:
+def wheel_checker(work: Workspace, raw: RawCapture):
+    """`wheel_ok` for pin_project: the PyPI simple index (captured once, shared with Step 4.3) has a compatible wheel."""
+    from .wheels import choose_artifact, target_tags
+
+    glibc = work.config["install"]["glibc"]
+    tags: dict = {}
+    seen: dict = {}
+
+    def wheel_ok(python: str, name: str, version: str, hashes: list[str]) -> bool:
+        key = (python, name, version, tuple(hashes))
+        if key not in seen:
+            priority = tags.setdefault(python, target_tags(python, glibc))
+            path, receipt = capture_index(raw, name)
+            entries = read_json(path).get("files", []) if receipt["status"] == 200 else []
+            seen[key] = choose_artifact(entries, name, version, priority, work.cutoff, hashes)["status"] == "WHEEL"
+        return seen[key]
+
+    return wheel_ok
+
+
+def collect(work: Workspace, *, fetch: bool = False) -> dict:
     config = settings(work)
+    wheel_ok = wheel_checker(work, RawCapture(work, fetch)) if config.get("prefer_wheels") else None
     refs = {stage: work.stage_ref(stage) for stage in ("downstream", LOCKFILES)}
     if work.path(f"{STAGE}/manifest.json").is_file() and work.manifest(STAGE)["inputs"] != refs:
         raise EvidenceError("pins belong to a different Step 4 cohort")
@@ -564,7 +641,7 @@ def collect(work: Workspace) -> dict:
         if number == 1 or number % 25 == 0 or number == len(projects):
             print(f"Step 4b pins   {number}/{len(projects)}   {project['repo']}", flush=True)
         files = read_members(work.checked(project["source_archive"]), _wanted)
-        row = pin_project(project, files, pairs[str(project["repo_id"])], config)
+        row = pin_project(project, files, pairs[str(project["repo_id"])], config, wheel_ok)
         if row.get("source"):
             row["source"]["sha256"] = {path: hashlib.sha256(files[path]).hexdigest() for path in row["source"]["files"] if path in files}
         rows.append(row)
@@ -586,13 +663,13 @@ def collect(work: Workspace) -> dict:
 
 
 def main() -> None:
-    arg = parser(__doc__)
+    arg = parser(__doc__, network=True)
     args = arg.parse_args()
     if not (args.work / "downstream/manifest.json").is_file():
         arg.error(f"complete Step 4 in {args.work} first")
     work = Workspace(args.work, args.protocol)
     try:
-        manifest = collect(work)
+        manifest = collect(work, fetch=args.fetch)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(manifest["outputs"]["report.json"]))

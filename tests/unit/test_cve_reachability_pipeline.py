@@ -4,8 +4,10 @@ import gzip
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tarfile
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
@@ -2103,6 +2105,108 @@ def test_install_marks_pairs_whose_release_is_missing(work):
     assert [item["reason"] for item in out["missing"]] == ["SDIST_ONLY", "NOT_FROM_INDEX"]
     installed = read_json(work.checked(out["installed"]))
     assert installed["environment"]["image_digest"].startswith("sha256:") and [item["distribution"] for item in installed["packages"]] == ["django"]
+
+
+def test_pins_prefer_python_with_wheels_for_vulnerable_releases():
+    project = {"repo_id": "1", "repo": "acme/web", "commit_sha": HEAD, "cohort": "cve_discovery"}
+    pairs = [{"cve_id": "CVE-W", "distribution": "Werkzeug", "version": "3.0.1", "file": "uv.lock"}]
+    asked = []
+
+    def wheel_ok(python, name, version, hashes):
+        asked.append((python, name, version))
+        return python == "3.11"
+
+    plain = step04b_pins.pin_project(project, {"uv.lock": UV_LOCK}, pairs, PINS_CONFIG)
+    assert plain["python"]["version"] == "3.12"
+    row = step04b_pins.pin_project(project, {"uv.lock": UV_LOCK}, pairs, PINS_CONFIG, wheel_ok)
+    # Every admitted version installs the pair; only 3.11 has a wheel for it.
+    assert row["python"] == {"version": "3.11", "source": "wheels", "declared": ">=3.10"}
+    assert ("3.11", "werkzeug", "3.0.1") in asked
+
+    requirements = {"requirements.txt": b"aiohttp==3.7.3\n"}
+    pairs = [{"cve_id": "CVE-A", "distribution": "aiohttp", "version": "3.7.3", "file": "requirements.txt"}]
+    row = step04b_pins.pin_project(project, requirements, pairs, PINS_CONFIG, lambda python, *rest: python == "3.10")
+    assert row["status"] == "RESOLVE_AT_CUTOFF" and row["python"]["version"] == "3.10" and row["python"]["source"] == "wheels"
+    assert row["markers"]["python_version"] == "3.10"
+    # The pair count still decides first: a version where the pin is inactive never wins on wheels.
+    marked = {"requirements.txt": b"aiohttp==3.7.3; python_version >= '3.12'\n"}
+    row = step04b_pins.pin_project(project, marked, pairs, PINS_CONFIG, lambda python, *rest: python == "3.10")
+    assert row["python"]["version"] == "3.12" and row["pair_checks"][0]["status"] == "PINNED_FOR_RESOLUTION"
+
+
+def test_install_builds_sdist_once_inside_the_image(work, monkeypatch, tmp_path):
+    sdist_bytes = b"sdist"
+    sha = hashlib.sha256(sdist_bytes).hexdigest()
+    stored = tmp_path / "raw" / "demo-1.0.tar.gz"
+    stored.parent.mkdir()
+    stored.write_bytes(sdist_bytes)
+
+    class Raw:
+        def get(self, name, url):
+            assert name == f"sdists/{sha}/demo-1.0.tar.gz"
+            return stored, {"status": 200, "artifact": {"sha256": sha}}
+
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        out = Path(next(item for item in command if item.endswith(":/out")).rsplit(":/out", 1)[0])
+        (out / "dist").mkdir()
+        (out / "dist" / "demo-1.0-py3-none-any.whl").write_bytes(b"wheel")
+        return subprocess.CompletedProcess(command, 0, "built", "")
+
+    monkeypatch.setattr(step04c_install.subprocess, "run", fake_run)
+    work.path("install").mkdir(parents=True, exist_ok=True)
+    sdist = {"filename": "demo-1.0.tar.gz", "artifact_sha256": sha, "url": "https://files.example/demo-1.0.tar.gz"}
+    image = {"python": "3.12", "image": "img:3.12", "digest": "sha256:" + "0" * 64}
+    config = {"docker_platform": "linux/amd64", "exclude_newer": "2026-12-01T00:00:00Z", "index_url": "https://pypi.org/simple"}
+    priority = step04c_install.target_tags("3.12", [2, 36])
+    built = step04c_install.build_sdist(work, Raw(), sdist, image, config, priority, run=True)
+    assert built["status"] == "BUILT" and built["pure"] and built["artifact_sha256"] == hashlib.sha256(b"wheel").hexdigest()
+    assert "--network" not in calls[0] and f"UV_EXCLUDE_NEWER={config['exclude_newer']}" in calls[0]
+    again = step04c_install.build_sdist(work, Raw(), sdist, image, config, priority, run=False)
+    assert again["replayed"] and len(calls) == 1
+
+    def no_wheel(command, **kwargs):
+        return subprocess.CompletedProcess(command, 1, "", "error: gcc not found")
+
+    monkeypatch.setattr(step04c_install.subprocess, "run", no_wheel)
+    failed = step04c_install.build_sdist(work, Raw(), sdist, image | {"python": "3.11"}, config, priority, run=True)
+    assert failed["status"] == "BUILD_FAILED"
+
+
+def test_install_counts_wheels_built_from_sdists(work):
+    config = {"glibc": [2, 36]}
+    row = {
+        "repo_id": "7", "repo": "acme/auth", "cohort": "cve_discovery", "status": "LOCKED", "unsupported": [],
+        "pair_checks": [
+            {"cve_id": "CVE-1", "distribution": "django-allauth", "version": "65.0", "status": "ACTIVE", "installed_on_target": True},
+            {"cve_id": "CVE-2", "distribution": "twisted", "version": "20.3.0", "status": "ACTIVE", "installed_on_target": True},
+        ],
+    }
+    folder = work.path("install/envs/7")
+    folder.mkdir(parents=True)
+    (folder / "result.json").write_text("{}", encoding="utf-8")
+    wheel_ref = {"path": "install/builds/x/django_allauth-65.0-py3-none-any.whl", "sha256": "b" * 64}
+    result = {
+        "python": "3.12",
+        "image": {"image": "img:3.12", "digest": "sha256:" + "0" * 64},
+        "scope": "SLICE",
+        "environment_packages": 4,
+        "slice": ["django-allauth", "twisted"],
+        "resolution": None,
+        "inventory": {},
+        "packages": [
+            {"distribution": "django-allauth", "version": "65.0", "status": "BUILT_FROM_SDIST", "build": "BUILT", "installed": True, "artifact_sha256": "b" * 64, "sdist": {"artifact_sha256": "c" * 64}, "wheel": wheel_ref},
+            {"distribution": "twisted", "version": "20.3.0", "status": "NO_COMPATIBLE_WHEEL", "build": "BUILD_FAILED", "installed": False},
+        ],
+        "cost": {},
+    }
+    out = step04c_install.summarize(work, row, result, config)
+    assert [check["environment"] for check in out["pair_checks"]] == ["COMPLETE", "ENV_INCOMPLETE"]
+    assert out["missing"] == [{"distribution": "twisted", "version": "20.3.0", "reason": "NO_COMPATIBLE_WHEEL", "build": "BUILD_FAILED"}]
+    installed = read_json(work.checked(out["installed"]))
+    assert installed["packages"] == [{"distribution": "django-allauth", "version": "65.0", "artifact_sha256": "b" * 64, "built_from_sdist": "c" * 64, "wheel": wheel_ref}]
 
 
 def _refused(status, headers=None):

@@ -46,7 +46,15 @@ For each repository:
    glibc `install.glibc` (the image's glibc), restricted to the hashes the
    lockfile records when it records any. No compatible wheel gives a reason:
    `SDIST_ONLY`, `NO_COMPATIBLE_WHEEL`, `HASH_NOT_IN_LOCK` or
-   `NO_RELEASE_FILES`. No sdist is built (decided 2026-12-10).
+   `NO_RELEASE_FILES`. With `install.build_sdists: slice` (v11), a package of
+   the slice without a compatible wheel (`SDIST_ONLY`, `NO_COMPATIBLE_WHEEL`)
+   whose sdist was uploaded before the cutoff and is within the lockfile hashes
+   is built once per sdist and Python version with `uv build --wheel` inside
+   the target image (network on for build requirements, no newer than
+   `install.exclude_newer`; no C compiler), stored under
+   `install/builds/<sdist sha256>-py<X>/` and installed as `BUILT_FROM_SDIST`.
+   Without edges only the vulnerable releases are built. A failed build keeps
+   the reason and adds `build: BUILD_FAILED` (or `BUILD_INCOMPATIBLE`).
 3. Download. Each chosen wheel is fetched once into the shared store
    `raw/wheels/<sha256>.whl` and checked against its hash. A wheel already in
    the store is a cache hit. Bytes downloaded, bytes served from the store and
@@ -87,13 +95,13 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 from time import monotonic
 
 import requests
-from packaging.tags import Tag, compatible_tags, cpython_tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
 
@@ -109,8 +117,9 @@ from .common import (
     read_json,
     write_once,
 )
-from .step01_cves import capture_index, index_artifact
+from .step01_cves import capture_index
 from .step04b_pins import holds, marker_environment
+from .wheels import choose_artifact, target_tags
 
 STAGE = "install"
 PINS = "pins"
@@ -163,59 +172,6 @@ def settings(work: Workspace) -> dict:
     if missing:
         raise EvidenceError("protocol.json lacks install settings: " + ", ".join(missing))
     return config
-
-
-def target_tags(python: str, glibc: list[int]) -> dict[Tag, int]:
-    """Priority of every wheel tag CPython `python` on manylinux x86_64 accepts (lower is better)."""
-    major, minor = (int(part) for part in python.split(".")[:2])
-    platforms = []
-    for glibc_minor in range(glibc[1], 4, -1):
-        platforms.append(f"manylinux_2_{glibc_minor}_x86_64")
-        legacy = {17: "manylinux2014_x86_64", 12: "manylinux2010_x86_64", 5: "manylinux1_x86_64"}.get(glibc_minor)
-        if legacy:
-            platforms.append(legacy)
-    interpreter = f"cp{major}{minor}"
-    ordered = list(cpython_tags((major, minor), platforms=platforms))
-    ordered += list(compatible_tags((major, minor), interpreter, platforms=platforms))
-    priority = {}
-    for position, tag in enumerate(ordered):
-        priority.setdefault(tag, position)
-    return priority
-
-
-def choose_artifact(entries: list[dict], name: str, version: str, priority: dict, cutoff, lock_hashes: list[str]) -> dict:
-    """The wheel to install for one pinned package, or the reason there is none."""
-    files = []
-    for entry in entries:
-        try:
-            indexed = index_artifact(name, entry, cutoff)
-        except (KeyError, TypeError, ValueError):
-            continue
-        try:
-            same = Version(indexed["version"]) == Version(version)
-        except InvalidVersion:
-            same = False
-        if same and not indexed["yanked"]:
-            files.append(indexed | {"size": entry.get("size")})
-    wheels = [item for item in files if item["kind"] == "wheel"]
-    compatible = []
-    for item in wheels:
-        scores = [priority[tag] for tag in parse_wheel_filename(item["filename"])[3] if tag in priority]
-        if scores:
-            compatible.append((min(scores), item["filename"], item))
-    ranked = [entry for entry in compatible if not lock_hashes or entry[2]["artifact_sha256"] in lock_hashes]
-    sdist = next((item for item in files if item["kind"] == "sdist"), None)
-    if ranked:
-        return {"status": "WHEEL", "artifact": min(ranked, key=lambda row: row[:2])[2], "sdist": sdist}
-    if not files:
-        reason = "NO_RELEASE_FILES"
-    elif compatible:
-        reason = "HASH_NOT_IN_LOCK"
-    elif wheels:
-        reason = "NO_COMPATIBLE_WHEEL"
-    else:
-        reason = "SDIST_ONLY"
-    return {"status": reason, "artifact": None, "sdist": sdist}
 
 
 def parse_resolved(text: str) -> list[dict]:
@@ -353,6 +309,76 @@ def _docker_path(path: Path) -> str:
     return str(path.resolve())
 
 
+BUILD_TIMEOUT = 1800
+
+
+def build_sdist(work: Workspace, raw: RawCapture, sdist: dict, image: dict, config: dict, priority: dict, *, run: bool) -> dict:
+    """Build one sdist into a wheel for one Python version, once; replay the stored result afterwards.
+
+    The build runs in the target image with network access (build requirements come from PyPI, no newer than
+    `install.exclude_newer`), never on the host. The wheel must carry a tag the target accepts.
+    """
+    sha, python = sdist["artifact_sha256"], image["python"]
+    folder = work.path(f"{STAGE}/builds/{sha}-py{python}")
+    result_path = folder / "result.json"
+    if result_path.is_file():
+        return read_json(result_path) | {"replayed": True}
+    if not run:
+        raise FileNotFoundError(f"sdist {sdist['filename']} not built for Python {python} (use --run)")
+    shutil.rmtree(folder, ignore_errors=True)  # an interrupted build leaves nothing to replay
+    folder.mkdir(parents=True)
+    source, receipt = raw.get(f"sdists/{sha}/{sdist['filename']}", sdist["url"])
+    if receipt["status"] != 200 or receipt["artifact"]["sha256"] != sha:
+        result = {"status": "DOWNLOAD_FAILED", "sdist": sdist}
+        write_once(result_path, json_bytes(result))
+        return result
+    print(f"Build    {sdist['filename']} for Python {python}", file=sys.stderr, flush=True)
+    command = [
+        "uv", "build", "--wheel", "--no-config", "--python", "python", "--out-dir", "/out/dist",
+        f"/in/{sdist['filename']}",
+    ]
+    started = monotonic()
+    with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
+        out = Path(scratch)
+        try:
+            done = subprocess.run(
+                [
+                    "docker", "run", "--rm", "--platform", config["docker_platform"],
+                    "-e", "UV_NO_PROGRESS=1", "-e", f"UV_EXCLUDE_NEWER={config['exclude_newer']}",
+                    "-e", f"UV_INDEX_URL={config['index_url']}",
+                    "-v", f"{_docker_path(source.parent)}:/in:ro", "-v", f"{_docker_path(out)}:/out",
+                    _pinned(image), *command,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=BUILD_TIMEOUT,
+            )
+            returncode, log = done.returncode, done.stdout + done.stderr
+        except subprocess.TimeoutExpired as error:
+            returncode, log = None, f"timed out after {BUILD_TIMEOUT} s\n{error.stdout or ''}{error.stderr or ''}"
+        seconds = round(monotonic() - started, 2)
+        built = sorted((out / "dist").glob("*.whl")) if (out / "dist").is_dir() else []
+        write_once(folder / "build.log", log.encode() if isinstance(log, str) else log)
+        result = {"sdist": sdist, "python": python, "image_digest": image["digest"], "command": command, "returncode": returncode, "build_seconds": seconds, "log": work.ref(folder / "build.log")}
+        if returncode != 0 or len(built) != 1:
+            result["status"] = "BUILD_FAILED"
+        elif not any(tag in priority for tag in parse_wheel_filename(built[0].name)[3]):
+            result |= {"status": "BUILD_INCOMPATIBLE", "filename": built[0].name}
+        else:
+            target = folder / built[0].name
+            write_once(target, built[0].read_bytes())
+            result |= {
+                "status": "BUILT",
+                "filename": built[0].name,
+                "artifact_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                "size": target.stat().st_size,
+                "wheel": work.ref(target),
+                "pure": any(tag.abi == "none" and tag.platform == "any" for tag in parse_wheel_filename(built[0].name)[3]),
+            }
+    write_once(result_path, json_bytes(result))
+    return result
+
+
 def docker_install(work: Workspace, wheels: list[tuple[str, Path]], image: dict, config: dict, folder: Path) -> dict:
     """Install the wheels in a fresh container; return statuses, inventory and timing."""
     work.path(STAGE).mkdir(parents=True, exist_ok=True)
@@ -424,8 +450,11 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
         scope = "SLICE"
         packages = [item for item in packages if canonicalize_name(item["distribution"]) in in_slice]
     priority = target_tags(python, config["glibc"])
+    # sdists are built for the slice only; without edges the slice is unknown, so only the vulnerable releases.
+    buildable = set() if config.get("build_sdists") != "slice" else (in_slice if edges else targets)
     plan, wheels = [], []
     downloaded = from_store = total = 0
+    builds = build_seconds = 0
     started = monotonic()
     for item in packages:
         name = canonicalize_name(item["distribution"])
@@ -436,6 +465,32 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
         if choice["sdist"]:
             entry["sdist"] = {key: choice["sdist"][key] for key in ("filename", "artifact_sha256", "url")}
         artifact = choice["artifact"]
+        lock_hashes = item.get("hashes") or []
+        if (
+            not artifact
+            and choice["status"] in ("SDIST_ONLY", "NO_COMPATIBLE_WHEEL")
+            and name in buildable
+            and choice["sdist"]
+            and (not lock_hashes or choice["sdist"]["artifact_sha256"] in lock_hashes)
+        ):
+            built = build_sdist(work, raw, entry["sdist"], image, config, priority, run=run)
+            entry["build"] = built["status"]
+            if not built.get("replayed"):
+                builds += 1
+                build_seconds += built.get("build_seconds", 0)
+            if built["status"] == "BUILT":
+                wheel = work.checked(built["wheel"])
+                total += built["size"]
+                entry |= {
+                    "status": "BUILT_FROM_SDIST",
+                    "filename": built["filename"],
+                    "artifact_sha256": built["artifact_sha256"],
+                    "size": built["size"],
+                    "cache_hit": bool(built.get("replayed")),
+                    "wheel": built["wheel"],
+                    "pure": built["pure"],
+                }
+                wheels.append((built["filename"], wheel))
         if artifact:
             sha = artifact["artifact_sha256"]
             store = work.path(f"raw/wheels/{sha}.whl")
@@ -451,12 +506,12 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
                 entry |= {"filename": artifact["filename"], "artifact_sha256": sha, "size": size, "cache_hit": hit}
                 wheels.append((artifact["filename"], wheel))
         plan.append(entry)
-    download_seconds = round(monotonic() - started, 2)
+    download_seconds = round(monotonic() - started - build_seconds, 2)
     installed = docker_install(work, wheels, image, config, folder)
     inventory = installed["inventory"] or {"packages": []}
     present = {(canonicalize_name(item["name"]), item["version"]) for item in inventory["packages"]}
     for entry in plan:
-        if entry["status"] == "WHEEL":
+        if entry["status"] in ("WHEEL", "BUILT_FROM_SDIST"):
             ok = (entry["distribution"], entry["version"]) in present or any(
                 name == entry["distribution"] and _same(version, entry["version"]) for name, version in present
             )
@@ -486,6 +541,9 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
             "bytes_from_store": from_store,
             "download_seconds": download_seconds,
             "install_seconds": installed["install_seconds"],
+            "sdist_builds": builds,
+            "build_seconds": round(build_seconds, 2),
+            "built_wheels": sum(1 for entry in plan if entry["status"] == "BUILT_FROM_SDIST"),
         },
         "install_log": work.ref(folder / "install.log"),
     }
@@ -520,6 +578,7 @@ def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
     packages = result["packages"]
     missing = [
         {"distribution": entry["distribution"], "version": entry["version"], "reason": entry["status"]}
+        | ({"build": entry["build"]} if entry.get("build") else {})
         for entry in packages
         if not entry["installed"]
     ] + [
@@ -552,6 +611,7 @@ def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
                 "slice": result["slice"],
                 "packages": [
                     {"distribution": entry["distribution"], "version": entry["version"], "artifact_sha256": entry["artifact_sha256"]}
+                    | ({"built_from_sdist": entry["sdist"]["artifact_sha256"], "wheel": entry["wheel"]} if entry["status"] == "BUILT_FROM_SDIST" else {})
                     for entry in packages
                     if entry["installed"]
                 ],
@@ -596,8 +656,8 @@ def cold_rebuild(work: Workspace, rows: list[dict], results: dict, config: dict,
                 started = monotonic()
                 fetched, wheels = 0, []
                 for entry in result["packages"]:
-                    if not entry.get("artifact_sha256"):
-                        continue
+                    if entry["status"] != "WHEEL" or not entry.get("artifact_sha256"):
+                        continue  # a wheel built from an sdist has no index file to fetch
                     store = work.path(f"raw/wheels/{entry['artifact_sha256']}.whl")
                     receipt = read_json(store.with_name(store.name + ".receipt.json"))
                     target = Path(scratch) / entry["filename"]
@@ -650,7 +710,8 @@ def collect(work: Workspace, *, run: bool, cold: bool = False, limit: int | None
         cost = results[row["repo_id"]]["cost"]
         print(
             f"Step 4.3   {number}/{len(selected)}   {row['repo']}   {results[row['repo_id']]['scope']}, wheels {cost['wheels']}, hits {cost['cache_hits']}, "
-            f"{cost['bytes_downloaded'] / 2**20:.1f} MiB new, {cost['install_seconds']} s install",
+            f"{cost['bytes_downloaded'] / 2**20:.1f} MiB new, {cost['install_seconds']} s install"
+            + (f", built {cost['built_wheels']}" if cost.get("built_wheels") else ""),
             flush=True,
         )
         rows.append(summarize(work, row, results[row["repo_id"]], config))
@@ -682,7 +743,17 @@ def collect(work: Workspace, *, run: bool, cold: bool = False, limit: int | None
             "gib_without_sharing": round(sum(cost["bytes_total"] for cost in costs) / 2**30, 3),
             "download_hours": round(sum(cost["download_seconds"] for cost in costs) / 3600, 2),
             "install_hours": round(sum(cost["install_seconds"] for cost in costs) / 3600, 2),
+            "sdist_builds": sum(cost.get("sdist_builds", 0) for cost in costs),
+            "build_hours": round(sum(cost.get("build_seconds", 0) for cost in costs) / 3600, 2),
         },
+        "built_from_sdist": dict(Counter(entry["build"] for result in (results[row["repo_id"]] for row in rows) for entry in result["packages"] if entry.get("build"))),
+        "pairs_built_from_sdist": sum(
+            1
+            for row in rows
+            for check in row["pair_checks"]
+            if check["environment"] == "COMPLETE"
+            and any(entry["distribution"] == check["distribution"] and entry["status"] == "BUILT_FROM_SDIST" for entry in results[row["repo_id"]]["packages"])
+        ),
         "cold_rebuild": cold_rows,
     }
     return work.seal(STAGE, {"projects.jsonl": rows, "report.json": report}, inputs=refs, repositories=len(rows))
