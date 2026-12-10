@@ -16,12 +16,24 @@ For each repository, in greedy order:
    scanned for a web-framework or MCP entry point (`screen.web_patterns`). A
    repository without one is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is
    `PINNED_IN_SCOPE` and keeps the file and line as evidence.
-4. Labels, which select nothing: `mcp_server` when a dependency manifest Step 3c
+4. A passing repository may be a library rather than an application: a
+   framework extension, SDK or toolkit uses the framework without being a
+   deployed service. It is flagged for manual classification (`library_flag`)
+   when the project name its root pyproject.toml declares has a release on PyPI
+   uploaded before the cutoff and PyPI links that project to this repository,
+   or when the repository name starts with one of `screen.library.name_prefixes`
+   followed by `-`, `_` or `.` (django-…, flask-…). Two reviewers classify the
+   flagged repositories (step04_library); a LIBRARY repository leaves the cohort
+   as `OUT_OF_SCOPE_LIBRARY` when the cohort is frozen.
+5. Labels, which select nothing: `mcp_server` when a dependency manifest Step 3c
    read (pyproject.toml, requirements*.txt or Pipfile, not a lockfile) declares
    one of `screen.mcp.distributions`, read from the archive at the same commit;
    for MCP servers, `transport` is `http` when a runtime file matches
    `screen.mcp.http_patterns` and `stdio` otherwise. `large_environment` is
    carried over from Step 3c.
+
+The run seals the `screen` stage. `--freeze`, after the library classification
+is sealed, freezes the cohort into the `downstream` stage:
 
 The development cohort takes `screen.dev_repos` passing repositories in
 `rank(seed, "dev", repo_id)` order, only from repositories whose removal leaves
@@ -43,6 +55,7 @@ import json
 import re
 import tarfile
 import threading
+import tomllib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
@@ -68,6 +81,7 @@ from .step03c_lockfiles import MANIFESTS, kind_of, parse, run_batches
 from .step03c_lockfiles import STAGE as LOCKFILES
 
 STAGE = "screen"
+LIBRARY = "library"
 COHORT = "cve_discovery"
 CACHE = "github/screen"
 SETTING_KEYS = (
@@ -77,6 +91,7 @@ SETTING_KEYS = (
     "dev_frameworks",
     "mcp",
     "web_patterns",
+    "library",
 )
 PASSING = "PINNED_IN_SCOPE"
 PARSE_ERRORS = (ValueError, KeyError, TypeError, UnicodeDecodeError)
@@ -89,6 +104,8 @@ def settings(work: Workspace) -> dict:
         raise EvidenceError("protocol.json lacks screen settings: " + ", ".join(missing))
     if not {"distributions", "http_patterns"} <= set(config["mcp"]):
         raise EvidenceError("screen.mcp must name distributions and http_patterns")
+    if not {"name_prefixes", "pypi_json_url"} <= set(config["library"]):
+        raise EvidenceError("screen.library must name name_prefixes and pypi_json_url")
     for patterns in [*config["web_patterns"].values(), config["mcp"]["http_patterns"]]:
         for pattern in patterns:
             re.compile(pattern)
@@ -172,6 +189,66 @@ def mcp_declarations(manifests: dict[str, bytes], distributions: set[str]) -> tu
     return declared, errors
 
 
+def project_name(manifests: dict[str, bytes]) -> str | None:
+    """Distribution name the root pyproject.toml declares (PEP 621 or Poetry)."""
+    content = manifests.get("pyproject.toml")
+    if not content:
+        return None
+    try:
+        data = tomllib.loads(content.decode("utf-8-sig"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return None
+    name = (data.get("project") or {}).get("name") or ((data.get("tool") or {}).get("poetry") or {}).get("name")
+    return canonicalize_name(name) if isinstance(name, str) and name.strip() else None
+
+
+def _location(url: str) -> str:
+    url = url.strip().lower().split("#")[0].split("?")[0]
+    url = re.sub(r"^[a-z+]+://", "", url).removeprefix("www.")
+    return url.rstrip("/").removesuffix(".git")
+
+
+def pypi_release(document: dict, repo: str, cutoff) -> dict:
+    """Whether a PyPI project had a release before the cutoff and links to the repository."""
+    info = document.get("info") or {}
+    uploads = [
+        file["upload_time_iso_8601"]
+        for files in (document.get("releases") or {}).values()
+        for file in files
+        if file.get("upload_time_iso_8601")
+    ]
+    links = [info.get("home_page"), info.get("project_url"), info.get("download_url"), *(info.get("project_urls") or {}).values()]
+    target = f"github.com/{repo.lower()}"
+    return {
+        "published_before_cutoff": any(utc(at) < cutoff for at in uploads),
+        "links_repository": any(
+            isinstance(link, str) and (_location(link) == target or _location(link).startswith(target + "/")) for link in links
+        ),
+        "summary": (info.get("summary") or "")[:200],
+    }
+
+
+def library_flag(raw: RawCapture, repo: dict, manifests: dict[str, bytes], config: dict, cutoff) -> dict:
+    """Evidence that a repository passing the application check may be a library."""
+    prefixes = "|".join(re.escape(prefix) for prefix in config["library"]["name_prefixes"])
+    short = repo["repo"].split("/", 1)[1].lower()
+    reasons = ["name_prefix"] if re.match(rf"(?:{prefixes})[-_.]", short) else []
+    name = project_name(manifests)
+    flag = {"pypi_name": name, "pypi_capture": None, "pypi": None}
+    if name:
+        path, receipt = raw.get(
+            f"pypi/projects/{name}.json",
+            config["library"]["pypi_json_url"].format(name=name),
+            min_interval=config["request_interval_seconds"],
+        )
+        flag["pypi_capture"] = raw.evidence(path)
+        if receipt["status"] == 200:
+            flag["pypi"] = pypi_release(read_json(path), repo["repo"], cutoff)
+            if flag["pypi"]["published_before_cutoff"] and flag["pypi"]["links_repository"]:
+                reasons.insert(0, "published_on_pypi")
+    return flag | {"flagged": bool(reasons), "reasons": reasons}
+
+
 def screen_repo(raw: RawCapture, repo: dict, commit: tuple, config: dict, cutoff) -> dict:
     node, receipt, alias = commit
     row = repo | {"commit_capture": receipt}
@@ -195,6 +272,7 @@ def screen_repo(raw: RawCapture, repo: dict, commit: tuple, config: dict, cutoff
     distributions = {canonicalize_name(name) for name in config["mcp"]["distributions"]}
     declared, errors = mcp_declarations(scan["manifests"], distributions)
     mcp_server = bool(declared)
+    passing = bool(scan["web_frameworks"])
     return row | {
         "python_files_scanned": scan["python_files_scanned"],
         "web_frameworks": scan["web_frameworks"],
@@ -204,7 +282,8 @@ def screen_repo(raw: RawCapture, repo: dict, commit: tuple, config: dict, cutoff
         "mcp_declarations": declared,
         "mcp_http": scan["mcp_http"],
         "transport": ("http" if scan["mcp_http"] else "stdio") if mcp_server else None,
-        "status": PASSING if scan["web_frameworks"] else "OUT_OF_SCOPE_APP_TYPE",
+        "library_flag": library_flag(raw, repo, scan["manifests"], config, cutoff) if passing else None,
+        "status": PASSING if passing else "OUT_OF_SCOPE_APP_TYPE",
     }
 
 
@@ -306,6 +385,7 @@ def probe(work: Workspace, count: int, *, fetch: bool, workers: int) -> dict:
                 "frameworks": sorted(row.get("web_frameworks", {})),
                 "mcp_server": row.get("mcp_server"),
                 "transport": row.get("transport"),
+                "library_flag": (row.get("library_flag") or {}).get("reasons"),
             }
             for row in rows
         ],
@@ -321,18 +401,73 @@ def probe(work: Workspace, count: int, *, fetch: bool, workers: int) -> dict:
 
 
 def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
+    """Capture and screen every repository; seal the `screen` stage."""
     config = settings(work)
-    refs, repos, pairs = inputs_of(work)
+    refs, repos, _ = inputs_of(work)
     # Capture time varies between runs, so only --probe reports it; sealed rows must replay byte for byte.
     screening = [
         {key: value for key, value in row.items() if key != "capture_seconds"}
         for row in capture(work, repos, config, fetch=fetch, workers=workers)
     ]
     passing = [row for row in screening if row["status"] == PASSING]
+    mcp_rows = [row for row in screening if row.get("mcp_server")]
+    flagged = [row for row in passing if row["library_flag"]["flagged"]]
+    report = {
+        "settings": config,
+        "repositories": len(repos),
+        "status": dict(Counter(row["status"] for row in screening)),
+        "frameworks": dict(Counter(name for row in passing for name in row["web_frameworks"])),
+        "mcp_servers": {
+            "repositories": len(mcp_rows),
+            "passing": sum(row["status"] == PASSING for row in mcp_rows),
+            "transport": dict(Counter(row["transport"] for row in mcp_rows if row["status"] == PASSING)),
+        },
+        "library_flags": {
+            "flagged": len(flagged),
+            "reasons": dict(Counter(" + ".join(row["library_flag"]["reasons"]) for row in flagged)),
+            "pairs": sum(len(row["cves"]) for row in flagged),
+        },
+        "manifest_parse_errors": sum(len(row.get("manifest_parse_errors", [])) for row in screening),
+        "archive_gib": round(sum(row.get("archive_bytes", 0) for row in screening) / 2**30, 2),
+    }
+    return work.seal(
+        STAGE,
+        {"repo_screening.jsonl": screening, "report.json": report},
+        inputs=refs,
+        repositories=len(repos),
+        passed=len(passing),
+        library_flagged=len(flagged),
+    )
+
+
+def library_labels(work: Workspace, screening: list[dict]) -> tuple[dict, dict | None]:
+    """Final APPLICATION/LIBRARY label of every flagged repository, from the sealed classification."""
+    flagged = {row["repo_id"] for row in screening if row["status"] == PASSING and row["library_flag"]["flagged"]}
+    if not flagged:
+        return {}, None
+    if not work.path(f"{LIBRARY}/manifest.json").is_file():
+        raise EvidenceError(f"{len(flagged)} repositories are flagged as possible libraries; seal their classification (step04_library) first")
+    manifest = work.manifest(LIBRARY)
+    if manifest["inputs"]["screen"] != work.stage_ref(STAGE):
+        raise EvidenceError("library classification belongs to a different screening")
+    labels = {row["repo_id"]: row["label"] for row in work.iter_rows(LIBRARY, "labels.jsonl")}
+    if set(labels) != flagged:
+        raise EvidenceError("library classification does not cover exactly the flagged repositories")
+    return labels, work.stage_ref(LIBRARY)
+
+
+def freeze(work: Workspace) -> dict:
+    """Freeze the primary and development cohorts into the `downstream` stage."""
+    config = settings(work)
+    _, repos, pairs = inputs_of(work)
+    screening = work.rows(STAGE, "repo_screening.jsonl")
+    labels, library_ref = library_labels(work, screening)
+    passing = [row for row in screening if row["status"] == PASSING and labels.get(row["repo_id"]) != "LIBRARY"]
+    libraries = [row for row in screening if labels.get(row["repo_id"]) == "LIBRARY"]
     dev_rows = development(passing, work.seed, config["dev_repos"], config["dev_frameworks"])
     dev_ids = {row["repo_id"] for row in dev_rows}
     primary = [row for row in passing if row["repo_id"] not in dev_ids]
-    labels = ("large_environment", "mcp_server", "transport")
+    tags = ("large_environment", "mcp_server", "transport")
     projects = [
         {
             "repo_id": row["repo_id"],
@@ -345,7 +480,8 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
             "rank_hash": rank(work.seed, namespace, row["repo_id"])[0],
             "cves": row["cves"],
             "web_frameworks": sorted(row["web_frameworks"]),
-            **{key: row[key] for key in labels},
+            **{key: row[key] for key in tags},
+            "library_review": labels.get(row["repo_id"]),
             "source_capture": row["source_capture"],
             "source_archive": row["source_archive"],
             "status": "SELECTED",
@@ -356,7 +492,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     cohort_of = {project["repo_id"]: project["cohort"] for project in projects}
     project_of = {project["repo_id"]: project for project in projects}
     cohort_pairs = [
-        pair | {"repo_id": repo_id, "cohort": cohort_of[repo_id], **{key: project_of[repo_id][key] for key in labels}}
+        pair | {"repo_id": repo_id, "cohort": cohort_of[repo_id], **{key: project_of[repo_id][key] for key in tags}}
         for repo_id in cohort_of
         for pair in sorted(pairs[repo_id], key=lambda pair: pair["cve_id"])
     ]
@@ -364,29 +500,23 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     per_cve = Counter(pair["cve_id"] for pair in primary_pairs)
     step3_cves = {cve for repo in repos for cve in repo["cves"]}
     cve_labels = {row["cve_id"]: row for row in work.rows("cve_sample", "sample.jsonl")}
-    mcp_rows = [row for row in screening if row.get("mcp_server")]
+    status = Counter(row["status"] for row in screening)
+    status[PASSING] -= len(libraries)
+    status["OUT_OF_SCOPE_LIBRARY"] = len(libraries)
     report = {
-        "settings": config,
-        "repositories": len(repos),
-        "status": dict(Counter(row["status"] for row in screening)),
-        "frameworks": dict(Counter(name for row in passing for name in row["web_frameworks"])),
-        "mcp_servers": {
-            "repositories": len(mcp_rows),
-            "passing": sum(row["status"] == PASSING for row in mcp_rows),
-            "transport": dict(Counter(row["transport"] for row in mcp_rows if row["status"] == PASSING)),
-            "primary_pairs": sum(pair["mcp_server"] for pair in primary_pairs),
-            "cves_only_in_mcp": len(
-                {pair["cve_id"] for pair in primary_pairs if pair["mcp_server"]}
-                - {pair["cve_id"] for pair in primary_pairs if not pair["mcp_server"]}
-            ),
-        },
-        "manifest_parse_errors": sum(len(row.get("manifest_parse_errors", [])) for row in screening),
-        "archive_gib": round(sum(row.get("archive_bytes", 0) for row in screening) / 2**30, 2),
+        "repositories": len(screening),
+        "status": {key: value for key, value in status.items() if value},
+        "library_review": dict(Counter(labels.values())),
         "primary_repos": len(primary),
         "development_repos": len(dev_rows),
         "development": [{"repo": row["repo"], "frameworks": sorted(row["web_frameworks"])} for row in dev_rows],
         "primary_cve_repo_pairs": len(primary_pairs),
         "primary_pairs_counted": sum(1 for pair in primary_pairs if not pair["compiled_twin"] and not pair["large_environment"]),
+        "mcp_primary_pairs": sum(pair["mcp_server"] for pair in primary_pairs),
+        "cves_only_in_mcp": len(
+            {pair["cve_id"] for pair in primary_pairs if pair["mcp_server"]}
+            - {pair["cve_id"] for pair in primary_pairs if not pair["mcp_server"]}
+        ),
         "cves_with_primary_repo": len(per_cve),
         "cves_lost_from_step3c": sorted(step3_cves - set(per_cve)),
         "repos_per_cve": dict(sorted(per_cve.items())),
@@ -395,23 +525,17 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
             for key in ("group", "severity", "package_type")
         },
     }
-    screen = work.seal(
-        STAGE,
-        {"repo_screening.jsonl": screening, "pairs.jsonl": cohort_pairs, "report.json": report},
-        inputs=refs,
-        repositories=len(repos),
-        passed=len(passing),
-    )
+    inputs = {"screen": work.stage_ref(STAGE)} | ({"library": library_ref} if library_ref else {})
     plan_path = work.path("downstream/selection_plan.json")
     plan_rows = [{key: row[key] for key in ("repo_id", "repo", "commit_sha", "tree_sha", "cohort", "sample_rank", "rank_hash")} for row in projects]
     write_once(
         plan_path,
-        json_bytes({"seed": work.seed, "primary_cohort": COHORT, "dev_repos": config["dev_repos"], "inputs": {"screen": work.stage_ref(STAGE)}, "projects": plan_rows}),
+        json_bytes({"seed": work.seed, "primary_cohort": COHORT, "dev_repos": config["dev_repos"], "inputs": inputs, "projects": plan_rows}),
     )
     manifest = work.seal(
         "downstream",
-        {"projects.jsonl": projects},
-        inputs={"screen": work.stage_ref(STAGE), "selection_plan": work.ref(plan_path)},
+        {"projects.jsonl": projects, "pairs.jsonl": cohort_pairs, "report.json": report},
+        inputs=inputs | {"selection_plan": work.ref(plan_path)},
         primary_cohort=COHORT,
         seed=work.seed,
         main_selected=len(primary),
@@ -419,13 +543,14 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
         source_archives=len(projects),
     )
     step02_eda.stage_digest(work, "downstream")
-    return {"screen": screen, "downstream": manifest}
+    return manifest
 
 
 def main() -> None:
     arg = parser(__doc__, network=True)
     arg.add_argument("--workers", type=int, default=4, help="Concurrent GitHub requests")
     arg.add_argument("--probe", type=int, metavar="N", help="Capture the first N repositories, estimate the cost, seal nothing")
+    arg.add_argument("--freeze", action="store_true", help="Freeze the cohort after the library classification is sealed")
     args = arg.parse_args()
     if not (args.work / f"{LOCKFILES}/manifest.json").is_file():
         arg.error(f"complete Step 3c in {args.work} first")
@@ -434,12 +559,12 @@ def main() -> None:
         if args.probe:
             print(json.dumps(probe(work, args.probe, fetch=args.fetch, workers=args.workers), indent=2))
             return
-        result = collect(work, fetch=args.fetch, workers=args.workers)
+        result = freeze(work) if args.freeze else collect(work, fetch=args.fetch, workers=args.workers)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
-    report = read_json(work.checked(result["screen"]["outputs"]["report.json"]))
+    report = read_json(work.checked(result["outputs"]["report.json"]))
     print(json.dumps({key: value for key, value in report.items() if key != "settings"}, indent=2))
-    print_result(result["downstream"])
+    print_result(result)
 
 
 if __name__ == "__main__":

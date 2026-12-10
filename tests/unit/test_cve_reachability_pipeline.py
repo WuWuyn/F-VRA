@@ -25,6 +25,8 @@ from experiments.reachability_pipeline import (
     step03b_repos,
     step03b_sbom,
     step03c_lockfiles,
+    step04_library,
+    step04b_pins,
     step04_screen,
     step03_comparison,
     step04_profiles,
@@ -1429,6 +1431,7 @@ SCREEN_CONFIG = {
         "distributions": ["mcp", "fastmcp"],
         "http_patterns": [r"\.(?:sse_app|streamable_http_app|http_app)\("],
     },
+    "library": {"pypi_json_url": "https://pypi.org/pypi/{name}/json", "name_prefixes": ["flask"]},
     "web_patterns": {
         "mcp": [r"\bFastMCP\("],
         "flask": [r"\bFlask\(\s*__name__"],
@@ -1472,7 +1475,7 @@ def test_screen_development_keeps_every_cve_covered():
 
 SCREEN_REPOS = (
     # repo_id, name, greedy rank, CVEs, files in the archive
-    ("1", "acme/web", 1, ["CVE-A", "CVE-B"], {"repo/requirements.txt": b"flask==1.0\n", "repo/app/main.py": b"app = Flask(__name__)\n"}),
+    ("1", "acme/web", 1, ["CVE-A", "CVE-B"], {"repo/requirements.txt": b"flask==1.0\n", "repo/pyproject.toml": b'[project]\nname = "Acme_Web"\n', "repo/app/main.py": b"app = Flask(__name__)\n"}),
     ("2", "acme/mcp", 2, ["CVE-B"], {"repo/requirements.txt": b"fastmcp==2.0\n", "repo/server.py": b"mcp = FastMCP('x')\nmcp.run()\n"}),
     ("3", "acme/cli", 3, ["CVE-C"], {"repo/requirements.txt": b"click==8.0\n", "repo/cli.py": b"print('cli')\n"}),
 )
@@ -1500,7 +1503,7 @@ def screen_fixture(work, monkeypatch, *, missing_commit=None):
         "lockfiles",
         {
             "repo_screening.jsonl": [
-                {"repo_id": int(repo_id), "full_name": name, "status": "PASS", "head_before_cutoff": HEAD, "files": [{"path": "requirements.txt"}, {"path": "poetry.lock"}]}
+                {"repo_id": int(repo_id), "full_name": name, "status": "PASS", "head_before_cutoff": HEAD, "files": [{"path": "requirements.txt"}, {"path": "pyproject.toml"}, {"path": "poetry.lock"}]}
                 for repo_id, name, *_ in SCREEN_REPOS
             ],
             "pairs.jsonl": [
@@ -1532,13 +1535,50 @@ def screen_fixture(work, monkeypatch, *, missing_commit=None):
             f"https://api.github.com/repos/{name}/tarball/{HEAD}",
             source_archive(files),
         )
+    stored(
+        work,
+        "pypi/projects/acme-web.json",
+        "https://pypi.org/pypi/acme-web/json",
+        {
+            "info": {"summary": "Acme web toolkit", "project_urls": {"Source": "https://www.github.com/Acme/web.git"}},
+            "releases": {"1.0": [{"upload_time_iso_8601": "2025-01-01T00:00:00.000000Z"}]},
+        },
+    )
 
 
-def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch):
+def review_library(work, tmp_path, first, second, final=None):
+    rows = step04_library.flagged(work)
+    sheets = {}
+    for name, label in (("a", first), ("b", second)):
+        text = step04_library.sheet(rows).replace(",,\n", f",{label},\n")
+        sheets[name] = tmp_path / f"{name}.csv"
+        sheets[name].write_text(text, encoding="utf-8")
+    final_path = None
+    if final:
+        final_path = tmp_path / "final.csv"
+        final_path.write_text("repo_id,label,note\n" + "".join(f"{row['repo_id']},{final},discussed: toolkit only\n" for row in rows), encoding="utf-8")
+    return step04_library.collect(work, sheets, final_path)
+
+
+def test_library_kappa():
+    assert step04_library.cohen_kappa(["A", "A", "L", "L"], ["A", "L", "L", "L"]) == 0.5
+    assert step04_library.cohen_kappa(["A", "A"], ["A", "A"]) is None
+
+
+def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
     screen_fixture(work, monkeypatch)
     result = step04_screen.collect(work, fetch=False, workers=2)
     assert step04_screen.collect(work, fetch=False, workers=2) == result
     rows = {row["repo"]: row for row in work.rows("screen", "repo_screening.jsonl")}
+    assert rows["acme/web"]["library_flag"]["reasons"] == ["published_on_pypi"]
+    assert rows["acme/web"]["library_flag"]["pypi_name"] == "acme-web"
+    assert rows["acme/mcp"]["library_flag"]["flagged"] is False
+    assert rows["acme/cli"]["library_flag"] is None
+    with pytest.raises(ValueError, match="possible libraries"):
+        step04_screen.freeze(work)
+    library = review_library(work, tmp_path, "APPLICATION", "application")
+    assert library["libraries"] == 0
+    result = step04_screen.freeze(work)
     assert {name: row["status"] for name, row in rows.items()} == {
         "acme/web": "PINNED_IN_SCOPE",
         "acme/mcp": "PINNED_IN_SCOPE",
@@ -1551,16 +1591,35 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch):
     projects = {row["repo"]: row for row in work.rows("downstream", "projects.jsonl")}
     assert {name: row["cohort"] for name, row in projects.items()} == {"acme/web": "cve_discovery", "acme/mcp": "dev"}
     assert projects["acme/web"]["repo_id"] == "1" and projects["acme/web"]["cves"] == ["CVE-A", "CVE-B"]
-    report = read_json(work.checked(result["screen"]["outputs"]["report.json"]))
+    report = read_json(work.checked(result["outputs"]["report.json"]))
     assert report["cves_lost_from_step3c"] == ["CVE-C"]
-    assert report["primary_cve_repo_pairs"] == 2 and report["mcp_servers"]["transport"] == {"stdio": 1}
-    pairs = work.rows("screen", "pairs.jsonl")
+    assert report["primary_cve_repo_pairs"] == 2 and report["library_review"] == {"APPLICATION": 1}
+    screen_report = read_json(work.checked(work.manifest("screen")["outputs"]["report.json"]))
+    assert screen_report["mcp_servers"]["transport"] == {"stdio": 1}
+    assert screen_report["library_flags"]["flagged"] == 1
+    pairs = work.rows("downstream", "pairs.jsonl")
     assert {(pair["repo_id"], pair["cve_id"], pair["cohort"]) for pair in pairs} == {
         ("1", "CVE-A", "cve_discovery"),
         ("1", "CVE-B", "cve_discovery"),
         ("2", "CVE-B", "dev"),
     }
     assert work.manifest("downstream")["primary_cohort"] == "cve_discovery"
+
+
+def test_screen_freeze_removes_reviewed_libraries(work, monkeypatch, tmp_path):
+    screen_fixture(work, monkeypatch)
+    step04_screen.collect(work, fetch=False)
+    with pytest.raises(ValueError, match="discussed label"):
+        review_library(work, tmp_path, "LIBRARY", "APPLICATION")
+    library = review_library(work, tmp_path, "LIBRARY", "APPLICATION", final="LIBRARY")
+    report = read_json(work.checked(library["outputs"]["report.json"]))
+    assert (report["raw_agreement"], report["cohen_kappa"], report["discussed"]) == (0.0, 0.0, 1)
+    labels = work.rows("library", "labels.jsonl")
+    assert labels[0]["status"] == "DISCUSSED" and labels[0]["reviews"]["a"]["label"] == "LIBRARY"
+    result = step04_screen.freeze(work)
+    report = read_json(work.checked(result["outputs"]["report.json"]))
+    assert report["status"]["OUT_OF_SCOPE_LIBRARY"] == 1
+    assert [row["repo"] for row in work.rows("downstream", "projects.jsonl")] == ["acme/mcp"]
 
 
 def test_screen_reports_unavailable_commit(work, monkeypatch):
@@ -1873,3 +1932,89 @@ def test_lockfile_helpers_purity_vf_and_depth():
     assert step03c_lockfiles.blob_paths({"t0": None}, ["."]) is None
     dev_reqs = step03c_lockfiles.parse("requirements-dev.txt", "pytest==8.0\n")
     assert dev_reqs["pytest"][0]["section"] == "dev"
+
+
+PINS_CONFIG = {
+    "default_python": "3.12",
+    "python_versions": ["3.10", "3.11", "3.12"],
+    "platform": {"sys_platform": "linux", "platform_system": "Linux", "platform_machine": "x86_64", "os_name": "posix"},
+}
+
+UV_LOCK = b"""version = 1
+requires-python = ">=3.10"
+
+[[package]]
+name = "app"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "flask" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
+    { name = "urllib3" },
+]
+
+[[package]]
+name = "flask"
+version = "3.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [{ name = "werkzeug" }]
+wheels = [{ url = "https://files/flask.whl", hash = "sha256:aa" }]
+
+[[package]]
+name = "werkzeug"
+version = "3.0.1"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "pywin32"
+version = "306"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "urllib3"
+version = "1.26.20"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = ["python_full_version < '3.11'"]
+
+[[package]]
+name = "urllib3"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = ["python_full_version >= '3.11'"]
+"""
+
+
+def test_pins_labels_pairs_the_target_does_not_install():
+    project = {"repo_id": "1", "repo": "acme/web", "commit_sha": HEAD, "cohort": "cve_discovery"}
+    pairs = [
+        {"cve_id": "CVE-W", "distribution": "Werkzeug", "version": "3.0.1", "file": "uv.lock"},
+        {"cve_id": "CVE-P", "distribution": "pywin32", "version": "306", "file": "uv.lock"},
+        {"cve_id": "CVE-F", "distribution": "flask", "version": "2.0", "file": "requirements-old.txt"},
+        {"cve_id": "CVE-U", "distribution": "urllib3", "version": "1.26.20", "file": "uv.lock"},
+    ]
+    row = step04b_pins.pin_project(project, {"uv.lock": UV_LOCK, "requirements-old.txt": b"flask==2.0\n"}, pairs, PINS_CONFIG)
+    assert row["status"] == "LOCKED" and row["source"]["path"] == "uv.lock"
+    # Only Python 3.10 installs the vulnerable urllib3 1.26.20, so it wins over the 3.12 default.
+    assert row["python"]["version"] == "3.10" and row["python"]["source"] == "cohort_pairs"
+    assert {package["distribution"] for package in row["packages"]} == {"flask", "werkzeug", "urllib3"}
+    checks = {check["cve_id"]: (check["status"], check["installed_on_target"]) for check in row["pair_checks"]}
+    assert checks == {
+        "CVE-W": ("ACTIVE", True),
+        "CVE-P": ("NOT_ACTIVE", False),
+        "CVE-F": ("VERSION_DIFFERS", False),
+        "CVE-U": ("ACTIVE", True),
+    }
+
+
+def test_pins_keep_requirement_pins_for_resolution():
+    project = {"repo_id": "2", "repo": "acme/api", "commit_sha": HEAD, "cohort": "cve_discovery"}
+    pairs = [
+        {"cve_id": "CVE-D", "distribution": "django", "version": "4.2.1", "file": "requirements.txt"},
+        {"cve_id": "CVE-R", "distribution": "requests", "version": "2.0", "file": "requirements.txt"},
+    ]
+    files = {"requirements.txt": b"django==4.2.1\nrequests>=2\n-e git+https://x/y#egg=y\n"}
+    row = step04b_pins.pin_project(project, files, pairs, PINS_CONFIG)
+    assert row["status"] == "RESOLVE_AT_CUTOFF"
+    checks = {check["cve_id"]: (check["status"], check["installed_on_target"]) for check in row["pair_checks"]}
+    assert checks == {"CVE-D": ("PINNED_FOR_RESOLUTION", True), "CVE-R": ("NOT_PINNED", False)}
+    assert row["unsupported"]

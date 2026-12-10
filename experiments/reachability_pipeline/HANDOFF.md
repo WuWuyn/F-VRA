@@ -69,15 +69,25 @@ Mọi quyết định đều được duyệt **trước khi có bất kỳ kế
 | 2026-12-10 | Cài môi trường trong Docker Linux bằng `uv pip install --no-deps --only-binary=:all:` theo danh sách đã khóa. Phiên bản Python lấy từ lockfile, không có thì dùng 3.12. Không sửa tay từng ca, và không loại các wheel GPU/ML. Package không cài được thì ghi lại; cặp bị ảnh hưởng gắn `ENV_INCOMPLETE` và đưa vào phần Discussion |
 | 2026-12-10 | Cohort dev gồm 5 repo chọn theo hash, chỉ lấy từ các repo mà bỏ đi không làm mất CVE nào khỏi kết quả chính; nếu được thì phủ nhiều framework khác nhau (Django, Flask, FastAPI, MCP) |
 | 2026-12-10 | Đổi thứ tự bước 3c cho repo 91–466 (sau khi đã phủ đủ CVE): ưu tiên repo khóa nhiều (package, phiên bản) đã có ở các repo trước (`shared_releases`), rồi số CVE, rồi các tiêu chí cũ. 90 repo đầu không đổi. Mục đích: phục vụ RQ4 và chi phí build dùng chung. Runner cài môi trường sẽ ghi thời gian cài, dung lượng tải và số package lấy từ cache cho từng repo |
+| 2026-12-10 | Runner cài môi trường, phụ thuộc chưa pin: 91/466 repo không có lockfile (88 chỉ có `requirements*.txt`, 3 chỉ có `pyproject.toml`/`Pipfile`). Phần chưa pin được resolve bằng `uv pip compile --exclude-newer 2026-12-01` và repo được gắn nhãn `resolved_at_cutoff`. Package lỗi đã được pin ở bước 3c nên không đổi |
+| 2026-12-10 | Runner cài môi trường, nền tảng: chỉ `linux/amd64` |
+| 2026-12-10 | Runner cài môi trường, package không có wheel: lần chạy đầu không build sdist. Cặp có package lỗi, hoặc package nằm giữa app và package lỗi, không cài được thì gắn `ENV_INCOMPLETE`. Sdist thuần Python được giải nén để lấy mã nguồn cho phân tích tĩnh. Nếu số cặp `ENV_INCOMPLETE` lớn thì xét build sdist riêng cho package lỗi |
+| 2026-12-10 | Chi phí build: chạy một lần theo thứ tự đã xếp với cache dùng chung, ghi số package lấy từ cache và dung lượng tải; chi phí khi không chia sẻ ước lượng từ kích thước wheel trên PyPI; một mẫu khoảng 20 repo build lại với cache trống để kiểm chứng ước lượng |
+| 2026-12-10 | Review thủ công (bước 7): hai người review độc lập toàn bộ mẫu phân tầng, theo codebook dựng từ cohort dev. Nhãn trước khi thảo luận được giữ lại để tính Cohen's κ; chỗ không đồng ý được hai người thảo luận để ra nhãn cuối, và ghi lại lý do. Cỡ mẫu tính ở bước 6 |
+| 2026-12-10 | Bước 4.2: cặp mà môi trường thật của repo không cài phiên bản lỗi (thường do chỉ file phụ như requirements cũ, dev, docs pin nó) gắn `NOT_INSTALLED_ON_TARGET`, giữ trong dataset, đưa vào Discussion, không tính reachable/unreachable. Trên v8: 90/1.899 cặp. Không ghi rõ phiên bản Python thì thử mọi phiên bản khoảng khai báo cho phép, chọn bản cài được nhiều cặp nhất |
+| 2026-12-10 | Repo là thư viện (extension, SDK, toolkit) nằm ngoài phạm vi. Gắn cờ tự động (phát hành trên PyPI trước cutoff và trỏ về repo, hoặc tên kiểu `django-…`), hai người phân loại độc lập APPLICATION/LIBRARY theo `experiments/protocol/library-codebook.md`, giữ nhãn trước thảo luận để tính κ; LIBRARY → `OUT_OF_SCOPE_LIBRARY`. Trên v8 ước tính 108 repo bị gắn cờ |
+| 2026-12-10 | Entry point thêm view Django trong `urlpatterns` (kể cả `as_view()` và router DRF) và handler MCP (loại `mcp`); ghi vào `entrypoint-policy.md` bản 2026-12-10 |
 
 ## 5. Việc tiếp theo
 
 1. **`step04_screen` đã viết lại (2026-12-10)**: đọc đầu ra bước 3c, tải mã nguồn tại `head_before_cutoff`, tìm entry point web/MCP, gắn nhãn `mcp_server` và `transport`, chọn cohort dev, có chế độ `--probe N`. README mục Step 4 đã viết lại. Protocol đổi khối `screen`, nên bước 4 chạy trong workspace **v9**. Việc còn lại: tạo v9 và chạy lại bước 1 → 3c offline. Cài môi trường (runner Docker cho `step04_profiles`) là phần việc riêng, chưa viết.
 2. Chạy thử 10 repo đầu; báo dung lượng và thời gian mỗi repo, cùng ước tính tổng, **trước** khi chạy thật.
 3. Chạy cả 466 repo theo thứ tự tham lam.
-4. Bước 5 hiệu chỉnh giới hạn chạy (`step05_calibrate`) → bước 6 tạo truy vấn (`step06_queries`) → bước 7 review thủ công (`step07_reviews`) → bước 8 đánh giá (`step08_evaluate`).
+4. **Viết runner cài môi trường (bước 4b)** theo các quyết định ngày 2026-12-10 ở mục 4: chuyển mọi loại lockfile thành danh sách pin chung, resolve phần chưa pin tại cutoff, cài trong Docker `linux/amd64` bằng wheel, ghi chi phí và cache cho từng repo, rồi xuất bằng chứng tự động cho `step04_profiles`. Ở bước 5, kiểm tra trên repo dev rằng analyzer dựng được đường gọi đi qua package trung gian.
+5. So sánh SCA (osv-scanner, pip-audit; Semgrep/Snyk nếu truy cập được): bước mới sau khi cài môi trường, chưa có code.
+6. Bước 5 hiệu chỉnh giới hạn chạy (`step05_calibrate`) → bước 6 tạo truy vấn (`step06_queries`) → bước 7 review thủ công (`step07_reviews`) → bước 8 đánh giá (`step08_evaluate`).
 
-**Còn chờ quyết định:** không còn.
+**Còn chờ quyết định:** xem [PROTOCOL_STEP4_ONWARD.md](PROTOCOL_STEP4_ONWARD.md) mục 9 (D1 loại repo là thư viện, D2 mở rộng entry point, D3 cỡ mẫu bước 6).
 
 ## 6. Quy ước làm việc
 
@@ -108,7 +118,8 @@ Mọi quyết định đều được duyệt **trước khi có bất kỳ kế
 | [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md) | Phễu đầy đủ bước 1 → 3c, nhãn, chia sẻ, hạn chế |
 | [results/reachability-v8/](results/reachability-v8/README.md) | Report, manifest, thứ tự repo, repo và cặp qua |
 | `RUN_REPORT_reachability-v3/v4/v5/v7.md` | Lịch sử quyết định (đã được v8 thay thế) |
-| [PROTOCOL_REVISION_PROPOSAL.md](PROTOCOL_REVISION_PROPOSAL.md) | Bản nháp đề xuất ban đầu (09/12), các bước 4–8 |
+| [PROTOCOL_STEP4_ONWARD.md](PROTOCOL_STEP4_ONWARD.md) | **Protocol bước 4–8 hiện hành** (định nghĩa lại 10/12), kèm các điểm còn chờ quyết định |
+| [PROTOCOL_REVISION_PROPOSAL.md](PROTOCOL_REVISION_PROPOSAL.md) | Bản nháp đề xuất ban đầu (09/12), các bước 4–8 (đã được PROTOCOL_STEP4_ONWARD thay) |
 | `step03a_search.py`, `step03b_repos.py`, `step03b_sbom.py`, `step03c_lockfiles.py` | Bước 3 hiện hành |
 | `step04_screen.py` … `step08_evaluate.py` | Bước 4–8; bước 4 cần sửa |
 | `step09_lookup.py` | Tra cứu và `--verify` |

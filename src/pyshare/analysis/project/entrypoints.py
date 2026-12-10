@@ -11,7 +11,22 @@ act as *entry points* into the application:
     a) functions invoked inside an ``if __name__ == "__main__":`` guard
     b) CLI commands           -> @app.command(), @click.command(), ...
     c) web routes             -> @app.get(...), @router.post(...), @app.route(...)
-    d) pytest test functions  -> def test_*(...)
+    d) Django URL views       -> path("x/", views.index), re_path(...), url(...) in a
+                                 module that assigns ``urlpatterns``; ``View.as_view()``
+                                 and Django REST framework ``router.register(prefix,
+                                 ViewSet)`` make every method defined in the class an
+                                 entry point
+    e) MCP handlers           -> @mcp.tool(), @mcp.resource(...), @mcp.prompt(),
+                                 @server.list_tools(), @server.call_tool(), ...,
+                                 and ``mcp.add_tool(func)``
+    f) pytest test functions  -> def test_*(...)
+
+Django views and ``add_tool`` registrations name functions or classes that
+usually live in another module, so they are resolved after every file has been
+parsed: the reference is turned into a dotted name through the module's imports
+and matched against the qualified names found in the project (exactly, or as a
+suffix when the project's import root lies below the scanned folder). A
+reference that matches nothing is kept in ``EntryPointScanner.unresolved``.
 
 Framework decorators are matched by the *method name* on the router object
 (``command`` / ``get`` / ``route`` / ...) because a purely static scan cannot
@@ -54,6 +69,17 @@ WEB_DECORATOR_NAMES: Set[str] = {
     "route", "api_route", "websocket", "websocket_route",
 }
 
+# Decorator verbs of MCP server handlers (FastMCP and the low-level ``mcp`` Server).
+# Only the attribute form counts (``@mcp.tool()``), never a bare ``@tool``.
+MCP_DECORATOR_NAMES: Set[str] = {
+    "tool", "resource", "prompt",
+    "list_tools", "call_tool", "list_resources", "read_resource",
+    "list_resource_templates", "list_prompts", "get_prompt",
+}
+
+# Django URL helpers whose second argument is the view.
+DJANGO_URL_FUNCTIONS: Set[str] = {"path", "re_path", "url"}
+
 # pytest's default `python_functions` convention.
 TEST_PREFIX = "test_"
 
@@ -90,6 +116,25 @@ def _called_name(call: ast.Call) -> Optional[str]:
     return call.func.id if isinstance(call.func, ast.Name) else None
 
 
+def _chain(node: ast.expr) -> Optional[List[str]]:
+    """``["views", "index"]`` for ``views.index``; ``None`` for anything else."""
+    if isinstance(node, ast.Name):
+        return [node.id]
+    if isinstance(node, ast.Attribute):
+        head = _chain(node.value)
+        return head + [node.attr] if head else None
+    return None
+
+
+def _call_verb(call: ast.Call) -> Optional[str]:
+    func = call.func
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    if isinstance(func, ast.Name):
+        return func.id
+    return None
+
+
 def _decorator_name(dec: ast.expr) -> Optional[str]:
     """The verb of a decorator: ``command`` for ``@app.command()`` / ``@app.command``."""
     target = dec.func if isinstance(dec, ast.Call) else dec
@@ -116,9 +161,17 @@ class _EntryPointVisitor(ast.NodeVisitor):
     valid ``__main__`` targets) from nested ones.
     """
 
-    def __init__(self, file_path: str, module: str) -> None:
+    def __init__(self, file_path: str, module: str, package: Optional[str] = None) -> None:
         self.file_path = file_path
         self.module = module
+        # Package that relative imports start from (the module itself for __init__.py).
+        self.package = module.rpartition(".")[0] if package is None else package
+        self.imports: Dict[str, str] = {}          # local name -> dotted target
+        self.definitions: List[tuple] = []         # (qualified, name, lineno, enclosing class or None)
+        self.references: List[tuple] = []          # (dotted target, EntryPointType, class_only)
+        self._url_views: List[tuple] = []          # (expr or dotted str, class_only)
+        self._other_refs: List[tuple] = []         # (expr, EntryPointType, class_only)
+        self._assigns_urlpatterns = False
         self._classes: List[str] = []              # enclosing class names
         self._func_depth = 0                       # >0 => nested inside a function
         self._found: Dict[int, FunctionNode] = {}  # def-lineno -> node (de-dups)
@@ -130,11 +183,66 @@ class _EntryPointVisitor(ast.NodeVisitor):
     def collect(self, tree: ast.Module) -> List[FunctionNode]:
         self.visit(tree)
         self._resolve_main_guard()
+        self._resolve_references()
         return [self._found[line] for line in sorted(self._found)]
 
     # -- traversal -------------------------------------------------
 
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            if alias.asname:
+                self.imports[alias.asname] = alias.name
+            else:
+                head = alias.name.split(".")[0]
+                self.imports.setdefault(head, head)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        base = node.module or ""
+        if node.level:
+            parts = self.package.split(".") if self.package else []
+            parts = parts[: len(parts) - (node.level - 1)] if node.level > 1 else parts
+            base = ".".join(p for p in parts + ([node.module] if node.module else []) if p)
+        for alias in node.names:
+            if alias.name != "*":
+                self.imports[alias.asname or alias.name] = f"{base}.{alias.name}" if base else alias.name
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        if any(_is_name(target, "urlpatterns") for target in node.targets):
+            self._assigns_urlpatterns = True
+        self.generic_visit(node)
+
+    def visit_AugAssign(self, node: ast.AugAssign) -> None:
+        if _is_name(node.target, "urlpatterns"):
+            self._assigns_urlpatterns = True
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        if _is_name(node.target, "urlpatterns"):
+            self._assigns_urlpatterns = True
+        self.generic_visit(node)
+
+    def visit_Call(self, node: ast.Call) -> None:
+        verb = _call_verb(node)
+        if verb in DJANGO_URL_FUNCTIONS:
+            view = node.args[1] if len(node.args) > 1 else next(
+                (kw.value for kw in node.keywords if kw.arg == "view"), None)
+            if isinstance(view, ast.Call) and _call_verb(view) == "as_view" and isinstance(view.func, ast.Attribute):
+                self._url_views.append((view.func.value, True))
+            elif isinstance(view, ast.Constant) and isinstance(view.value, str) and "." in view.value:
+                self._url_views.append((view.value, False))   # pre-2.0 string view
+            elif view is not None and not (isinstance(view, ast.Call) or isinstance(view, (ast.Tuple, ast.List))):
+                self._url_views.append((view, False))
+        elif verb == "register" and isinstance(node.func, ast.Attribute) and len(node.args) > 1:
+            receiver = _chain(node.func.value)
+            if receiver and "router" in receiver[-1].lower():
+                self._other_refs.append((node.args[1], EntryPointType.WEB, True))
+        elif verb == "add_tool" and isinstance(node.func, ast.Attribute) and node.args:
+            self._other_refs.append((node.args[0], EntryPointType.MCP, False))
+        self.generic_visit(node)
+
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        if self._func_depth == 0:
+            self.definitions.append((self._qualified(node.name), node.name, node.lineno, None, "class"))
         self._classes.append(node.name)
         self.generic_visit(node)
         self._classes.pop()
@@ -160,6 +268,9 @@ class _EntryPointVisitor(ast.NodeVisitor):
         at_module_level = not self._classes and self._func_depth == 0
         if at_module_level:
             self._module_funcs.setdefault(node.name, node)
+        if self._func_depth == 0:
+            owner = self._qualified("") if self._classes else None
+            self.definitions.append((self._qualified(node.name), node.name, node.lineno, owner, "function"))
 
         etype = self._classify(node, at_module_level)
         if etype is not None:
@@ -177,6 +288,9 @@ class _EntryPointVisitor(ast.NodeVisitor):
                 return EntryPointType.WEB
             if verb in CLI_DECORATOR_NAMES:
                 return EntryPointType.CLI
+            target = dec.func if isinstance(dec, ast.Call) else dec
+            if verb in MCP_DECORATOR_NAMES and isinstance(target, ast.Attribute):
+                return EntryPointType.MCP
         # pytest collects module-level `test_*` functions and `test_*` methods
         # of `Test*` classes — but not functions nested inside other functions.
         if node.name.startswith(TEST_PREFIX) and self._func_depth == 0:
@@ -191,6 +305,27 @@ class _EntryPointVisitor(ast.NodeVisitor):
             if node is not None:
                 self._record(name, node.lineno, self._qualified(name),
                              EntryPointType.MAIN)
+
+    def _resolve_references(self) -> None:
+        """Turn view and tool references into dotted names through this module's imports."""
+        local = {name for _, name, _, owner, _ in self.definitions if owner is None}
+        pending = ([(view, EntryPointType.WEB, class_only) for view, class_only in self._url_views]
+                   if self._assigns_urlpatterns else []) + self._other_refs
+        for expr, etype, class_only in pending:
+            if isinstance(expr, str):
+                self.references.append((expr, etype, class_only))
+                continue
+            chain = _chain(expr)
+            if not chain:
+                continue
+            head = chain[0]
+            if head in self.imports:
+                base = self.imports[head]
+            elif head in local:
+                base = f"{self.module}.{head}" if self.module else head
+            else:
+                base = head
+            self.references.append((".".join([base] + chain[1:]), etype, class_only))
 
     # -- bookkeeping -----------------------------------------------
 
@@ -230,6 +365,7 @@ class EntryPointScanner:
         if ignore_dirs:
             self.ignore_dirs |= set(ignore_dirs)
         self.entry_points: List[FunctionNode] = []
+        self.unresolved: List[str] = []
 
     def scan(self) -> List[FunctionNode]:
         if not self.root.exists():
@@ -242,8 +378,13 @@ class EntryPointScanner:
                     len(files), self.root)
 
         self.entry_points = []
+        visitors = []
         for path in files:
-            self.entry_points.extend(self._scan_file(path))
+            found, visitor = self._scan_file(path)
+            self.entry_points.extend(found)
+            if visitor is not None:
+                visitors.append(visitor)
+        self._resolve_project_references(visitors)
 
         self.entry_points.sort(key=lambda fn: (fn.file_path, fn.line_number))
         logger.info("[ProjectScanner] Found %d entry point(s)", len(self.entry_points))
@@ -260,33 +401,74 @@ class EntryPointScanner:
                 if name.endswith(".py"):
                     yield Path(dirpath) / name
 
+    def _resolve_project_references(self, visitors: list) -> None:
+        """Add the functions that Django URLconfs, DRF routers and ``add_tool`` name."""
+        functions: Dict[str, tuple] = {}
+        classes: Dict[str, str] = {}
+        methods: Dict[str, List[tuple]] = {}
+        for visitor in visitors:
+            for qualified, name, lineno, owner, kind in visitor.definitions:
+                if kind == "class":
+                    classes[qualified] = visitor.file_path
+                    continue
+                functions[qualified] = (visitor.file_path, name, lineno)
+                if owner is not None and not (name.startswith("__") and name.endswith("__")):
+                    methods.setdefault(owner, []).append((qualified, visitor.file_path, name, lineno))
+
+        def matches(index, dotted: str) -> List[str]:
+            exact = [dotted] if dotted in index else []
+            return exact or sorted(key for key in index if key.endswith("." + dotted))
+
+        seen = {(str(node.file_path), node.line_number) for node in self.entry_points}
+        unresolved = set()
+        for visitor in visitors:
+            for dotted, etype, class_only in visitor.references:
+                targets = []
+                for owner in matches(classes, dotted):
+                    targets.extend(methods.get(owner, []))
+                if not class_only and not targets:
+                    targets = [(key, *functions[key]) for key in matches(functions, dotted)]
+                if not targets:
+                    unresolved.add(f"{visitor.module}: {dotted}")
+                for qualified, file_path, name, lineno in targets:
+                    if (str(file_path), lineno) in seen:
+                        continue
+                    seen.add((str(file_path), lineno))
+                    self.entry_points.append(FunctionNode(
+                        file_path=file_path, function_name=name, qualified_name=qualified,
+                        line_number=lineno, entry_type=etype))
+        self.unresolved = sorted(unresolved)
+
     def _is_ignored_dir(self, name: str) -> bool:
         return name.startswith(".") or name in self.ignore_dirs
 
     # -- per-file parse --------------------------------------------
 
-    def _scan_file(self, path: Path) -> List[FunctionNode]:
+    def _scan_file(self, path: Path) -> tuple:
         try:
             source = path.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError) as exc:
             logger.warning("[ProjectScanner] Cannot read %s: %s", path, exc)
-            return []
+            return [], None
 
         try:
             tree = ast.parse(source, filename=str(path))
         except SyntaxError as exc:
             logger.warning("[ProjectScanner] Skipping %s (syntax error: %s)", path, exc)
-            return []
+            return [], None
         except (ValueError, RecursionError) as exc:
             # ValueError: source contains null bytes; RecursionError: pathological nesting.
             logger.warning("[ProjectScanner] Skipping %s (parse failure: %s)", path, exc)
-            return []
+            return [], None
 
+        module = self._module_name(path)
+        package = module if path.name == "__init__.py" else None
         try:
-            return _EntryPointVisitor(str(path), self._module_name(path)).collect(tree)
+            visitor = _EntryPointVisitor(str(path), module, package)
+            return visitor.collect(tree), visitor
         except Exception as exc:  # last-resort guard: one file must never kill the scan
             logger.warning("[ProjectScanner] Skipping %s (visitor error: %s)", path, exc)
-            return []
+            return [], None
 
     def _module_name(self, path: Path) -> str:
         """Dotted module path relative to the project root (best effort)."""

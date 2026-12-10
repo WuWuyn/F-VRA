@@ -24,7 +24,7 @@ class BackendFailure(RuntimeError):
 class JarvisAdapter:
     def __init__(
         self, jarvis_root: Path, *, fragment_timeout_s: int = 300, project_timeout_s: int = 300,
-        entrypoint_ignore_dirs: tuple[str, ...] = (), entrypoint_types: tuple[str, ...] = ("main", "cli", "web"),
+        entrypoint_ignore_dirs: tuple[str, ...] = (), entrypoint_types: tuple[str, ...] = ("main", "cli", "web", "mcp"),
     ) -> None:
         self.jarvis_root = jarvis_root.resolve()
         self.fragment_timeout_s = fragment_timeout_s

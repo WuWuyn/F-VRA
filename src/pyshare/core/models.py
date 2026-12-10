@@ -49,6 +49,7 @@ class EntryPointType(str, Enum):
     MAIN = "main"
     CLI = "cli"
     WEB = "web"
+    MCP = "mcp"
     TEST = "test"
     UNKNOWN = "unknown"
 

@@ -48,7 +48,7 @@ class ExperimentRunner:
             jarvis_root,
             fragment_timeout_s=int(backend_config.get("fragment_timeout_s", fragment_timeout_s)),
             entrypoint_ignore_dirs=tuple(entrypoint_config.get("ignore_directories") or ()),
-            entrypoint_types=tuple(entrypoint_config.get("include_types") or ("main", "cli", "web")),
+            entrypoint_types=tuple(entrypoint_config.get("include_types") or ("main", "cli", "web", "mcp")),
         )
         self.projects = {row["snapshot_id"]: row for row in read_parquet(dataset_dir / "projects.parquet")}
         self.environments = {row["env_id"]: row for row in read_parquet(dataset_dir / "environments.parquet")}
