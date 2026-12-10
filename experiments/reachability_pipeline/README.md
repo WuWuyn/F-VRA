@@ -27,7 +27,7 @@ The current capture is `artifacts/pipeline_runs/reachability-v8`, run through St
 | 3b. Metadata screen | `step03b_repos` | 3,546 repositories |
 | 3b. SBOM screen | `step03b_sbom` | 357 pass, 1,266 without an SBOM go on to Step 3c |
 | 3c. Confirm at the cutoff | `step03c_lockfiles` | 466 repositories, 1,899 (CVE, repository) pairs, 345 CVEs, 111 distributions |
-| 4. Screen and freeze the cohort | `step04_screen` | Not run: still reads the withdrawn `step03_discovery` output |
+| 4. Capture sources and freeze the cohort | `step04_screen` | Not run. Rewritten on 2026-12-10 to read the Step 3c order and pairs; runs in a new workspace `reachability-v9` because its protocol settings changed |
 
 The capture replays offline from copied `raw/` evidence. With the GitHub token in the environment (see below), the v8 commands are:
 
@@ -42,7 +42,7 @@ uv run --no-project --with-editable . python -m experiments.reachability_pipelin
 
 Add `--fetch` to a step to capture responses that are missing from `raw/`. A live capture needs a clean source tree (`require_clean_source`).
 
-Next, agreed on 2026-12-10: Step 4 is changed to read `lockfiles/selection.jsonl` and `lockfiles/pairs.jsonl` and to reuse `head_before_cutoff`; it then captures the source archive, finds the web entry point and installs the locked environment. It runs first on the top 10 repositories of the greedy order, to find faults and measure disk and time per repository, and then on all 466 in that order. The first 90 already cover all 345 CVEs, so an interrupted run still serves RQ1 to RQ3; the rest serve reuse and sharing (RQ4).
+Next, agreed on 2026-12-10: Step 4 is changed to read `lockfiles/selection.jsonl` and `lockfiles/pairs.jsonl` and to reuse `head_before_cutoff`; it then captures the source archive, finds the web entry point and installs the locked environment. It runs first on the top 10 repositories of the greedy order, to find faults and measure disk and time per repository, and then on all 466 in that order. The first 90 already cover all 345 CVEs, so an interrupted run still serves RQ1 to RQ3; the rest, ordered to raise release sharing first, serve reuse and sharing (RQ4).
 
 ## Freeze the CVE set
 
@@ -99,23 +99,56 @@ The SBOM step captures, for every repository that passes Step 3b, the SPDX SBOM 
 
 `step03c_lockfiles` lists, for every repository that passes the SBOM screen or has no SBOM, two levels of the git tree at `head_before_cutoff` under the root and the folders where Step 3a found a dependency file, then reads every dependency file there (at most `lockfiles.max_files`), all through GitHub GraphQL `object(expression: "<commit>:<path>")` with many repositories per request (`raw/github/graphql/tree/`, `raw/github/graphql/blob/`). A repository keeps the first rule it fails: `FILES_UNAVAILABLE`, `NO_WEB_FRAMEWORK` or `NO_PASSING_PAIR`. More than `sbom.max_pypi_packages` packages no longer excludes a repository (in the SBOM screen either): it is labelled `large_environment`, and its pairs are reported in the Discussion when the environment does not install or the call graph does not converge. A (CVE, repository) pair keeps the first of `NOT_LOCKED_AT_CUTOFF`, `RELEASE_UNAVAILABLE` (no archive of the locked release could be read from PyPI into `raw/pypi-files/` and checked against its SHA-256), `VF_NOT_PYTHON` (no VF of the CVE is a `.py` module in the release; a module shipped only compiled does not count) and `VF_NOT_IN_VERSION` (no Step 1 vulnerable function of the CVE is defined, by file and qualified name, in the locked release). A release with platform wheels or compiled files is kept and labelled `compiled_parts`; a pair whose VF module has a compiled alternative of the same name (`http_parser.py` and `_http_parser.pyx`) is labelled `compiled_twin`, analysed with the Python path and reported in the Discussion. Pairs also carry labels that select nothing: `direct` or `transitive`, depth in the lockfile graph, and `runtime`, `dev` or `unknown` scope.
 
-`lockfiles/selection.jsonl` orders passing repositories greedily: most CVEs not yet covered, then most distinct vulnerable distributions, then fewest Python bytes. Later steps take repositories in this order. Python size is a ranking key here, not an early exclusion (`repo_screen.python_bytes_max` is 10 MB). A repository whose call graph does not converge within the analysis bounds is reported and discussed, not counted as reachable or unreachable.
+`lockfiles/selection.jsonl` orders passing repositories greedily: most CVEs not yet covered, then most distinct vulnerable distributions, then fewest Python bytes. Once every CVE is covered, each next repository is the one that locks the most (distribution, version) releases already locked by the repositories before it (`shared_releases`), then the most passing CVEs, then the same ties. Later steps take repositories in this order.
+
+The sharing rule was added on 2026-12-10, before any Step 4 result. The earlier rule ordered the repositories after full coverage by passing CVEs, so release sharing appeared only near the end of the order. On the v8 pairs the first 90 repositories (full coverage) are unchanged; for the first N repositories (releases, releases locked by at least 2 repositories, pairs on such releases, CVEs with at least 2 repositories):
+
+| N | Earlier order | Sharing order |
+|---:|---|---|
+| 90 | 172, 14, 29, 105 | 172, 14, 29, 105 |
+| 120 | 208, 30, 78, 129 | 190, 39, 115, 125 |
+| 150 | 225, 46, 131, 144 | 214, 55, 163, 132 |
+| 200 | 260, 67, 192, 174 | 225, 73, 231, 150 |
+| 300 | 311, 93, 278, 189 | 259, 101, 336, 185 |
+| 466 | 375, 128, 415, 208 | 375, 128, 415, 208 |
+
+The sharing order puts more pairs on shared releases and needs fewer distinct releases to build at each point, at the cost of fewer CVEs with two or more repositories until the end of the order. Python size is a ranking key here, not an early exclusion (`repo_screen.python_bytes_max` is 10 MB). A repository whose call graph does not converge within the analysis bounds is reported and discussed, not counted as reachable or unreachable.
 
 ```powershell
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch
 ```
 
-## Screen repositories and freeze the cohort
+## Capture sources and freeze the cohort (Step 4)
 
 ```powershell
-python -m experiments.reachability_pipeline.step04_screen --work $work --fetch
+# Trial: the first 10 repositories in greedy order, with size, time and an estimate for all; seals nothing
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --probe 10
+# Full run
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --workers 4
 ```
 
-This section describes Step 4 as written for the withdrawn `step03_discovery`. It will be changed to take the Step 3c order and pairs (see Current state) before it runs.
+Step 4 takes every repository that passed Step 3c, in the Step 3c greedy order, at the commit Step 3c pinned (`head_before_cutoff`), with the (CVE, repository) pairs that passed there. It does not screen metadata, activity or version locks again: Steps 3b and 3c apply those rules at the same commit. Rewritten on 2026-12-10, before any Step 4 result; the earlier version read the withdrawn `step03_discovery` stage and screened activity over 90 days, repository size and manifests a second time.
 
-Step 4 takes every Step 3 candidate at the levels in `screen.levels` (`LOCK_MATCH` only by default). Each repository is screened once, in `rank(seed, "repo", repo_id)` order. It must be public, not a fork, keep its ID, not be archived, and stay below `screen.max_repo_size_mib`. Its default branch is pinned at the last commit before the cutoff, which must fall inside `[cutoff - activity_window_days, cutoff)`, and the tree must hold a Python manifest beside runtime source. Every matched manifest is then read again at that revision through the contents API and compared with the CVE's affected versions; a match that no longer holds gives `NO_MATCH_AT_REVISION`. For repositories that still match, the source archive at the revision is captured and its runtime Python files are scanned with `screen.web_patterns`. A repository without a web-framework entry point is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is `PINNED_IN_SCOPE` and keeps the file and line as evidence.
+For each repository:
 
-`screen/repo_screening.jsonl` keeps every repository with its status and captures. The first `screen.dev_repos` passing repositories in `rank(seed, "dev", repo_id)` order form the `dev` cohort; the rest form the primary cohort `cve_discovery`. The stage also writes `downstream/selection_plan.json` and the `downstream` stage with the same project fields as the earlier cohort builders, plus the CVEs each project still matches, so the runtime-profile stage reads it unchanged.
+1. The commit and its tree ID are read through GraphQL, `screen.commit_batch_size` commits per request. A commit GitHub no longer serves is `COMMIT_UNAVAILABLE`.
+2. The source archive at the commit is captured (`SOURCE_UNAVAILABLE` if it cannot be read).
+3. Runtime Python files (outside test, doc, example and vendor folders) are scanned with `screen.web_patterns`, which cover the web frameworks and MCP servers. A repository without an entry point is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is `PINNED_IN_SCOPE` and keeps the file and line as evidence.
+4. Labels, which select nothing:
+   - `mcp_server` when a dependency manifest Step 3c read (`pyproject.toml`, `requirements*.txt` or `Pipfile`, not a lockfile) declares one of `screen.mcp.distributions`. The manifest is read from the source archive at the same commit.
+   - For MCP servers, `transport` is `http` when a runtime file matches `screen.mcp.http_patterns`, and `stdio` otherwise. MCP servers are in scope whatever their transport; reports can set the `stdio` group apart.
+   - `large_environment` is carried over from Step 3c.
+
+The development cohort takes `screen.dev_repos` passing repositories in `rank(seed, "dev", repo_id)` order, only from repositories whose removal leaves every CVE covered by the rest, so it removes no CVE from the results. A first pass takes at most one repository per entry-point kind in `screen.dev_frameworks` not yet covered; the remaining places are filled in the same order. The other passing repositories form the primary cohort `cve_discovery`, in greedy order.
+
+Outputs:
+
+- `screen/repo_screening.jsonl`: every repository with its status, captures, entry-point evidence and labels.
+- `screen/pairs.jsonl`: the Step 3c pairs of passing repositories, with their cohort and labels.
+- `screen/report.json`: statuses, frameworks, MCP servers by transport, archive size, primary pairs (all and counted, without `compiled_twin` and `large_environment`), and CVEs that Step 3c covered but the primary cohort no longer does.
+- `downstream/selection_plan.json` and the `downstream` stage, with the project fields the runtime-profile stage reads.
+
+`--probe N` captures the first N repositories, prints the archive size and capture time of each with an estimate for all of them, and seals nothing. The raw captures it makes are reused by the full run.
 
 ## Withdrawn: second discovery pass
 

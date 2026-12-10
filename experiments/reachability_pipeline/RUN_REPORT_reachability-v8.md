@@ -182,7 +182,7 @@ Thay đổi chính qua từng lần chạy:
 
 ## Hạn chế cần ghi trong bài
 
-- **Code Search chỉ lấy trang đầu.** 997/2.525 truy vấn bị cắt, liên quan 1.142 CVE. Với package phổ biến, số repo thật nhiều hơn nhiều. Lấy thêm trang 2–5 mất khoảng 6,5 giờ; chưa làm vì thời gian có hạn.
+- **Code Search chỉ lấy trang đầu.** 997/2.525 truy vấn bị cắt, liên quan 1.142 CVE. Với package phổ biến, số repo thật nhiều hơn nhiều. Lấy thêm trang 2–5 mất khoảng 6,5 giờ; ngày 2026-12-10 đã chốt không làm vì thời gian có hạn.
 - Lọc web dựa trên từ khóa trong mô tả và topics.
 - Metadata repo (cờ, ngôn ngữ, dung lượng) là giá trị hiện tại của GitHub; lịch sử commit đọc theo ngày commit.
 - 45 cặp `compiled_twin` và các repo `large_environment` không cài được hoặc không hội tụ sẽ được báo cáo ở phần Discussion.
@@ -194,4 +194,6 @@ Thay đổi chính qua từng lần chạy:
 3. **Chạy cả 466 repo** theo thứ tự tham lam. 90 repo đầu phủ hết CVE nên nếu phải dừng giữa chừng vẫn đủ cho RQ1–RQ3; phần còn lại phục vụ RQ4 và phân tích chia sẻ.
 4. Bước 5 hiệu chỉnh giới hạn chạy → bước 6 tạo truy vấn → bước 7 review thủ công → bước 8 đánh giá.
 
-Còn chờ quyết định: có gắn nhãn `mcp_server` trong code hay không.
+Đã chốt ngày 2026-12-10: bước 4 gắn nhãn `mcp_server` khi file phụ thuộc tại `head_before_cutoff` khai báo trực tiếp `mcp` hoặc `fastmcp`. Nhãn chỉ dùng để phân nhóm khi báo cáo, không loại repo nào.
+
+Đã chốt ngày 2026-12-10: RQ1 tính cả đường gọi tới VF đi qua code Python của package trung gian đã cài, không chỉ lời gọi trực tiếp từ code app.

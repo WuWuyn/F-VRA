@@ -58,8 +58,12 @@ reachable or unreachable.
 Passing repositories are ordered greedily: each step takes the repository that
 covers the most CVEs not yet covered, then the most distinct vulnerable
 distributions, then the fewest Python bytes, then the lowest repository ID.
-Once no repository adds a CVE, the rest follow by passing pairs, then the same
-ties. Later steps take repositories in this order.
+Once no repository adds a CVE, each step takes the repository that locks the
+most (distribution, version) releases already locked by the repositories before
+it, then the most passing CVEs, then the same ties, so that repositories added
+after full CVE coverage raise release sharing (RQ4, shared builds) as fast as
+possible. Later steps take repositories in this order. Changed on 2026-12-10,
+before any Step 4 result; the earlier rule ordered the rest by passing CVEs.
 """
 
 from __future__ import annotations
@@ -403,6 +407,38 @@ def release_check(raw: RawCapture, rows: list[dict], vfs: list[dict], config: di
     }
 
 
+def greedy_order(winners: dict, cover: dict, dists: dict, releases: dict) -> list[dict]:
+    """Coverage first, then sharing: see the module docstring.
+
+    `shared_releases` is the number of the repository's locked (distribution,
+    version) releases that repositories earlier in the order already lock.
+    """
+    order, covered, seen, left = [], set(), set(), set(winners)
+    while left:
+        if covered >= set().union(*(cover[key] for key in left)):
+            best = min(left, key=lambda key: (-len(releases[key] & seen), -len(cover[key]), -len(dists[key]), winners[key]["python_bytes"], key))
+        else:
+            best = min(left, key=lambda key: (-len(cover[key] - covered), -len(dists[key]), winners[key]["python_bytes"], key))
+        order.append(
+            {
+                "repo_id": best,
+                "full_name": winners[best]["full_name"],
+                "new_cves": len(cover[best] - covered),
+                "shared_releases": len(releases[best] & seen),
+                "cves": len(cover[best]),
+                "distributions": len(dists[best]),
+                "python_bytes": winners[best]["python_bytes"],
+                "large_environment": winners[best]["large_environment"],
+            }
+        )
+        covered |= cover[best]
+        seen |= releases[best]
+        left.remove(best)
+    for rank_number, row in enumerate(order, start=1):
+        row["rank"] = rank_number
+    return order
+
+
 def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     config = settings(work)
     frameworks = {canonicalize_name(name) for name in work.config["sbom"]["web_frameworks"]}
@@ -578,23 +614,13 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
     winners = {row["repo_id"]: row for row in screening if row["status"] == "PASS"}
     cover = defaultdict(set)
     dists = defaultdict(set)
+    releases = defaultdict(set)
     for pair in pairs:
         if pair["repo_id"] in winners and pair["status"] == "PASS":
             cover[pair["repo_id"]].add(pair["cve_id"])
             dists[pair["repo_id"]].add(pair["distribution"])
-    order, covered, left = [], set(), set(winners)
-    while left:
-        best = min(left, key=lambda key: (-len(cover[key] - covered), -len(dists[key]), winners[key]["python_bytes"], key))
-        new = cover[best] - covered
-        if not new:
-            break
-        order.append({"repo_id": best, "full_name": winners[best]["full_name"], "new_cves": len(new), "cves": len(cover[best]), "distributions": len(dists[best]), "python_bytes": winners[best]["python_bytes"], "large_environment": winners[best]["large_environment"]})
-        covered |= new
-        left.remove(best)
-    for key in sorted(left, key=lambda key: (-len(cover[key]), -len(dists[key]), winners[key]["python_bytes"], key)):
-        order.append({"repo_id": key, "full_name": winners[key]["full_name"], "new_cves": 0, "cves": len(cover[key]), "distributions": len(dists[key]), "python_bytes": winners[key]["python_bytes"], "large_environment": winners[key]["large_environment"]})
-    for rank_number, row in enumerate(order, start=1):
-        row["rank"] = rank_number
+            releases[pair["repo_id"]].add((pair["distribution"], pair["version"]))
+    order = greedy_order(winners, cover, dists, releases)
 
     repo_order = ("FILES_UNAVAILABLE", "NO_WEB_FRAMEWORK", "NO_PASSING_PAIR")
     funnel, remaining = [], len(screening)

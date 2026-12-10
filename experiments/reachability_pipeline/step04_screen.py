@@ -1,23 +1,40 @@
-"""Step 4: screen discovered repositories, pin them before the cutoff, freeze the cohort.
+"""Step 4: capture the Step 3c repositories at their pinned commit and freeze the cohort.
 
-Input is the frozen Step 3 discovery: every (CVE, repository) candidate at a
-match level listed in `screen.levels`. Each repository is
-screened once, in `rank(seed, "repo", repo_id)` order:
+Input is the frozen Step 3c stage `lockfiles`: every repository that passed, in
+its greedy order (`selection.jsonl`), at the last default-branch commit before
+the cutoff (`head_before_cutoff`), with the (CVE, repository) pairs that passed
+there (`pairs.jsonl`). Step 4 does not screen metadata, activity or version
+locks again: Step 3b and 3c apply those rules at the same commit.
 
-1. Public, not a fork, ID unchanged, not archived, below `max_repo_size_mib`.
-2. Revision pinned on the default branch before the cutoff, with at least one
-   commit in `[cutoff - activity_window_days, cutoff)`, and a Python manifest
-   next to runtime source (the Step 2 screening rules).
-3. Every matched manifest is re-read at that revision and compared again with
-   the CVE's affected versions. Only matches that still hold continue.
-4. The source archive at the revision is captured and scanned for a web
-   framework entry point (`screen.web_patterns`). Repositories without one are
-   `OUT_OF_SCOPE_APP_TYPE`.
+For each repository, in greedy order:
 
-Repositories that pass form the cohort. The first `dev_repos` in
-`rank(seed, "dev", repo_id)` order become the development cohort; the rest are
-the primary cohort `cve_discovery`. The `downstream` stage has the same project
-fields as the earlier cohort builders, so Step 5 onward reads it unchanged.
+1. The commit and its tree ID are read through GraphQL (`screen.commit_batch_size`
+   commits per request). A commit GitHub no longer serves is `COMMIT_UNAVAILABLE`.
+2. The source archive at the commit is captured (`SOURCE_UNAVAILABLE` if it
+   cannot be read).
+3. Runtime Python files (outside test, doc, example and vendor folders) are
+   scanned for a web-framework or MCP entry point (`screen.web_patterns`). A
+   repository without one is `OUT_OF_SCOPE_APP_TYPE`; one with an entry point is
+   `PINNED_IN_SCOPE` and keeps the file and line as evidence.
+4. Labels, which select nothing: `mcp_server` when a dependency manifest Step 3c
+   read (pyproject.toml, requirements*.txt or Pipfile, not a lockfile) declares
+   one of `screen.mcp.distributions`, read from the archive at the same commit;
+   for MCP servers, `transport` is `http` when a runtime file matches
+   `screen.mcp.http_patterns` and `stdio` otherwise. `large_environment` is
+   carried over from Step 3c.
+
+The development cohort takes `screen.dev_repos` passing repositories in
+`rank(seed, "dev", repo_id)` order, only from repositories whose removal leaves
+every CVE covered by the rest, so it removes no CVE from the results. A first
+pass takes at most one repository per entry-point kind in
+`screen.dev_frameworks` not yet covered; the remaining places are filled in the
+same order. The other passing repositories form the primary cohort
+`cve_discovery`, in greedy order. The `downstream` stage keeps the project
+fields that the runtime-profile stage reads.
+
+`--probe N` captures the first N repositories in greedy order, prints the
+archive size and time per repository with an estimate for all of them, and
+seals nothing.
 """
 
 from __future__ import annotations
@@ -25,39 +42,44 @@ from __future__ import annotations
 import json
 import re
 import tarfile
+import threading
 from collections import Counter, defaultdict
-from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
-from urllib.parse import quote
+from statistics import mean
+from time import monotonic
 
-from packaging.specifiers import InvalidSpecifier
-from packaging.version import InvalidVersion, Version
+from packaging.utils import canonicalize_name
 
-from . import step02_downstream, step02_eda, step03_discovery
+from . import step02_downstream, step02_eda
 from .common import (
     EvidenceError,
     RawCapture,
     Workspace,
-    digest,
     json_bytes,
     parser,
     print_result,
     rank,
     read_json,
+    utc,
     write_once,
 )
+from .step03c_lockfiles import MANIFESTS, kind_of, parse, run_batches
+from .step03c_lockfiles import STAGE as LOCKFILES
 
 STAGE = "screen"
 COHORT = "cve_discovery"
 CACHE = "github/screen"
 SETTING_KEYS = (
-    "levels",
-    "activity_window_days",
-    "max_repo_size_mib",
+    "request_interval_seconds",
+    "commit_batch_size",
     "dev_repos",
+    "dev_frameworks",
+    "mcp",
     "web_patterns",
 )
 PASSING = "PINNED_IN_SCOPE"
+PARSE_ERRORS = (ValueError, KeyError, TypeError, UnicodeDecodeError)
 
 
 def settings(work: Workspace) -> dict:
@@ -65,54 +87,43 @@ def settings(work: Workspace) -> dict:
     missing = [key for key in SETTING_KEYS if key not in (config or {})]
     if missing:
         raise EvidenceError("protocol.json lacks screen settings: " + ", ".join(missing))
-    if not set(config["levels"]) <= {"LOCK_MATCH", "CONSTRAINT_MATCH"} or not config["levels"]:
-        raise ValueError("screen.levels must name LOCK_MATCH and/or CONSTRAINT_MATCH")
-    for framework, patterns in config["web_patterns"].items():
+    if not {"distributions", "http_patterns"} <= set(config["mcp"]):
+        raise EvidenceError("screen.mcp must name distributions and http_patterns")
+    for patterns in [*config["web_patterns"].values(), config["mcp"]["http_patterns"]]:
         for pattern in patterns:
             re.compile(pattern)
+    if config["dev_repos"] < 0 or config["commit_batch_size"] < 1:
+        raise ValueError("screen.dev_repos must be nonnegative and commit_batch_size positive")
     return config
 
 
-def recheck(raw: RawCapture, row: dict, match: dict, affected: set) -> dict:
-    """Re-read one matched manifest at the pinned revision."""
-    path, receipt = raw.get(
-        f"{CACHE}/contents/{row['repo_id']}/{row['commit_sha']}/{digest(match['path'])}",
-        f"https://api.github.com/repos/{row['repo']}/contents/{quote(match['path'])}",
-        params={"ref": row["commit_sha"]},
-        accept="application/vnd.github.raw+json",
-    )
-    status, evidence = receipt["status"], raw.evidence(path)
-    result = {
-        "cve_id": match["cve_id"],
-        "distribution": match["distribution"],
-        "path": match["path"],
-        "filename": match["filename"],
-        "discovery_level": match["level"],
-        "content_capture": evidence,
-    }
-    if status != 200:
-        return result | {"level": "MANIFEST_ABSENT_AT_REVISION"}
-    try:
-        text = path.read_bytes().decode("utf-8-sig")
-        parsed = step03_discovery.PARSERS[match["filename"]](text)
-    except (UnicodeDecodeError, ValueError, InvalidVersion, InvalidSpecifier) as error:
-        return result | {"level": "PARSE_ERROR", "error": type(error).__name__}
-    entries = parsed.get(match["distribution"])
-    if not entries:
-        return result | {"level": "NOT_DECLARED_AT_REVISION"}
-    level, entry = step03_discovery.match_level(entries, affected)
-    return result | {"level": level, "version": entry["version"], "specifier": entry["specifier"], "section": entry["section"]}
+def commit_query(batch: list[dict]) -> str:
+    """Commit and tree IDs of each repository's pinned commit."""
+    parts = [
+        f"a{index}: node(id: {json.dumps(repo['node_id'])}) {{ ... on Repository {{ "
+        f"object(oid: {json.dumps(repo['head_before_cutoff'])}) {{ ... on Commit {{ oid committedDate tree {{ oid }} }} }} }} }}"
+        for index, repo in enumerate(batch)
+    ]
+    return "query { " + " ".join(parts) + " rateLimit { cost } }"
 
 
-def web_scope(archive_path, patterns: dict) -> dict:
-    """First web-framework entry point per framework in runtime Python files."""
+def scan_archive(archive_path, patterns: dict, http_patterns: list, wanted: set[str]) -> dict:
+    """Entry points, MCP HTTP evidence and the wanted manifest files, in one pass over the archive."""
     compiled = {name: [re.compile(item, re.MULTILINE) for item in items] for name, items in patterns.items()}
-    evidence, scanned = {}, 0
+    http = [re.compile(item, re.MULTILINE) for item in http_patterns]
+    evidence, http_evidence, manifests, scanned = {}, None, {}, 0
     with tarfile.open(archive_path, "r:*") as bundle:
         for member in bundle:
-            if not member.isfile() or not member.name.endswith(".py"):
+            if not member.isfile():
                 continue
             parts = PurePosixPath(member.name).parts[1:]
+            path = "/".join(parts)
+            if path in wanted:
+                handle = bundle.extractfile(member)
+                manifests[path] = handle.read() if handle else b""
+                continue
+            if not path.endswith(".py"):
+                continue
             if step02_downstream.NON_RUNTIME.intersection(part.lower() for part in parts[:-1]):
                 continue
             handle = bundle.extractfile(member)
@@ -126,88 +137,202 @@ def web_scope(archive_path, patterns: dict) -> dict:
                 for pattern in items:
                     if found := pattern.search(text):
                         evidence[name] = {
-                            "file": "/".join(parts),
+                            "file": path,
                             "line": text.count("\n", 0, found.start()) + 1,
                             "pattern": pattern.pattern,
                         }
                         break
-    return {"python_files_scanned": scanned, "web_frameworks": evidence}
+            if http_evidence is None:
+                for pattern in http:
+                    if found := pattern.search(text):
+                        http_evidence = {
+                            "file": path,
+                            "line": text.count("\n", 0, found.start()) + 1,
+                            "pattern": pattern.pattern,
+                        }
+                        break
+    return {
+        "python_files_scanned": scanned,
+        "web_frameworks": evidence,
+        "mcp_http": http_evidence,
+        "manifests": manifests,
+    }
 
 
-def collect(work: Workspace, *, fetch: bool) -> dict:
-    config = settings(work)
-    discovery = work.manifest(step03_discovery.STAGE)
-    if discovery["inputs"]["cve_sample"] != work.stage_ref("cve_sample"):
-        raise EvidenceError("discovery belongs to a different CVE sample")
-    if work.path(f"{STAGE}/manifest.json").is_file():
-        if work.manifest(STAGE)["inputs"]["discovery"] != work.stage_ref(step03_discovery.STAGE):
-            raise EvidenceError("screening belongs to a different discovery")
-    candidates = [
-        row
-        for row in work.rows(step03_discovery.STAGE, "candidates.jsonl")
-        if row["level"] in config["levels"]
-    ]
-    matches = defaultdict(list)
-    keep = {(row["cve_id"], row["repo_id"]) for row in candidates}
-    for row in work.iter_rows(step03_discovery.STAGE, "matches.jsonl"):
-        if (row["cve_id"], row["repo_id"]) in keep and row["level"] in config["levels"]:
-            matches[str(row["repo_id"])].append(row)
-    affected = defaultdict(set)
-    wanted = {(row["cve_id"], row["distribution"]) for row in candidates}
-    for row in work.iter_rows("cves", "affected_releases.jsonl"):
-        if (row["cve_id"], row["distribution"]) in wanted:
-            try:
-                affected[row["cve_id"], row["distribution"]].add(Version(row["version"]))
-            except InvalidVersion:
-                pass
+def mcp_declarations(manifests: dict[str, bytes], distributions: set[str]) -> tuple[list, list]:
+    """Direct declarations of an MCP distribution, and manifests that could not be parsed."""
+    declared, errors = [], []
+    for path, content in sorted(manifests.items()):
+        try:
+            found = parse(path, content.decode("utf-8-sig"))
+        except PARSE_ERRORS as error:
+            errors.append({"path": path, "error": type(error).__name__})
+            continue
+        declared.extend({"path": path, "distribution": name} for name in sorted(distributions & set(found)))
+    return declared, errors
 
-    cutoff = work.cutoff
-    since = cutoff - timedelta(days=config["activity_window_days"])
-    limit_kib = config["max_repo_size_mib"] * 1024
-    raw = RawCapture(work, fetch)
-    repos = sorted(matches, key=lambda repo_id: rank(work.seed, "repo", repo_id))
-    screening = []
-    for number, repo_id in enumerate(repos, start=1):
-        first = matches[repo_id][0]
-        if number == 1 or number % 10 == 0:
-            print(f"Step 4   {number}/{len(repos)}   {first['full_name']}", flush=True)
-        metadata, receipt = step02_downstream.repository(raw, first["full_name"], cache=CACHE)
-        row = step02_downstream.screen_metadata(repo_id, metadata, receipt)
-        row.update(
-            candidate_name=first["full_name"],
-            rank_hash=rank(work.seed, "repo", repo_id)[0],
-            cves=sorted({item["cve_id"] for item in matches[repo_id]}),
-            repository_size_kib=metadata.get("size") if metadata else None,
-            repository_created_at=metadata.get("created_at") if metadata else None,
+
+def screen_repo(raw: RawCapture, repo: dict, commit: tuple, config: dict, cutoff) -> dict:
+    node, receipt, alias = commit
+    row = repo | {"commit_capture": receipt}
+    found = (node or {}).get("object") if alias else None
+    if not found or found.get("oid") != repo["commit_sha"]:
+        return row | {"status": "COMMIT_UNAVAILABLE", "source_archive": None}
+    row |= {"tree_sha": found["tree"]["oid"], "committed_at": found["committedDate"]}
+    if utc(found["committedDate"]) >= cutoff:
+        return row | {"status": "COMMIT_AFTER_CUTOFF", "source_archive": None}
+    started = monotonic()
+    path, archive = raw.get(
+        f"{CACHE}/archives/{repo['repo_id']}/{repo['commit_sha']}.tar.gz",
+        f"https://api.github.com/repos/{repo['repo']}/tarball/{repo['commit_sha']}",
+        min_interval=config["request_interval_seconds"],
+    )
+    row |= {"source_capture": raw.evidence(path), "capture_seconds": round(monotonic() - started, 2)}
+    if archive["status"] != 200:
+        return row | {"status": "SOURCE_UNAVAILABLE", "source_archive": None}
+    row |= {"source_archive": raw.workspace.ref(path), "archive_bytes": path.stat().st_size}
+    scan = scan_archive(path, config["web_patterns"], config["mcp"]["http_patterns"], set(repo["manifest_paths"]))
+    distributions = {canonicalize_name(name) for name in config["mcp"]["distributions"]}
+    declared, errors = mcp_declarations(scan["manifests"], distributions)
+    mcp_server = bool(declared)
+    return row | {
+        "python_files_scanned": scan["python_files_scanned"],
+        "web_frameworks": scan["web_frameworks"],
+        "manifests_missing": sorted(set(repo["manifest_paths"]) - set(scan["manifests"])),
+        "manifest_parse_errors": errors,
+        "mcp_server": mcp_server,
+        "mcp_declarations": declared,
+        "mcp_http": scan["mcp_http"],
+        "transport": ("http" if scan["mcp_http"] else "stdio") if mcp_server else None,
+        "status": PASSING if scan["web_frameworks"] else "OUT_OF_SCOPE_APP_TYPE",
+    }
+
+
+def development(passing: list[dict], seed: str, size: int, kinds: list[str]) -> list[dict]:
+    """Seeded development cohort that leaves every CVE covered by the remaining repositories."""
+    order = sorted(passing, key=lambda row: rank(seed, "dev", row["repo_id"]))
+    coverage = Counter(cve for row in passing for cve in row["cves"])
+    chosen, covered = [], set()
+
+    def take(row: dict) -> bool:
+        if len(chosen) >= size or row in chosen or any(coverage[cve] < 2 for cve in row["cves"]):
+            return False
+        chosen.append(row)
+        coverage.subtract(row["cves"])
+        return True
+
+    for row in order:
+        kind = next((kind for kind in kinds if kind in row["web_frameworks"] and kind not in covered), None)
+        if kind and take(row):
+            covered.add(kind)
+    for row in order:
+        take(row)
+    return sorted(chosen, key=lambda row: rank(seed, "dev", row["repo_id"]))
+
+
+def inputs_of(work: Workspace) -> tuple[dict, list[dict], dict]:
+    """Repositories in greedy order with their pairs and manifest paths, and the stage references."""
+    refs = {stage: work.stage_ref(stage) for stage in (LOCKFILES, "repos", "cve_sample")}
+    if work.path(f"{STAGE}/manifest.json").is_file() and work.manifest(STAGE)["inputs"] != refs:
+        raise EvidenceError("screening belongs to a different Step 3c stage")
+    screened = {str(row["repo_id"]): row for row in work.iter_rows(LOCKFILES, "repo_screening.jsonl") if row["status"] == "PASS"}
+    nodes = {str(row["repo_id"]): row["node_id"] for row in work.iter_rows("repos", "repositories.jsonl") if row["status"] == "PASS"}
+    pairs = defaultdict(list)
+    for pair in work.iter_rows(LOCKFILES, "pairs.jsonl"):
+        if pair["status"] == "PASS" and str(pair["repo_id"]) in screened:
+            pairs[str(pair["repo_id"])].append(pair)
+    repos = []
+    for row in work.iter_rows(LOCKFILES, "selection.jsonl"):
+        repo_id = str(row["repo_id"])
+        if repo_id not in screened or repo_id not in nodes or not pairs[repo_id]:
+            raise EvidenceError(f"Step 3c selection row without its screening, node ID or pairs: {repo_id}")
+        source = screened[repo_id]
+        repos.append(
+            {
+                "repo_id": repo_id,
+                "repo": row["full_name"],
+                "node_id": nodes[repo_id],
+                "greedy_rank": row["rank"],
+                "head_before_cutoff": source["head_before_cutoff"],
+                "commit_sha": source["head_before_cutoff"],
+                "large_environment": row["large_environment"],
+                "python_bytes": row["python_bytes"],
+                "cves": sorted({pair["cve_id"] for pair in pairs[repo_id]}),
+                "manifest_paths": sorted(item["path"] for item in source["files"] if kind_of(item["path"]) in MANIFESTS),
+            }
         )
-        if "status" not in row and (row["repository_size_kib"] or 0) > limit_kib:
-            row["status"] = "REPO_TOO_LARGE"
-        row = step02_eda.screen_snapshot(raw, row, since, cutoff, cache=CACHE)
-        if row["status"] != "ELIGIBLE_PROJECT":
-            screening.append(row)
-            continue
-        checks = [
-            recheck(raw, row, item, affected[item["cve_id"], item["distribution"]])
-            for item in sorted(matches[repo_id], key=lambda item: (item["cve_id"], item["path"]))
-        ]
-        held = sorted({item["cve_id"] for item in checks if item["level"] in config["levels"]})
-        row.update(manifest_checks=checks, cves_at_revision=held)
-        if not held:
-            screening.append(row | {"status": "NO_MATCH_AT_REVISION"})
-            continue
-        row = step02_downstream.capture_source(raw, row, cache=CACHE)
-        if row["source_archive"] is None:
-            screening.append(row | {"status": "SOURCE_UNAVAILABLE"})
-            continue
-        scope = web_scope(work.checked(row["source_archive"]), config["web_patterns"])
-        row.update(scope)
-        row["status"] = PASSING if scope["web_frameworks"] else "OUT_OF_SCOPE_APP_TYPE"
-        screening.append(row)
+    repos.sort(key=lambda repo: repo["greedy_rank"])
+    return refs, repos, pairs
 
+
+def capture(work: Workspace, repos: list[dict], config: dict, *, fetch: bool, workers: int) -> list[dict]:
+    interval = config["request_interval_seconds"]
+    commits, _ = run_batches(work, fetch, workers, "commit", repos, config["commit_batch_size"], commit_query, interval)
+    local = threading.local()
+    counter = iter(range(1, len(repos) + 1))
+    lock = threading.Lock()
+
+    def run(item):
+        if not hasattr(local, "raw"):
+            local.raw = RawCapture(work, fetch)
+        repo, commit = item
+        row = screen_repo(local.raw, repo, commit, config, work.cutoff)
+        with lock:
+            number = next(counter)
+        if number == 1 or number % 10 == 0 or number == len(repos):
+            print(f"Step 4   {number}/{len(repos)}   {repo['repo']}", flush=True)
+        return row
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(run, zip(repos, commits, strict=True)))
+
+
+def probe(work: Workspace, count: int, *, fetch: bool, workers: int) -> dict:
+    """Capture the first repositories in greedy order and estimate the cost of all of them; seal nothing."""
+    config = settings(work)
+    _, repos, _ = inputs_of(work)
+    started = monotonic()
+    rows = capture(work, repos[:count], config, fetch=fetch, workers=workers)
+    elapsed = monotonic() - started
+    sizes = [row.get("archive_bytes", 0) for row in rows]
+    return {
+        "repositories": [
+            {
+                "greedy_rank": row["greedy_rank"],
+                "repo": row["repo"],
+                "status": row["status"],
+                "archive_mib": round(row.get("archive_bytes", 0) / 2**20, 2),
+                "capture_seconds": row.get("capture_seconds"),
+                "frameworks": sorted(row.get("web_frameworks", {})),
+                "mcp_server": row.get("mcp_server"),
+                "transport": row.get("transport"),
+            }
+            for row in rows
+        ],
+        "probed": len(rows),
+        "wall_seconds": round(elapsed, 1),
+        "archive_mib": round(sum(sizes) / 2**20, 1),
+        "estimate_all": {
+            "repositories": len(repos),
+            "archive_gib": round(mean(sizes) * len(repos) / 2**30, 2) if sizes else None,
+            "wall_hours": round(elapsed / max(len(rows), 1) * len(repos) / 3600, 2),
+        },
+    }
+
+
+def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
+    config = settings(work)
+    refs, repos, pairs = inputs_of(work)
+    # Capture time varies between runs, so only --probe reports it; sealed rows must replay byte for byte.
+    screening = [
+        {key: value for key, value in row.items() if key != "capture_seconds"}
+        for row in capture(work, repos, config, fetch=fetch, workers=workers)
+    ]
     passing = [row for row in screening if row["status"] == PASSING]
-    development = sorted(passing, key=lambda row: rank(work.seed, "dev", row["repo_id"]))[: config["dev_repos"]]
-    dev_ids = {row["repo_id"] for row in development}
+    dev_rows = development(passing, work.seed, config["dev_repos"], config["dev_frameworks"])
+    dev_ids = {row["repo_id"] for row in dev_rows}
     primary = [row for row in passing if row["repo_id"] not in dev_ids]
+    labels = ("large_environment", "mcp_server", "transport")
     projects = [
         {
             "repo_id": row["repo_id"],
@@ -216,40 +341,72 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
             "tree_sha": row["tree_sha"],
             "cohort": cohort,
             "sample_rank": position,
+            "greedy_rank": row["greedy_rank"],
             "rank_hash": rank(work.seed, namespace, row["repo_id"])[0],
-            "cves": row["cves_at_revision"],
+            "cves": row["cves"],
+            "web_frameworks": sorted(row["web_frameworks"]),
+            **{key: row[key] for key in labels},
             "source_capture": row["source_capture"],
             "source_archive": row["source_archive"],
             "status": "SELECTED",
         }
-        for cohort, namespace, group in ((COHORT, "repo", primary), ("dev", "dev", development))
+        for cohort, namespace, group in ((COHORT, "repo", primary), ("dev", "dev", dev_rows))
         for position, row in enumerate(group, start=1)
     ]
-    per_cve = Counter(cve for row in primary for cve in row["cves_at_revision"])
-    labels = {row["cve_id"]: row for row in work.rows("cve_sample", "sample.jsonl")}
+    cohort_of = {project["repo_id"]: project["cohort"] for project in projects}
+    project_of = {project["repo_id"]: project for project in projects}
+    cohort_pairs = [
+        pair | {"repo_id": repo_id, "cohort": cohort_of[repo_id], **{key: project_of[repo_id][key] for key in labels}}
+        for repo_id in cohort_of
+        for pair in sorted(pairs[repo_id], key=lambda pair: pair["cve_id"])
+    ]
+    primary_pairs = [pair for pair in cohort_pairs if pair["cohort"] == COHORT]
+    per_cve = Counter(pair["cve_id"] for pair in primary_pairs)
+    step3_cves = {cve for repo in repos for cve in repo["cves"]}
+    cve_labels = {row["cve_id"]: row for row in work.rows("cve_sample", "sample.jsonl")}
+    mcp_rows = [row for row in screening if row.get("mcp_server")]
     report = {
         "settings": config,
-        "candidate_pairs": len(candidates),
         "repositories": len(repos),
         "status": dict(Counter(row["status"] for row in screening)),
-        "recheck_levels": dict(Counter(item["level"] for row in screening for item in row.get("manifest_checks", []))),
         "frameworks": dict(Counter(name for row in passing for name in row["web_frameworks"])),
+        "mcp_servers": {
+            "repositories": len(mcp_rows),
+            "passing": sum(row["status"] == PASSING for row in mcp_rows),
+            "transport": dict(Counter(row["transport"] for row in mcp_rows if row["status"] == PASSING)),
+            "primary_pairs": sum(pair["mcp_server"] for pair in primary_pairs),
+            "cves_only_in_mcp": len(
+                {pair["cve_id"] for pair in primary_pairs if pair["mcp_server"]}
+                - {pair["cve_id"] for pair in primary_pairs if not pair["mcp_server"]}
+            ),
+        },
+        "manifest_parse_errors": sum(len(row.get("manifest_parse_errors", [])) for row in screening),
+        "archive_gib": round(sum(row.get("archive_bytes", 0) for row in screening) / 2**30, 2),
         "primary_repos": len(primary),
-        "development_repos": len(development),
-        "primary_cve_repo_pairs": sum(per_cve.values()),
+        "development_repos": len(dev_rows),
+        "development": [{"repo": row["repo"], "frameworks": sorted(row["web_frameworks"])} for row in dev_rows],
+        "primary_cve_repo_pairs": len(primary_pairs),
+        "primary_pairs_counted": sum(1 for pair in primary_pairs if not pair["compiled_twin"] and not pair["large_environment"]),
         "cves_with_primary_repo": len(per_cve),
+        "cves_lost_from_step3c": sorted(step3_cves - set(per_cve)),
         "repos_per_cve": dict(sorted(per_cve.items())),
         "cves_with_primary_repo_by": {
-            key: dict(sorted(Counter(labels[cve][key] for cve in per_cve).items()))
+            key: dict(sorted(Counter(cve_labels[cve][key] for cve in per_cve if cve in cve_labels).items()))
             for key in ("group", "severity", "package_type")
         },
     }
-    inputs = {"discovery": work.stage_ref(step03_discovery.STAGE), "cve_sample": work.stage_ref("cve_sample")}
-    screen = work.seal(STAGE, {"repo_screening.jsonl": screening, "report.json": report}, inputs=inputs, repositories=len(repos))
+    screen = work.seal(
+        STAGE,
+        {"repo_screening.jsonl": screening, "pairs.jsonl": cohort_pairs, "report.json": report},
+        inputs=refs,
+        repositories=len(repos),
+        passed=len(passing),
+    )
     plan_path = work.path("downstream/selection_plan.json")
+    plan_rows = [{key: row[key] for key in ("repo_id", "repo", "commit_sha", "tree_sha", "cohort", "sample_rank", "rank_hash")} for row in projects]
     write_once(
         plan_path,
-        json_bytes({"seed": work.seed, "primary_cohort": COHORT, "dev_repos": config["dev_repos"], "inputs": {"screen": work.stage_ref(STAGE)}, "projects": [{key: row[key] for key in ("repo_id", "repo", "commit_sha", "tree_sha", "cohort", "sample_rank", "rank_hash")} for row in projects]}),
+        json_bytes({"seed": work.seed, "primary_cohort": COHORT, "dev_repos": config["dev_repos"], "inputs": {"screen": work.stage_ref(STAGE)}, "projects": plan_rows}),
     )
     manifest = work.seal(
         "downstream",
@@ -258,7 +415,7 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
         primary_cohort=COHORT,
         seed=work.seed,
         main_selected=len(primary),
-        development_selected=len(development),
+        development_selected=len(dev_rows),
         source_archives=len(projects),
     )
     step02_eda.stage_digest(work, "downstream")
@@ -267,12 +424,17 @@ def collect(work: Workspace, *, fetch: bool) -> dict:
 
 def main() -> None:
     arg = parser(__doc__, network=True)
+    arg.add_argument("--workers", type=int, default=4, help="Concurrent GitHub requests")
+    arg.add_argument("--probe", type=int, metavar="N", help="Capture the first N repositories, estimate the cost, seal nothing")
     args = arg.parse_args()
-    if not (args.work / f"{step03_discovery.STAGE}/manifest.json").is_file():
-        arg.error(f"complete Step 3 discovery in {args.work} first")
+    if not (args.work / f"{LOCKFILES}/manifest.json").is_file():
+        arg.error(f"complete Step 3c in {args.work} first")
     work = Workspace(args.work, args.protocol)
     try:
-        result = collect(work, fetch=args.fetch)
+        if args.probe:
+            print(json.dumps(probe(work, args.probe, fetch=args.fetch, workers=args.workers), indent=2))
+            return
+        result = collect(work, fetch=args.fetch, workers=args.workers)
     except (ValueError, FileNotFoundError) as error:
         arg.error(str(error))
     report = read_json(work.checked(result["screen"]["outputs"]["report.json"]))

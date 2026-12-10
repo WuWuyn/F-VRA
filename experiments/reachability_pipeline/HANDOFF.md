@@ -60,17 +60,24 @@ Mọi quyết định đều được duyệt **trước khi có bất kỳ kế
 | 2026-12-09 | Bước 3c đọc cây thư mục và file qua GraphQL theo lô; file bị GraphQL cắt thì đọc lại bằng REST |
 | 2026-12-10 | Bỏ yêu cầu "bản phát hành phải là Python thuần", thay bằng "VF phải là code Python" (`VF_NOT_PYTHON`), kèm hai nhãn `compiled_parts` và `compiled_twin`. Cặp `compiled_twin` đưa vào phần Discussion |
 | 2026-12-10 | Thứ tự chạy bước 4: chạy thử 10 repo đầu (để bắt lỗi và đo chi phí), rồi chạy **cả 466 repo** theo thứ tự tham lam. Không loại repo nào; 90 repo đầu đã phủ hết CVE |
+| 2026-12-10 | Gắn nhãn `mcp_server` ở bước 4. Nhãn chỉ dùng để phân nhóm khi báo cáo (RQ1 tách nhóm có và không có MCP), không loại repo hay cặp nào. Nhãn xác định từ phụ thuộc: file phụ thuộc tại `head_before_cutoff` khai báo trực tiếp `mcp` hoặc `fastmcp`. Mô tả và topics chỉ ghi làm bằng chứng phụ |
+| 2026-12-10 | Chốt **không làm** C (Code Search trang 2–5). Việc chỉ lấy trang đầu được ghi là hạn chế của nghiên cứu |
+| 2026-12-10 | Phạm vi phân tích chỉ gồm code Python: VF phải là code Python, và phần biên dịch nằm ngoài phạm vi (giữ nguyên các nhãn `compiled_parts`, `compiled_twin`) |
+| 2026-12-10 | RQ1 tính cả đường gọi đi qua code Python của package trung gian đã cài (ví dụ code app → fastmcp → authlib), không chỉ lời gọi trực tiếp từ code app. Quy tắc áp dụng cho mọi repo, nên call graph phải bao gồm mã nguồn Python của các package đã cài trong môi trường đã khóa |
+| 2026-12-10 | MCP server được nhận vào phạm vi bất kể cách chạy, gắn thêm nhãn `transport` (`http` hoặc `stdio`). Khi báo cáo có thể tách nhóm `stdio`; cách xử lý này được ghi ở phần Hạn chế |
+| 2026-12-10 | Thiết lập bước 4 mới làm đổi protocol, nên tạo workspace **v9**: chép `raw/` và `runner/` từ v8, chạy lại bước 1 → 3c offline, rồi kiểm tra vẫn ra 466 repo và 1.899 cặp |
+| 2026-12-10 | Cài môi trường trong Docker Linux bằng `uv pip install --no-deps --only-binary=:all:` theo danh sách đã khóa. Phiên bản Python lấy từ lockfile, không có thì dùng 3.12. Không sửa tay từng ca, và không loại các wheel GPU/ML. Package không cài được thì ghi lại; cặp bị ảnh hưởng gắn `ENV_INCOMPLETE` và đưa vào phần Discussion |
+| 2026-12-10 | Cohort dev gồm 5 repo chọn theo hash, chỉ lấy từ các repo mà bỏ đi không làm mất CVE nào khỏi kết quả chính; nếu được thì phủ nhiều framework khác nhau (Django, Flask, FastAPI, MCP) |
+| 2026-12-10 | Đổi thứ tự bước 3c cho repo 91–466 (sau khi đã phủ đủ CVE): ưu tiên repo khóa nhiều (package, phiên bản) đã có ở các repo trước (`shared_releases`), rồi số CVE, rồi các tiêu chí cũ. 90 repo đầu không đổi. Mục đích: phục vụ RQ4 và chi phí build dùng chung. Runner cài môi trường sẽ ghi thời gian cài, dung lượng tải và số package lấy từ cache cho từng repo |
 
 ## 5. Việc tiếp theo
 
-1. **Sửa `step04_screen`** để đọc `lockfiles/selection.jsonl` và `lockfiles/pairs.jsonl`, dùng sẵn `head_before_cutoff`. Sau đó: tải mã nguồn tại commit, tìm entry point web, cài môi trường đúng phiên bản đã khóa. Phải viết lại cả mục Step 4 trong README.
+1. **`step04_screen` đã viết lại (2026-12-10)**: đọc đầu ra bước 3c, tải mã nguồn tại `head_before_cutoff`, tìm entry point web/MCP, gắn nhãn `mcp_server` và `transport`, chọn cohort dev, có chế độ `--probe N`. README mục Step 4 đã viết lại. Protocol đổi khối `screen`, nên bước 4 chạy trong workspace **v9**. Việc còn lại: tạo v9 và chạy lại bước 1 → 3c offline. Cài môi trường (runner Docker cho `step04_profiles`) là phần việc riêng, chưa viết.
 2. Chạy thử 10 repo đầu; báo dung lượng và thời gian mỗi repo, cùng ước tính tổng, **trước** khi chạy thật.
 3. Chạy cả 466 repo theo thứ tự tham lam.
 4. Bước 5 hiệu chỉnh giới hạn chạy (`step05_calibrate`) → bước 6 tạo truy vấn (`step06_queries`) → bước 7 review thủ công (`step07_reviews`) → bước 8 đánh giá (`step08_evaluate`).
 
-**Còn chờ quyết định:**
-- Có gắn nhãn `mcp_server` trong code hay không. Hiện có 79 repo, 369 cặp là MCP server, phần lớn dính authlib gián tiếp qua fastmcp; chỉ 7 CVE chỉ có ở nhóm này.
-- Có làm C (Code Search trang 2–5) hay không. Hiện 997/2.525 truy vấn bị cắt.
+**Còn chờ quyết định:** không còn.
 
 ## 6. Quy ước làm việc
 

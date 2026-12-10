@@ -41,6 +41,7 @@ from experiments.reachability_pipeline.common import (
     digest,
     json_bytes,
     rank,
+    read_json,
     write_once,
     write_rows,
 )
@@ -1420,134 +1421,154 @@ def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
 
 
 SCREEN_CONFIG = {
-    "levels": ["LOCK_MATCH"],
-    "activity_window_days": 90,
-    "max_repo_size_mib": 500,
-    "dev_repos": 0,
+    "request_interval_seconds": 0,
+    "commit_batch_size": 25,
+    "dev_repos": 1,
+    "dev_frameworks": ["mcp", "flask"],
+    "mcp": {
+        "distributions": ["mcp", "fastmcp"],
+        "http_patterns": [r"\.(?:sse_app|streamable_http_app|http_app)\("],
+    },
     "web_patterns": {
+        "mcp": [r"\bFastMCP\("],
         "flask": [r"\bFlask\(\s*__name__"],
         "django": [r"^\s*urlpatterns\s*="],
     },
 }
 
 
-def test_screen_web_scope_skips_tests_and_reports_evidence(tmp_path):
+def test_screen_scan_archive_skips_tests_and_reads_manifests(tmp_path):
     path = tmp_path / "source.tar.gz"
     path.write_bytes(
         source_archive(
             {
-                "repo/tests/test_app.py": b"app = Flask(__name__)\n",
+                "repo/tests/test_app.py": b"app = Flask(__name__)\nmcp.http_app()\n",
                 "repo/web/urls.py": b"from x import y\nurlpatterns = []\n",
+                "repo/server.py": b"mcp = FastMCP('x')\napp = mcp.sse_app()\n",
+                "repo/requirements.txt": b"fastmcp==2.0\n",
             }
         )
     )
-    scope = step04_screen.web_scope(path, SCREEN_CONFIG["web_patterns"])
-    assert scope["python_files_scanned"] == 1
-    assert scope["web_frameworks"] == {
-        "django": {"file": "web/urls.py", "line": 2, "pattern": r"^\s*urlpatterns\s*="}
-    }
+    scan = step04_screen.scan_archive(path, SCREEN_CONFIG["web_patterns"], SCREEN_CONFIG["mcp"]["http_patterns"], {"requirements.txt"})
+    assert scan["python_files_scanned"] == 2
+    assert scan["web_frameworks"]["django"] == {"file": "web/urls.py", "line": 2, "pattern": r"^\s*urlpatterns\s*="}
+    assert scan["web_frameworks"]["mcp"]["file"] == "server.py"
+    assert "flask" not in scan["web_frameworks"]
+    assert (scan["mcp_http"]["file"], scan["mcp_http"]["line"]) == ("server.py", 2)
+    assert scan["manifests"] == {"requirements.txt": b"fastmcp==2.0\n"}
 
 
-def screen_repo(work, repo_id, name, lock, main_py, *, committed="2026-11-30T23:01:00Z"):
-    cache = step04_screen.CACHE
-    stored(
-        work,
-        f"{cache}/repos/{digest(name)}.json",
-        f"https://api.github.com/repos/{name}",
-        {
-            "id": repo_id,
-            "full_name": name,
-            "default_branch": "main",
-            "fork": False,
-            "size": 10,
-            "created_at": "2020-01-01T00:00:00Z",
-        },
+def test_screen_development_keeps_every_cve_covered():
+    rows = [
+        {"repo_id": "1", "cves": ["A"], "web_frameworks": {"mcp": {}}},
+        {"repo_id": "2", "cves": ["A", "B"], "web_frameworks": {"flask": {}}},
+        {"repo_id": "3", "cves": ["B"], "web_frameworks": {"django": {}}},
+    ]
+    chosen = step04_screen.development(rows, "fixture", 3, ["mcp", "flask"])
+    remaining = [row for row in rows if row not in chosen]
+    assert {cve for row in remaining for cve in row["cves"]} == {"A", "B"}
+    assert {row["repo_id"] for row in chosen} == {"1", "3"}
+
+
+SCREEN_REPOS = (
+    # repo_id, name, greedy rank, CVEs, files in the archive
+    ("1", "acme/web", 1, ["CVE-A", "CVE-B"], {"repo/requirements.txt": b"flask==1.0\n", "repo/app/main.py": b"app = Flask(__name__)\n"}),
+    ("2", "acme/mcp", 2, ["CVE-B"], {"repo/requirements.txt": b"fastmcp==2.0\n", "repo/server.py": b"mcp = FastMCP('x')\nmcp.run()\n"}),
+    ("3", "acme/cli", 3, ["CVE-C"], {"repo/requirements.txt": b"click==8.0\n", "repo/cli.py": b"print('cli')\n"}),
+)
+
+
+def stored_commit_graphql(work, batch, data):
+    body = {"query": step04_screen.commit_query(batch)}
+    path = work.path(f"raw/github/graphql/commit/{digest(body)}.json")
+    write_once(path, json_bytes({"data": data | {"rateLimit": {"cost": 1}}}))
+    write_once(
+        path.with_name(path.name + ".receipt.json"),
+        json_bytes({"request": {"url": step03b_repos.GRAPHQL_URL, "method": "POST", "body": body}, "artifact": work.ref(path), "captured_at": "2026-12-10T00:00:00Z", "status": 200, "headers": {}}),
     )
-    stored(
-        work,
-        f"{cache}/heads/{repo_id}.json",
-        f"https://api.github.com/repos/{name}/branches/main",
-        {
-            "name": "main",
-            "commit": {
-                "sha": HEAD,
-                "commit": {"tree": {"sha": TREE}, "committer": {"date": committed}},
-            },
-        },
+
+
+def screen_fixture(work, monkeypatch, *, missing_commit=None):
+    monkeypatch.setitem(work.config, "screen", SCREEN_CONFIG)
+    work.seal(
+        "cve_sample",
+        {"sample.jsonl": [{"cve_id": cve, "group": "injection", "severity": "HIGH", "package_type": "web"} for cve in ("CVE-A", "CVE-B", "CVE-C")]},
+        inputs={},
     )
-    stored(
-        work,
-        f"{cache}/trees/{repo_id}/{HEAD}.json",
-        f"https://api.github.com/repos/{name}/git/trees/{TREE}",
+    work.seal("repos", {"repositories.jsonl": [{"repo_id": int(repo_id), "node_id": f"R_{repo_id}", "status": "PASS"} for repo_id, *_ in SCREEN_REPOS]}, inputs={})
+    work.seal(
+        "lockfiles",
         {
-            "sha": TREE,
-            "tree": [
-                {"path": "poetry.lock", "mode": "100644", "type": "blob"},
-                {"path": "app/main.py", "mode": "100644", "type": "blob"},
+            "repo_screening.jsonl": [
+                {"repo_id": int(repo_id), "full_name": name, "status": "PASS", "head_before_cutoff": HEAD, "files": [{"path": "requirements.txt"}, {"path": "poetry.lock"}]}
+                for repo_id, name, *_ in SCREEN_REPOS
+            ],
+            "pairs.jsonl": [
+                {"cve_id": cve, "repo_id": int(repo_id), "full_name": name, "status": "PASS", "compiled_twin": False, "distribution": "lib", "dependency": "direct"}
+                for repo_id, name, _, cves, _ in SCREEN_REPOS
+                for cve in cves
+            ]
+            + [{"cve_id": "CVE-Z", "repo_id": 1, "full_name": "acme/web", "status": "NOT_LOCKED_AT_CUTOFF"}],
+            "selection.jsonl": [
+                {"repo_id": int(repo_id), "full_name": name, "rank": order, "large_environment": False, "python_bytes": 1000}
+                for repo_id, name, order, *_ in SCREEN_REPOS
             ],
         },
-        params={"recursive": 1},
+        inputs={},
     )
-    stored(
+    _, repos, _ = step04_screen.inputs_of(work)
+    stored_commit_graphql(
         work,
-        f"{cache}/contents/{repo_id}/{HEAD}/{digest('poetry.lock')}",
-        f"https://api.github.com/repos/{name}/contents/poetry.lock",
-        lock.encode(),
-        params={"ref": HEAD},
-        accept="application/vnd.github.raw+json",
+        repos,
+        {
+            f"a{index}": {"object": None if repo["repo_id"] == missing_commit else {"oid": HEAD, "committedDate": "2026-11-30T12:00:00Z", "tree": {"oid": TREE}}}
+            for index, repo in enumerate(repos)
+        },
     )
-    stored(
-        work,
-        f"{cache}/archives/{repo_id}/{HEAD}.tar.gz",
-        f"https://api.github.com/repos/{name}/tarball/{HEAD}",
-        source_archive({"repo/poetry.lock": lock.encode(), "repo/app/main.py": main_py}),
-    )
+    for repo_id, name, _, _, files in SCREEN_REPOS:
+        stored(
+            work,
+            f"{step04_screen.CACHE}/archives/{repo_id}/{HEAD}.tar.gz",
+            f"https://api.github.com/repos/{name}/tarball/{HEAD}",
+            source_archive(files),
+        )
 
 
-def test_screen_pins_rechecks_and_freezes_cohort(work, monkeypatch):
-    discovery_fixture(work, monkeypatch)
-    step03_discovery.collect(work, fetch=False)
-    monkeypatch.setitem(work.config, "screen", SCREEN_CONFIG)
-    lock = '[[package]]\nname = "fixture-lib"\nversion = "1.0"\n'
-    screen_repo(work, 1, "acme/app", lock, b"from flask import Flask\napp = Flask(__name__)\n")
-    result = step04_screen.collect(work, fetch=False)
-    assert step04_screen.collect(work, fetch=False) == result
-    [row] = work.rows("screen", "repo_screening.jsonl")
-    assert (row["status"], row["cves_at_revision"], row["revision_source"]) == (
-        "PINNED_IN_SCOPE",
-        [CVE],
-        "head_before_cutoff",
-    )
-    assert [check["level"] for check in row["manifest_checks"]] == ["LOCK_MATCH"]
-    assert row["web_frameworks"]["flask"]["file"] == "app/main.py"
-    [project] = work.rows("downstream", "projects.jsonl")
-    assert (project["repo_id"], project["commit_sha"], project["cohort"], project["cves"]) == (
-        "1",
-        HEAD,
-        "cve_discovery",
-        [CVE],
-    )
+def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch):
+    screen_fixture(work, monkeypatch)
+    result = step04_screen.collect(work, fetch=False, workers=2)
+    assert step04_screen.collect(work, fetch=False, workers=2) == result
+    rows = {row["repo"]: row for row in work.rows("screen", "repo_screening.jsonl")}
+    assert {name: row["status"] for name, row in rows.items()} == {
+        "acme/web": "PINNED_IN_SCOPE",
+        "acme/mcp": "PINNED_IN_SCOPE",
+        "acme/cli": "OUT_OF_SCOPE_APP_TYPE",
+    }
+    assert (rows["acme/mcp"]["mcp_server"], rows["acme/mcp"]["transport"]) == (True, "stdio")
+    assert rows["acme/mcp"]["mcp_declarations"] == [{"path": "requirements.txt", "distribution": "fastmcp"}]
+    assert (rows["acme/web"]["mcp_server"], rows["acme/web"]["transport"]) == (False, None)
+    assert rows["acme/web"]["tree_sha"] == TREE
+    projects = {row["repo"]: row for row in work.rows("downstream", "projects.jsonl")}
+    assert {name: row["cohort"] for name, row in projects.items()} == {"acme/web": "cve_discovery", "acme/mcp": "dev"}
+    assert projects["acme/web"]["repo_id"] == "1" and projects["acme/web"]["cves"] == ["CVE-A", "CVE-B"]
+    report = read_json(work.checked(result["screen"]["outputs"]["report.json"]))
+    assert report["cves_lost_from_step3c"] == ["CVE-C"]
+    assert report["primary_cve_repo_pairs"] == 2 and report["mcp_servers"]["transport"] == {"stdio": 1}
+    pairs = work.rows("screen", "pairs.jsonl")
+    assert {(pair["repo_id"], pair["cve_id"], pair["cohort"]) for pair in pairs} == {
+        ("1", "CVE-A", "cve_discovery"),
+        ("1", "CVE-B", "cve_discovery"),
+        ("2", "CVE-B", "dev"),
+    }
     assert work.manifest("downstream")["primary_cohort"] == "cve_discovery"
-    assert {"screen", "downstream"} <= set(step09_lookup.verify(work)["verified_stages"])
 
 
-@pytest.mark.parametrize(
-    ("lock", "main_py", "committed", "status"),
-    [
-        ('[[package]]\nname = "fixture-lib"\nversion = "2.0"\n', b"app = Flask(__name__)\n", "2026-11-30T23:01:00Z", "NO_MATCH_AT_REVISION"),
-        ('[[package]]\nname = "fixture-lib"\nversion = "1.0"\n', b"print('cli')\n", "2026-11-30T23:01:00Z", "OUT_OF_SCOPE_APP_TYPE"),
-        ('[[package]]\nname = "fixture-lib"\nversion = "1.0"\n', b"app = Flask(__name__)\n", "2026-01-01T00:00:00Z", "STALE_DEFAULT_BRANCH"),
-    ],
-)
-def test_screen_rejects_with_a_reason(work, monkeypatch, lock, main_py, committed, status):
-    discovery_fixture(work, monkeypatch)
-    step03_discovery.collect(work, fetch=False)
-    monkeypatch.setitem(work.config, "screen", SCREEN_CONFIG)
-    screen_repo(work, 1, "acme/app", lock, main_py, committed=committed)
+def test_screen_reports_unavailable_commit(work, monkeypatch):
+    screen_fixture(work, monkeypatch, missing_commit="3")
     step04_screen.collect(work, fetch=False)
-    [row] = work.rows("screen", "repo_screening.jsonl")
-    assert row["status"] == status
-    assert work.rows("downstream", "projects.jsonl") == []
+    rows = {row["repo"]: row for row in work.rows("screen", "repo_screening.jsonl")}
+    assert rows["acme/cli"]["status"] == "COMMIT_UNAVAILABLE"
+    assert rows["acme/cli"]["source_archive"] is None
 
 
 def test_search_records_hits_without_downloading(work, monkeypatch):
@@ -1805,6 +1826,18 @@ def test_lockfile_screen_confirms_pair_at_cutoff_and_orders_repositories(work, m
     assert (report["passed_repositories"], report["passed_pairs"], report["cves_covered"]) == (1, 1, 1)
     assert report["graphql_requests"] == {"tree": 1, "blob": 3} and report["split_requests"] == 1
     assert report["files_read"] == {"OK": 1, "TRUNCATED": 1} and report["files_read_by_rest"] == {"200": 1}
+
+
+def test_lockfiles_order_covers_cves_then_raises_sharing():
+    winners = {key: {"full_name": key, "python_bytes": 100, "large_environment": False} for key in "ABCD"}
+    cover = {"A": {"c1", "c2"}, "B": {"c3"}, "C": {"c1"}, "D": {"c1"}}
+    dists = {"A": {"x"}, "B": {"y"}, "C": {"z", "w"}, "D": {"x"}}
+    releases = {"A": {("x", "1")}, "B": {("y", "1")}, "C": {("z", "1"), ("w", "1")}, "D": {("x", "1")}}
+    order = step03c_lockfiles.greedy_order(winners, cover, dists, releases)
+    assert [row["repo_id"] for row in order] == ["A", "B", "D", "C"]
+    assert [row["new_cves"] for row in order] == [2, 1, 0, 0]
+    assert [row["shared_releases"] for row in order] == [0, 0, 1, 0]
+    assert [row["rank"] for row in order] == [1, 2, 3, 4]
 
 
 def test_lockfile_helpers_purity_vf_and_depth():
