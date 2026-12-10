@@ -52,12 +52,9 @@ import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from time import sleep, time
 
-from requests import ConnectionError as RequestsConnectionError
-from requests import HTTPError, Timeout
 
-from .common import EvidenceError, RawCapture, Workspace, digest, parser, print_result, read_json
+from .common import EvidenceError, RawCapture, Workspace, digest, github_retry, parser, print_result, read_json
 
 STAGE = "repos"
 GRAPHQL_URL = "https://api.github.com/graphql"
@@ -157,24 +154,7 @@ def matched(pattern: re.Pattern, terms: list[str], text: str | None, topics: lis
 
 def post(raw: RawCapture, name: str, body: dict, interval: float):
     """RawCapture.post with waits for GitHub rate limits and dropped connections."""
-    for attempt in range(6):
-        try:
-            return raw.post(name, GRAPHQL_URL, body, min_interval=interval)
-        except (RequestsConnectionError, Timeout):
-            if attempt == 5:
-                raise
-            sleep(10 * 2**attempt)
-        except HTTPError as error:
-            response = error.response
-            if response is None or response.status_code not in {403, 429} or attempt == 5:
-                raise
-            reset = response.headers.get("Retry-After") or response.headers.get("X-RateLimit-Reset")
-            wait = 60.0
-            if reset and reset.isdigit():
-                value = int(reset)
-                wait = value if value < 10**6 else max(0, value - time()) + 1
-            sleep(min(wait, 900))
-    raise AssertionError("unreachable")
+    return github_retry(lambda: raw.post(name, GRAPHQL_URL, body, min_interval=interval), name)
 
 
 def fetch_batch(raw: RawCapture, kind: str, query: str, ids: list[str], variables: dict, interval: float, calls: list) -> dict:

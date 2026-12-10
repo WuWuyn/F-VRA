@@ -2094,3 +2094,40 @@ def test_install_marks_pairs_whose_release_is_missing(work):
     assert [item["reason"] for item in out["missing"]] == ["SDIST_ONLY", "NOT_FROM_INDEX"]
     installed = read_json(work.checked(out["installed"]))
     assert installed["environment"]["image_digest"].startswith("sha256:") and [item["distribution"] for item in installed["packages"]] == ["django"]
+
+
+def _refused(status, headers=None):
+    import requests
+
+    response = requests.Response()
+    response.status_code = status
+    response.headers.update(headers or {})
+    return requests.HTTPError(response=response)
+
+
+def test_github_retry_stops_without_token(monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(common, "sleep", lambda seconds: pytest.fail("must not wait"))
+
+    def call():
+        raise _refused(403)
+
+    with pytest.raises(EvidenceError, match="--env-file .env"):
+        common.github_retry(call, "github/graphql/commit/x.json")
+
+
+def test_github_retry_announces_waits(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    waits = []
+    monkeypatch.setattr(common, "sleep", waits.append)
+    answers = iter([_refused(429, {"Retry-After": "7"}), None])
+
+    def call():
+        error = next(answers)
+        if error:
+            raise error
+        return "ok"
+
+    assert common.github_retry(call, "github/graphql/commit/x.json") == "ok"
+    assert waits == [7]
+    assert "rate limited (HTTP 429) on github/graphql/commit/x.json; waiting 7 s, retry 1/5" in capsys.readouterr().err

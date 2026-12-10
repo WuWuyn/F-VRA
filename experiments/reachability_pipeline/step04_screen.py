@@ -347,6 +347,8 @@ def inputs_of(work: Workspace) -> tuple[dict, list[dict], dict]:
 
 def capture(work: Workspace, repos: list[dict], config: dict, *, fetch: bool, workers: int) -> list[dict]:
     interval = config["request_interval_seconds"]
+    batches = -(-len(repos) // config["commit_batch_size"])
+    print(f"Step 4   reading {len(repos)} commits in {batches} GraphQL batches, then one source archive per repository", flush=True)
     commits, _ = run_batches(work, fetch, workers, "commit", repos, config["commit_batch_size"], commit_query, interval)
     local = threading.local()
     counter = iter(range(1, len(repos) + 1))

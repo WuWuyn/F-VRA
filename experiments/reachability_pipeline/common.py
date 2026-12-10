@@ -8,10 +8,11 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
-from time import monotonic, sleep
+from time import monotonic, sleep, time
 from urllib.parse import urlsplit
 
 import requests
@@ -466,6 +467,45 @@ class RawCapture:
 
     def evidence(self, path: Path) -> dict:
         return self.workspace.ref(path.with_name(path.name + ".receipt.json"))
+
+
+NO_TOKEN = (
+    "GitHub refused the request (HTTP {status}) and GITHUB_TOKEN is not set. "
+    "Put the token in .env at the repository root and run uv with --env-file .env."
+)
+
+
+def github_retry(call, name: str):
+    """Run one GitHub capture, waiting out rate limits and dropped connections.
+
+    A refusal without GITHUB_TOKEN stops at once instead of waiting; every wait
+    is announced on stderr, so a long pause is visible.
+    """
+    for attempt in range(6):
+        try:
+            return call()
+        except (requests.ConnectionError, requests.Timeout) as error:
+            if attempt == 5:
+                raise
+            wait = 10 * 2**attempt
+            reason = f"connection failed ({type(error).__name__})"
+        except requests.HTTPError as error:
+            response = error.response
+            status = response.status_code if response is not None else None
+            if status in {401, 403} and not os.environ.get("GITHUB_TOKEN"):
+                raise EvidenceError(NO_TOKEN.format(status=status)) from error
+            if status not in {403, 429} or attempt == 5:
+                raise
+            reset = response.headers.get("Retry-After") or response.headers.get("X-RateLimit-Reset")
+            wait = 60.0
+            if reset and reset.isdigit():
+                value = int(reset)
+                wait = value if value < 10**6 else max(0, value - time()) + 1
+            wait = min(wait, 900)
+            reason = f"rate limited (HTTP {status})"
+        print(f"GitHub   {reason} on {name}; waiting {wait:.0f} s, retry {attempt + 1}/5", file=sys.stderr, flush=True)
+        sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def print_result(manifest: dict) -> None:

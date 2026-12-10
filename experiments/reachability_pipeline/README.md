@@ -37,10 +37,10 @@ uv run --no-project --with-editable . python -m experiments.reachability_pipelin
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03a_search --work artifacts/pipeline_runs/reachability-v8
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03b_repos --work artifacts/pipeline_runs/reachability-v8 --workers 4
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03b_sbom --work artifacts/pipeline_runs/reachability-v8
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch --workers 4
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch --workers 4
 ```
 
-Add `--fetch` to a step to capture responses that are missing from `raw/`. A live capture needs a clean source tree (`require_clean_source`).
+Add `--fetch` to a step to capture responses that are missing from `raw/`. A live capture needs a clean source tree (`require_clean_source`) and the GitHub token: pass `--env-file .env` to `uv run`, as the commands with `--fetch` or `--run` here do. Without the token GitHub answers 403 and the step stops at once with that message; rate-limit and connection waits are printed on stderr.
 
 Next, agreed on 2026-12-10: Step 4 is changed to read `lockfiles/selection.jsonl` and `lockfiles/pairs.jsonl` and to reuse `head_before_cutoff`; it then captures the source archive, finds the web entry point and installs the locked environment. It runs first on the top 10 repositories of the greedy order, to find faults and measure disk and time per repository, and then on all 466 in that order. The first 90 already cover all 345 CVEs, so an interrupted run still serves RQ1 to RQ3; the rest, ordered to raise release sharing first, serve reuse and sharing (RQ4).
 
@@ -115,16 +115,16 @@ The sharing rule was added on 2026-12-10, before any Step 4 result. The earlier 
 The sharing order puts more pairs on shared releases and needs fewer distinct releases to build at each point, at the cost of fewer CVEs with two or more repositories until the end of the order. Python size is a ranking key here, not an early exclusion (`repo_screen.python_bytes_max` is 10 MB). A repository whose call graph does not converge within the analysis bounds is reported and discussed, not counted as reachable or unreachable.
 
 ```powershell
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step03c_lockfiles --work artifacts/pipeline_runs/reachability-v8 --fetch
 ```
 
 ## Capture sources and freeze the cohort (Step 4)
 
 ```powershell
 # Trial: the first 10 repositories in greedy order, with size, time and an estimate for all; seals nothing
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --probe 10
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --probe 10
 # Full run: seals the `screen` stage
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --workers 4
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --workers 4
 # Library classification (Step 4.1b): the agent's labels prefill the sheet; a person reviews it
 $agent = "experiments/reachability_pipeline/library_review/agent_labels.csv"
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_library --work $work --agent $agent --export library-review.csv
@@ -168,9 +168,9 @@ Outputs:
 
 ```powershell
 # Trial: the first 2 repositories in greedy order, nothing sealed
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04c_install --work $work --run --probe 2
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step04c_install --work $work --run --probe 2
 # Full run (network and Docker): seals the `install` stage
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04c_install --work $work --run
+uv run --no-project --with-editable . --env-file .env python -m experiments.reachability_pipeline.step04c_install --work $work --run
 ```
 
 `step04c_install` reads the sealed `pins` stage and installs each repository, in greedy order, in Docker `linux/amd64` on `install.image` for its Python version, from wheels only, with `uv pip install --no-deps --no-index --offline`. Repositories without a lockfile are first resolved at the cutoff inside the same image (`uv pip compile --exclude-newer`); when their pins conflict they are labelled `PINS_ONLY` and their exact pins are installed as they are. Each wheel is chosen from the PyPI index by tag priority (CPython on manylinux x86_64 up to the image glibc), uploaded before the cutoff and within the lockfile hashes, and downloaded once into the shared store `raw/wheels/`. Each repository records wheels, cache hits, bytes downloaded and from the store, and download and install time; `--cold` rebuilds `install.cold_rebuild_repos` seeded repositories from an empty store. A pair whose vulnerable release is not installed is `ENV_INCOMPLETE`. Every repository's result is written once and replayed later. Outputs: `install/projects.jsonl`, `install/report.json` and one `installed.json` per repository, in the `installed` format `step04_profiles` reads.
