@@ -98,6 +98,7 @@ from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
 
 from .common import (
+    DownloadProgress,
     EvidenceError,
     RawCapture,
     Workspace,
@@ -603,10 +604,13 @@ def cold_rebuild(work: Workspace, rows: list[dict], results: dict, config: dict,
                     with session.get(receipt["request"]["url"], stream=True, timeout=120) as response:
                         response.raise_for_status()
                         digest = hashlib.sha256()
+                        progress = DownloadProgress(receipt["request"]["url"], response.headers.get("Content-Length"))
                         with target.open("wb") as handle:
                             for chunk in response.iter_content(1 << 20):
                                 handle.write(chunk)
                                 digest.update(chunk)
+                                progress.update(len(chunk))
+                        progress.finish()
                     if digest.hexdigest() != entry["artifact_sha256"]:
                         raise EvidenceError(f"cold download of {entry['filename']} disagrees with its hash")
                     fetched += target.stat().st_size

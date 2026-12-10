@@ -287,6 +287,36 @@ class Workspace:
         return self.ref(self.path(f"{stage}/manifest.json"))
 
 
+class DownloadProgress:
+    """Print a line to stderr every `every` seconds while a slow download runs."""
+
+    def __init__(self, url: str, length: str | None, *, every: float = 10.0, clock=monotonic, out=None):
+        self.name = urlsplit(url).path.rsplit("/", 1)[-1] or url
+        self.total = int(length) if length and length.isdigit() else None
+        self.every, self.clock, self.out = every, clock, out
+        self.started = self.last = clock()
+        self.done = 0
+        self.printed = False
+
+    def _line(self, now: float) -> str:
+        mib = self.done / 1048576
+        speed = self.done / 1024 / max(now - self.started, 1e-9)
+        size = f"{mib:.1f}/{self.total / 1048576:.1f} MiB" if self.total else f"{mib:.1f} MiB"
+        return f"Download {self.name}   {size}, {speed:.0f} KiB/s, {now - self.started:.0f} s"
+
+    def update(self, size: int) -> None:
+        self.done += size
+        now = self.clock()
+        if now - self.last >= self.every:
+            self.last = now
+            self.printed = True
+            print(self._line(now), file=self.out or sys.stderr, flush=True)
+
+    def finish(self) -> None:
+        if self.printed:
+            print(self._line(self.clock()) + ", done", file=self.out or sys.stderr, flush=True)
+
+
 class RawCapture:
     """Read a recorded response or capture it once, including its request."""
 
@@ -379,9 +409,12 @@ class RawCapture:
                 raise ValueError(f"unexpected HTTP {response.status_code} for {name}")
             with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
                 staging = Path(stream.name)
+                progress = DownloadProgress(url, response.headers.get("Content-Length"))
                 try:
                     for chunk in response.iter_content(chunk_size=1024 * 1024):
                         stream.write(chunk)
+                        progress.update(len(chunk))
+                    progress.finish()
                 except BaseException:
                     stream.close()
                     staging.unlink(missing_ok=True)

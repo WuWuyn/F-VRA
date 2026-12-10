@@ -2114,6 +2114,31 @@ def _refused(status, headers=None):
     return requests.HTTPError(response=response)
 
 
+def test_download_progress_prints_only_slow_downloads():
+    import io
+
+    ticks = iter([0, 5, 12, 20, 31])
+    out = io.StringIO()
+    progress = common.DownloadProgress(
+        "https://files.example/p/torch-2.0-cp312-none-any.whl", str(40 * 1048576), clock=lambda: next(ticks), out=out
+    )
+    progress.update(1048576)
+    progress.update(1048576)
+    progress.update(1048576)
+    progress.finish()
+    lines = out.getvalue().splitlines()
+    assert lines == [
+        "Download torch-2.0-cp312-none-any.whl   2.0/40.0 MiB, 171 KiB/s, 12 s",
+        "Download torch-2.0-cp312-none-any.whl   3.0/40.0 MiB, 99 KiB/s, 31 s, done",
+    ]
+
+    quick, out = iter([0, 1, 2]), io.StringIO()
+    progress = common.DownloadProgress("https://x/a.whl", None, clock=lambda: next(quick), out=out)
+    progress.update(10)
+    progress.finish()
+    assert out.getvalue() == ""
+
+
 def test_github_retry_stops_without_token(monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.setattr(common, "sleep", lambda seconds: pytest.fail("must not wait"))
