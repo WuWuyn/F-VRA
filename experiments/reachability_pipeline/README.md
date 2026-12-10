@@ -15,6 +15,8 @@ Use one workspace per capture under `artifacts/pipeline_runs/` or another storag
 
 ## Current state (2026-12-10)
 
+To continue on another machine or in a new session, start with [HANDOFF.md](HANDOFF.md): goals, decisions with their dates, how to restore the v8 workspace from its zip, next steps and working conventions.
+
 The current capture is `artifacts/pipeline_runs/reachability-v8`, run through Step 3c under the protocol in this folder (commit `a9b52014`). Its funnel, labels, sharing statistics and limitations are in [RUN_REPORT_reachability-v8.md](RUN_REPORT_reachability-v8.md), and the stage reports, manifests, repository order and passing pairs are copied, under version control, to [results/reachability-v8/](results/reachability-v8/README.md). Reports for earlier workspaces (v3, v4, v5, v7) are kept for the record of decisions only.
 
 | Step | Module | v8 output |
