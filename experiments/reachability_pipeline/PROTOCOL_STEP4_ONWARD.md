@@ -19,10 +19,10 @@ Ký hiệu trạng thái: ✅ đã có code · 🟡 đã viết, chưa test/comm
 | Bước | Script | Việc | Trạng thái |
 |---|---|---|---|
 | 4.1 | `step04_screen.py` | Tải source tại commit, xác nhận là ứng dụng, gắn nhãn, gắn cờ thư viện | ✅ |
-| 4.1b | `step04_library.py` | Hai người phân loại repo bị gắn cờ: APPLICATION hay LIBRARY | ✅ |
+| 4.1b | `step04_library.py` | Agent phân loại repo bị gắn cờ (APPLICATION, LIBRARY, OTHER), người review lại | ✅ |
 | 4.1c | `step04_screen.py --freeze` | Loại LIBRARY, chọn cohort dev, khóa cohort | ✅ |
 | 4.2 | `step04b_pins.py` | Đọc lockfile → danh sách package thật sự cài trên target; kiểm từng cặp | 🟡 |
-| 4.3 | `step04b_install.py` | Resolve phần chưa pin, cài trong Docker, đo chi phí build | ⬜ |
+| 4.3 | `step04c_install.py` | Resolve phần chưa pin, cài trong Docker, đo chi phí build | ✅ |
 | 4.4 | `step04_profiles.py` | Tìm entry point, ghi profile môi trường, lấy source để phân tích | ✅ cần sửa |
 | 4.5 | (mới) | So sánh với công cụ SCA | ⬜ |
 | 5 | `step05_calibrate.py` | Hiệu chuẩn giới hạn chạy analyzer trên cohort dev | ✅ |
@@ -42,7 +42,8 @@ Ký hiệu trạng thái: ✅ đã có code · 🟡 đã viết, chưa test/comm
 | `COMMIT_AFTER_CUTOFF` | Commit có ngày sau cutoff |
 | `SOURCE_UNAVAILABLE` | Không tải được archive |
 | `OUT_OF_SCOPE_APP_TYPE` | Không có dấu hiệu nào của ứng dụng web/HTTP/MCP trong code chạy thật (15 framework web và các mẫu MCP trong `screen.web_patterns`) |
-| `OUT_OF_SCOPE_LIBRARY` | Hai người phân loại là LIBRARY (xem 4.1b) |
+| `OUT_OF_SCOPE_LIBRARY` | Nhãn sau review là LIBRARY (xem 4.1b) |
+| `OUT_OF_SCOPE_APP_TYPE` (từ 4.1b) | Nhãn sau review là OTHER: chạy được nhưng không phải dịch vụ |
 | `PINNED_IN_SCOPE` | Qua |
 
 **Nhãn (không loại repo nào, chỉ dùng để phân nhóm khi báo cáo):** `web_frameworks`, `mcp_server`, `transport` (`http`/`stdio`), `large_environment` (> 150 package).
@@ -64,10 +65,12 @@ Ký hiệu trạng thái: ✅ đã có code · 🟡 đã viết, chưa test/comm
 1. Gắn cờ tự động (`library_flag`, trên v8 là 108 repo):
    - `published_on_pypi`: tên project trong `pyproject.toml` gốc có bản phát hành trên PyPI trước cutoff, và PyPI trỏ về đúng repo;
    - `name_prefix`: tên repo bắt đầu bằng `django-`, `flask-`, `fastapi-`, `drf-`, `pydantic-`… (`screen.library.name_prefixes`).
-2. Hai người phân loại độc lập mọi repo bị gắn cờ theo [library-codebook.md](../protocol/library-codebook.md):
-   - **APPLICATION**: dịch vụ triển khai được, như web app, HTTP API, MCP server, server có lệnh chạy.
-   - **LIBRARY**: code để app khác import, như extension, SDK, framework, toolkit.
-   - Ghi nhãn trước thảo luận để tính κ, rồi thảo luận để ra nhãn cuối.
+2. Agent phân loại mọi repo bị gắn cờ theo [library-codebook.md](../protocol/library-codebook.md), mỗi repo kèm một ghi chú bằng chứng (`library_review/agent_labels.csv`). Sau đó một người review lại từng dòng; nhãn nào bị đổi thì phải ghi lý do:
+   - **APPLICATION**: dịch vụ triển khai được, như web app, HTTP API, MCP server, server hoặc bot chạy lâu dài. Giữ trong cohort.
+   - **LIBRARY**: code để app khác import, như extension, SDK, framework, toolkit. Loại với `OUT_OF_SCOPE_LIBRARY`.
+   - **OTHER**: chạy được nhưng không phải dịch vụ, như CLI, scanner, công cụ sinh project, pipeline dữ liệu, tập ví dụ. Loại với `OUT_OF_SCOPE_APP_TYPE`.
+   - Báo cáo tỉ lệ đồng ý và κ giữa agent và người review. Người review thấy nhãn của agent, nên con số này đo tần suất bị sửa, không phải đồng ý độc lập.
+   - Trên v8, agent gắn 45 APPLICATION, 57 LIBRARY, 6 OTHER. Nếu giữ nguyên: còn 403 repo, 1.475 cặp, 337 CVE (mất 8 CVE: 7 của django, cùng sanic, urllib3, web3, mlflow, copier, reflex; số đếm chồng nhau)
 3. LIBRARY → `OUT_OF_SCOPE_LIBRARY`. `--freeze` từ chối chạy khi chưa có stage `library` phủ đúng các repo bị gắn cờ, nên việc phân loại luôn xong trước 4.2.
 4. Ảnh hưởng tối đa: nếu cả 90 repo đã phát hành đều là thư viện, số CVE giảm từ 345 xuống 332.
 
@@ -94,22 +97,38 @@ Ký hiệu trạng thái: ✅ đã có code · 🟡 đã viết, chưa test/comm
 
 **Đầu ra:** `pins/projects.jsonl`, `pins/report.json`.
 
-## 4. Bước 4.3 — Cài môi trường ⬜
+## 4. Bước 4.3 — Cài môi trường ✅ (`step04c_install.py`)
 
-**Quy tắc:**
-- Repo `RESOLVE_AT_CUTOFF`: resolve phần chưa pin bằng `uv pip compile --exclude-newer 2026-12-01`, giữ nguyên các pin của package lỗi, gắn nhãn `resolved_at_cutoff`.
-- Cài trong Docker `linux/amd64`: `uv pip install --no-deps --only-binary=:all:` theo danh sách đã khóa và đúng phiên bản Python của 4.2.
-- Không build sdist trong lần chạy đầu, không sửa tay, không loại wheel GPU/ML.
-- Sdist thuần Python được giải nén chỉ để lấy source cho phân tích tĩnh.
+Repo xử lý lần lượt theo thứ tự tham lam của 3c. Wheel dùng chung một kho `raw/wheels/<sha256>.whl`.
 
-**Nhãn ở mức cặp:** `ENV_INCOMPLETE` khi package lỗi, hoặc một package nằm giữa app và package lỗi, không cài được và không có source. Cặp này báo ở Discussion. Nếu số cặp này lớn thì xét build sdist riêng cho package lỗi.
+**Với mỗi repo:**
+1. **Resolve** (chỉ với `RESOLVE_AT_CUTOFF`): chạy `uv pip compile --python-version X --python-platform x86_64-manylinux_2_36 --exclude-newer 2026-12-01T00:00:00Z` **bên trong image đích**.
+   - Các pin của package lỗi nằm trong đầu vào nên được giữ nguyên.
+   - Sdist nào cần build metadata thì chỉ build trong container, không bao giờ trên máy host, và không được cài.
+   - Nếu các dòng requirements xung đột nhau (ví dụ `pillow==12.2.0` cùng với `weasyprint==63.0`, vốn cần `pillow<11`): gắn `PINS_ONLY` và cài đúng các dòng `name==version` mà marker đúng trên đích. Package không được pin thì thiếu.
+2. **Chọn wheel** từ PyPI simple index:
+   - đúng phiên bản, upload trước cutoff, không bị yank;
+   - tag ưu tiên cao nhất cho CPython X trên manylinux x86_64, với glibc ≤ 2.36;
+   - chỉ lấy hash mà lockfile ghi, nếu lockfile có ghi.
+   - Không có wheel thì ghi lý do: `SDIST_ONLY`, `NO_COMPATIBLE_WHEEL`, `HASH_NOT_IN_LOCK` hoặc `NO_RELEASE_FILES`.
+3. **Tải** mỗi wheel một lần vào kho chung và kiểm hash. Wheel đã có trong kho tính là cache hit.
+4. **Cài** bằng `docker run --platform linux/amd64 --network none ghcr.io/astral-sh/uv:pythonX-bookworm-slim@<digest>`, rồi `uv pip install --no-deps --no-index --offline` trên các wheel đã chọn.
+   - Nếu cài cả lô lỗi thì cài từng wheel một.
+   - Sau đó kiểm kê môi trường bằng `importlib.metadata` từ trong container.
 
-**Đo chi phí (RQ4):**
-- Chạy một lần theo thứ tự đã xếp, cache dùng chung. Mỗi repo ghi thời gian cài, dung lượng tải và số package lấy từ cache.
-- Chi phí khi không chia sẻ ước lượng từ kích thước wheel trên PyPI.
-- Khoảng 20 repo build lại với cache trống để kiểm chứng ước lượng.
+**Nhãn repo:** `INSTALLED`, `INSTALLED_PARTIAL` hoặc `NOTHING_TO_INSTALL`; kèm `resolution` (`RESOLVED`/`PINS_ONLY`) cho repo không có lockfile. Danh sách `missing` liệt kê package nào thiếu và vì sao.
 
-**Đầu ra:** `installed.json` và lock active cho mỗi repo, đúng định dạng `step04_profiles` đọc.
+**Nhãn cặp:** `ENV_INCOMPLETE` khi bản lỗi không được cài, và cặp này đưa vào Discussion. Package trung gian bị thiếu thì được liệt kê theo repo. Việc nó có nằm trên đường gọi hay không sẽ quyết ở 4.4, dựa trên metadata đã cài.
+
+**Đo chi phí (RQ4):** mỗi repo ghi số wheel, cache hit, byte tải mới, byte lấy từ kho, thời gian tải và thời gian cài. Chi phí khi không chia sẻ là tổng kích thước wheel của từng repo. Với `--cold`, chọn 20 repo theo `rank(seed, "cold", repo_id)` và tải lại vào thư mục trống để kiểm chứng ước lượng.
+
+**Ghi một lần:** kết quả mỗi repo (`install/envs/<repo_id>/result.json`, `install/resolve/...`) được ghi một lần rồi phát lại ở các lần chạy sau, nên stage niêm phong không đổi. Lần chạy bị ngắt giữa chừng thì chạy lại từ đầu cho repo đó.
+
+**Đầu ra:** `install/projects.jsonl`, `install/report.json`, và với mỗi repo một `installed.json`, theo định dạng `installed` mà `step04_profiles` đọc.
+
+**Thử thật trên v8 (2026-12-10):**
+- fermat01/real-time-streaming-data-platform (lockfile, Python 3.11): cài 138/142 package, 78 MB, tải 26 s, cài 8 s; mọi cặp `COMPLETE`.
+- manjurulhoque/django-job-portal (requirements, 3.12): xung đột pin → `PINS_ONLY`, 5 cache hit; cặp CVE-2025-61783 `COMPLETE`.
 
 ## 5. Bước 4.4 — Entry point và profile ✅ cần sửa
 
@@ -162,8 +181,8 @@ Theo [PROTOCOL_REVISION_PROPOSAL.md](PROTOCOL_REVISION_PROPOSAL.md) III.9:
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| D1 | Loại repo là thư viện thế nào? | **Đã chốt 2026-12-10**: gắn cờ tự động, hai người phân loại (4.1b) |
+| D1 | Loại repo là thư viện thế nào? | **Đã chốt 2026-12-10**: gắn cờ tự động, agent phân loại rồi người review (4.1b) |
 | D2 | Mở rộng entry point (Django `urlpatterns`, handler MCP) | **Đã chốt 2026-12-10**: đã ghi vào policy và scanner |
 | D3 | m query mỗi repo và sai số mục tiêu ở bước 6 | Chốt sau pilot |
 
-Các khối protocol của bước 4 (`screen`, `pins`, `entrypoints`) coi như cố định. Bước 4.3 (cài môi trường) có thể thêm khối `install`; nên dựng lại workspace v9 sau khi khối đó được viết, để chỉ phải chạy lại bước 1 → 3c offline một lần.
+Các khối protocol của bước 4 (`screen`, `pins`, `entrypoints`) coi như cố định. Bước 4.3 (cài môi trường) thêm khối `install`; nên dựng lại workspace v9 sau khi khối đó được viết, để chỉ phải chạy lại bước 1 → 3c offline một lần.

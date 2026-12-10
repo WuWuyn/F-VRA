@@ -125,9 +125,10 @@ uv run --no-project --with-editable . python -m experiments.reachability_pipelin
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --probe 10
 # Full run: seals the `screen` stage
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --fetch --workers 4
-# Library classification (Step 4.1b): one blank sheet, filled by two reviewers independently
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_library --work $work --export library-sheet.csv
-uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_library --work $work --review a=sheet-a.csv --review b=sheet-b.csv --final final.csv
+# Library classification (Step 4.1b): the agent's labels prefill the sheet; a person reviews it
+$agent = "experiments/reachability_pipeline/library_review/agent_labels.csv"
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_library --work $work --agent $agent --export library-review.csv
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_library --work $work --agent $agent --review library-review.csv
 # Freeze the cohort: seals the `downstream` stage
 uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04_screen --work $work --freeze
 ```
@@ -145,9 +146,9 @@ For each repository:
    - For MCP servers, `transport` is `http` when a runtime file matches `screen.mcp.http_patterns`, and `stdio` otherwise. MCP servers are in scope whatever their transport; reports can set the `stdio` group apart.
    - `large_environment` is carried over from Step 3c.
 
-**Library classification.** On the v8 cohort 108 repositories would be flagged (90 published and linked, 18 by name); they include libraries such as djoser and requests-cache, but also applications distributed through PyPI such as OpenLLM and MCP servers, and PyPI classifiers do not separate the two. So two reviewers classify every flagged repository independently as APPLICATION or LIBRARY, following [library-codebook.md](../protocol/library-codebook.md). `step04_library --export` writes the blank sheet; `--review NAME=SHEET.csv` twice seals both sheets, and the repositories they disagree on must be listed in `--final` with the label agreed in discussion and a note. The `library` stage keeps the pre-discussion labels and reports raw agreement, Cohen's kappa and the confusion matrix. Decided on 2026-12-10, before any Step 4 result.
+**Library classification.** On the v8 cohort 108 repositories would be flagged (90 published and linked, 18 by name); they include libraries such as djoser and requests-cache, but also applications distributed through PyPI such as OpenLLM and MCP servers, and PyPI classifiers do not separate the two. So an agent labels every flagged repository as APPLICATION, LIBRARY or OTHER (runnable but not a service: a command-line tool, scaffolder, data pipeline or set of examples), following [library-codebook.md](../protocol/library-codebook.md), with a note giving its evidence; the labels are in `library_review/agent_labels.csv`. `step04_library --agent ... --export` writes the review sheet with the agent's label prefilled; a person reviews every row and writes a note for every change; `--review` seals the stage with CONFIRMED or CHANGED per repository and reports agreement and Cohen's kappa between the agent and the review (not independent, since the reviewer sees the agent's label). Decided on 2026-12-10, before any Step 4 result. On v8 the agent labelled 45 APPLICATION, 57 LIBRARY and 6 OTHER; unchanged, that leaves 403 repositories, 1,475 pairs and 337 CVEs.
 
-**Freezing the cohort.** `--freeze` reads the sealed `screen` stage and, when any repository is flagged, the `library` stage, which must cover exactly the flagged repositories. LIBRARY repositories leave the cohort as `OUT_OF_SCOPE_LIBRARY`.
+**Freezing the cohort.** `--freeze` reads the sealed `screen` stage and, when any repository is flagged, the `library` stage, which must cover exactly the flagged repositories. LIBRARY repositories leave the cohort as `OUT_OF_SCOPE_LIBRARY`, OTHER ones as `OUT_OF_SCOPE_APP_TYPE`.
 
 The development cohort takes `screen.dev_repos` passing repositories in `rank(seed, "dev", repo_id)` order, only from repositories whose removal leaves every CVE covered by the rest, so it removes no CVE from the results. A first pass takes at most one repository per entry-point kind in `screen.dev_frameworks` not yet covered; the remaining places are filled in the same order. The other passing repositories form the primary cohort `cve_discovery`, in greedy order.
 
@@ -155,12 +156,24 @@ Outputs:
 
 - `screen/repo_screening.jsonl`: every repository with its status, captures, entry-point evidence, library flag and labels.
 - `screen/report.json`: statuses, frameworks, MCP servers by transport, library flags by reason, archive size.
-- `library/labels.jsonl` and `library/report.json`: both reviewers' labels, the final label (AGREED or DISCUSSED) with its note, agreement and kappa.
+- `library/labels.jsonl` and `library/report.json`: the agent's label and note, the reviewed label (CONFIRMED or CHANGED) with its note, agreement and kappa.
 - `downstream/projects.jsonl`: the frozen cohort, with the project fields the runtime-profile stage reads.
 - `downstream/pairs.jsonl`: the Step 3c pairs of cohort repositories, with their cohort and labels.
 - `downstream/report.json`: statuses including `OUT_OF_SCOPE_LIBRARY`, primary pairs (all and counted, without `compiled_twin` and `large_environment`), and CVEs that Step 3c covered but the primary cohort no longer does.
 
 `--probe N` captures the first N repositories, prints the archive size and capture time of each with an estimate for all of them, and seals nothing. The raw captures it makes are reused by the full run.
+
+
+### Step 4.3: install environments
+
+```powershell
+# Trial: the first 2 repositories in greedy order, nothing sealed
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04c_install --work $work --run --probe 2
+# Full run (network and Docker): seals the `install` stage
+uv run --no-project --with-editable . python -m experiments.reachability_pipeline.step04c_install --work $work --run
+```
+
+`step04c_install` reads the sealed `pins` stage and installs each repository, in greedy order, in Docker `linux/amd64` on `install.image` for its Python version, from wheels only, with `uv pip install --no-deps --no-index --offline`. Repositories without a lockfile are first resolved at the cutoff inside the same image (`uv pip compile --exclude-newer`); when their pins conflict they are labelled `PINS_ONLY` and their exact pins are installed as they are. Each wheel is chosen from the PyPI index by tag priority (CPython on manylinux x86_64 up to the image glibc), uploaded before the cutoff and within the lockfile hashes, and downloaded once into the shared store `raw/wheels/`. Each repository records wheels, cache hits, bytes downloaded and from the store, and download and install time; `--cold` rebuilds `install.cold_rebuild_repos` seeded repositories from an empty store. A pair whose vulnerable release is not installed is `ENV_INCOMPLETE`. Every repository's result is written once and replayed later. Outputs: `install/projects.jsonl`, `install/report.json` and one `installed.json` per repository, in the `installed` format `step04_profiles` reads.
 
 ## Withdrawn: second discovery pass
 

@@ -27,6 +27,7 @@ from experiments.reachability_pipeline import (
     step03c_lockfiles,
     step04_library,
     step04b_pins,
+    step04c_install,
     step04_screen,
     step03_comparison,
     step04_profiles,
@@ -1546,18 +1547,14 @@ def screen_fixture(work, monkeypatch, *, missing_commit=None):
     )
 
 
-def review_library(work, tmp_path, first, second, final=None):
+def review_library(work, tmp_path, agent_label, reviewed, note=""):
     rows = step04_library.flagged(work)
-    sheets = {}
-    for name, label in (("a", first), ("b", second)):
-        text = step04_library.sheet(rows).replace(",,\n", f",{label},\n")
-        sheets[name] = tmp_path / f"{name}.csv"
-        sheets[name].write_text(text, encoding="utf-8")
-    final_path = None
-    if final:
-        final_path = tmp_path / "final.csv"
-        final_path.write_text("repo_id,label,note\n" + "".join(f"{row['repo_id']},{final},discussed: toolkit only\n" for row in rows), encoding="utf-8")
-    return step04_library.collect(work, sheets, final_path)
+    agent = tmp_path / "agent.csv"
+    agent.write_text("repo_id,label,note\n" + "".join(f"{row['repo_id']},{agent_label},evidence\n" for row in rows), encoding="utf-8")
+    sheet = step04_library.sheet(rows, step04_library.read_labels(agent))
+    review = tmp_path / "review.csv"
+    review.write_text(sheet.replace(f",{agent_label},\n", f",{reviewed},{note}\n"), encoding="utf-8")
+    return step04_library.collect(work, agent, review)
 
 
 def test_library_kappa():
@@ -1577,7 +1574,7 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="possible libraries"):
         step04_screen.freeze(work)
     library = review_library(work, tmp_path, "APPLICATION", "application")
-    assert library["libraries"] == 0
+    assert library["excluded"] == 0
     result = step04_screen.freeze(work)
     assert {name: row["status"] for name, row in rows.items()} == {
         "acme/web": "PINNED_IN_SCOPE",
@@ -1609,13 +1606,13 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
 def test_screen_freeze_removes_reviewed_libraries(work, monkeypatch, tmp_path):
     screen_fixture(work, monkeypatch)
     step04_screen.collect(work, fetch=False)
-    with pytest.raises(ValueError, match="discussed label"):
-        review_library(work, tmp_path, "LIBRARY", "APPLICATION")
-    library = review_library(work, tmp_path, "LIBRARY", "APPLICATION", final="LIBRARY")
+    with pytest.raises(ValueError, match="needs a note"):
+        review_library(work, tmp_path, "APPLICATION", "LIBRARY")
+    library = review_library(work, tmp_path, "APPLICATION", "LIBRARY", note="toolkit only")
     report = read_json(work.checked(library["outputs"]["report.json"]))
-    assert (report["raw_agreement"], report["cohen_kappa"], report["discussed"]) == (0.0, 0.0, 1)
+    assert (report["agreement"], report["changed"], report["confusion_agent_to_final"]) == (0.0, 1, {"APPLICATION->LIBRARY": 1})
     labels = work.rows("library", "labels.jsonl")
-    assert labels[0]["status"] == "DISCUSSED" and labels[0]["reviews"]["a"]["label"] == "LIBRARY"
+    assert labels[0]["status"] == "CHANGED" and labels[0]["agent_label"] == "APPLICATION" and labels[0]["note"] == "toolkit only"
     result = step04_screen.freeze(work)
     report = read_json(work.checked(result["outputs"]["report.json"]))
     assert report["status"]["OUT_OF_SCOPE_LIBRARY"] == 1
@@ -2018,3 +2015,82 @@ def test_pins_keep_requirement_pins_for_resolution():
     checks = {check["cve_id"]: (check["status"], check["installed_on_target"]) for check in row["pair_checks"]}
     assert checks == {"CVE-D": ("PINNED_FOR_RESOLUTION", True), "CVE-R": ("NOT_PINNED", False)}
     assert row["unsupported"]
+
+
+def _index_file(name, version, filename, sha, uploaded="2026-01-01T00:00:00Z", yanked=False):
+    return {
+        "filename": filename,
+        "url": f"https://files.pythonhosted.org/packages/{filename}",
+        "hashes": {"sha256": sha},
+        "upload-time": uploaded,
+        "yanked": yanked,
+        "size": 10,
+    }
+
+
+def test_install_chooses_best_compatible_wheel():
+    cutoff = common.utc("2026-12-01T00:00:00Z")
+    priority = step04c_install.target_tags("3.11", [2, 36])
+    files = [
+        _index_file("demo", "1.0", "demo-1.0-py3-none-any.whl", "a" * 64),
+        _index_file("demo", "1.0", "demo-1.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", "b" * 64),
+        _index_file("demo", "1.0", "demo-1.0-cp311-cp311-win_amd64.whl", "c" * 64),
+        _index_file("demo", "1.0", "demo-1.0-cp311-cp311-manylinux_2_39_x86_64.whl", "d" * 64),
+        _index_file("demo", "1.0", "demo-1.0.tar.gz", "e" * 64),
+        _index_file("demo", "1.0", "demo-1.0-cp311-cp311-manylinux_2_28_x86_64.whl", "f" * 64, uploaded="2026-12-02T00:00:00Z"),
+    ]
+    choice = step04c_install.choose_artifact(files, "demo", "1.0", priority, cutoff, [])
+    assert choice["status"] == "WHEEL" and choice["artifact"]["artifact_sha256"] == "b" * 64
+    assert choice["sdist"]["artifact_sha256"] == "e" * 64
+    locked = step04c_install.choose_artifact(files, "demo", "1.0", priority, cutoff, ["a" * 64])
+    assert locked["artifact"]["artifact_sha256"] == "a" * 64
+    assert step04c_install.choose_artifact(files, "demo", "1.0", priority, cutoff, ["c" * 64])["status"] == "HASH_NOT_IN_LOCK"
+    assert step04c_install.choose_artifact(files[2:4], "demo", "1.0", priority, cutoff, [])["status"] == "NO_COMPATIBLE_WHEEL"
+    assert step04c_install.choose_artifact(files[4:5], "demo", "1.0", priority, cutoff, [])["status"] == "SDIST_ONLY"
+    assert step04c_install.choose_artifact(files, "demo", "2.0", priority, cutoff, [])["status"] == "NO_RELEASE_FILES"
+
+
+def test_install_reads_resolution_and_exact_pins():
+    resolved = "django==4.2.1\n    # via -r requirements.in\nPillow[extra]==10.0.0 ; python_version >= '3'\n--index-url x\n"
+    assert step04c_install.parse_resolved(resolved) == [
+        {"distribution": "django", "version": "4.2.1", "hashes": []},
+        {"distribution": "pillow", "version": "10.0.0", "hashes": []},
+    ]
+    platform = {"sys_platform": "linux", "platform_system": "Linux", "platform_machine": "x86_64", "os_name": "posix"}
+    lines = ["Django==4.2.1", "pillow>=9", "pywin32==306; sys_platform == 'win32'", "foo==1.*", "Bar===2.0"]
+    assert step04c_install.exact_pins(lines, "3.12", platform) == [
+        {"distribution": "bar", "version": "2.0", "hashes": []},
+        {"distribution": "django", "version": "4.2.1", "hashes": []},
+    ]
+
+
+def test_install_marks_pairs_whose_release_is_missing(work):
+    config = {"glibc": [2, 36]}
+    row = {
+        "repo_id": "1", "repo": "acme/web", "cohort": "cve_discovery", "status": "LOCKED", "unsupported": [{"distribution": "local", "reason": "NOT_FROM_INDEX"}],
+        "pair_checks": [
+            {"cve_id": "CVE-1", "distribution": "django", "version": "4.2.1", "status": "ACTIVE", "installed_on_target": True},
+            {"cve_id": "CVE-2", "distribution": "pyyaml", "version": "5.3", "status": "ACTIVE", "installed_on_target": True},
+            {"cve_id": "CVE-3", "distribution": "jinja2", "version": "2.0", "status": "NOT_ACTIVE", "installed_on_target": False},
+        ],
+    }
+    folder = work.path("install/envs/1")
+    folder.mkdir(parents=True)
+    (folder / "result.json").write_text("{}", encoding="utf-8")
+    result = {
+        "python": "3.12",
+        "image": {"image": "img:3.12", "digest": "sha256:" + "0" * 64},
+        "resolution": None,
+        "inventory": {"python_full_version": "3.12.12", "cache_tag": "cpython-312", "sys_platform": "linux", "platform_machine": "x86_64"},
+        "packages": [
+            {"distribution": "django", "version": "4.2.1", "status": "WHEEL", "installed": True, "artifact_sha256": "a" * 64},
+            {"distribution": "pyyaml", "version": "5.3", "status": "SDIST_ONLY", "installed": False},
+        ],
+        "cost": {},
+    }
+    out = step04c_install.summarize(work, row, result, config)
+    assert out["status"] == "INSTALLED_PARTIAL"
+    assert [check["environment"] for check in out["pair_checks"]] == ["COMPLETE", "ENV_INCOMPLETE", None]
+    assert [item["reason"] for item in out["missing"]] == ["SDIST_ONLY", "NOT_FROM_INDEX"]
+    installed = read_json(work.checked(out["installed"]))
+    assert installed["environment"]["image_digest"].startswith("sha256:") and [item["distribution"] for item in installed["packages"]] == ["django"]

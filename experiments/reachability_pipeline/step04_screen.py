@@ -22,9 +22,10 @@ For each repository, in greedy order:
    when the project name its root pyproject.toml declares has a release on PyPI
    uploaded before the cutoff and PyPI links that project to this repository,
    or when the repository name starts with one of `screen.library.name_prefixes`
-   followed by `-`, `_` or `.` (django-…, flask-…). Two reviewers classify the
-   flagged repositories (step04_library); a LIBRARY repository leaves the cohort
-   as `OUT_OF_SCOPE_LIBRARY` when the cohort is frozen.
+   followed by `-`, `_` or `.` (django-…, flask-…). An agent labels the flagged
+   repositories and a person reviews the labels (step04_library). When the
+   cohort is frozen, a LIBRARY repository leaves it as `OUT_OF_SCOPE_LIBRARY`
+   and an OTHER one (runnable but not a service) as `OUT_OF_SCOPE_APP_TYPE`.
 5. Labels, which select nothing: `mcp_server` when a dependency manifest Step 3c
    read (pyproject.toml, requirements*.txt or Pipfile, not a lockfile) declares
    one of `screen.mcp.distributions`, read from the archive at the same commit;
@@ -441,7 +442,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
 
 
 def library_labels(work: Workspace, screening: list[dict]) -> tuple[dict, dict | None]:
-    """Final APPLICATION/LIBRARY label of every flagged repository, from the sealed classification."""
+    """Reviewed APPLICATION/LIBRARY/OTHER label of every flagged repository, from the sealed classification."""
     flagged = {row["repo_id"] for row in screening if row["status"] == PASSING and row["library_flag"]["flagged"]}
     if not flagged:
         return {}, None
@@ -462,8 +463,8 @@ def freeze(work: Workspace) -> dict:
     _, repos, pairs = inputs_of(work)
     screening = work.rows(STAGE, "repo_screening.jsonl")
     labels, library_ref = library_labels(work, screening)
-    passing = [row for row in screening if row["status"] == PASSING and labels.get(row["repo_id"]) != "LIBRARY"]
-    libraries = [row for row in screening if labels.get(row["repo_id"]) == "LIBRARY"]
+    excluded = {"LIBRARY": "OUT_OF_SCOPE_LIBRARY", "OTHER": "OUT_OF_SCOPE_APP_TYPE"}
+    passing = [row for row in screening if row["status"] == PASSING and labels.get(row["repo_id"], "APPLICATION") == "APPLICATION"]
     dev_rows = development(passing, work.seed, config["dev_repos"], config["dev_frameworks"])
     dev_ids = {row["repo_id"] for row in dev_rows}
     primary = [row for row in passing if row["repo_id"] not in dev_ids]
@@ -500,9 +501,10 @@ def freeze(work: Workspace) -> dict:
     per_cve = Counter(pair["cve_id"] for pair in primary_pairs)
     step3_cves = {cve for repo in repos for cve in repo["cves"]}
     cve_labels = {row["cve_id"]: row for row in work.rows("cve_sample", "sample.jsonl")}
-    status = Counter(row["status"] for row in screening)
-    status[PASSING] -= len(libraries)
-    status["OUT_OF_SCOPE_LIBRARY"] = len(libraries)
+    status = Counter(
+        excluded.get(labels.get(row["repo_id"]), row["status"]) if row["status"] == PASSING else row["status"]
+        for row in screening
+    )
     report = {
         "repositories": len(screening),
         "status": {key: value for key, value in status.items() if value},

@@ -1,0 +1,633 @@
+"""Step 4.3: install each cohort environment in Docker and measure the cost of building it.
+
+Input is the sealed `pins` stage (Step 4.2): for every cohort repository, its
+target Python version and either the packages its lockfile installs on the
+target (`LOCKED`) or the requirement lines to resolve at the cutoff
+(`RESOLVE_AT_CUTOFF`). Repositories are processed one at a time in the greedy
+order of Step 3c, so a release shared with an earlier repository comes from the
+shared wheel store (decided 2026-12-10).
+
+For each repository:
+
+1. Resolution (`RESOLVE_AT_CUTOFF` only). The requirement lines are resolved
+   inside the target image with
+   `uv pip compile --python-version X --python-platform <install.uv_python_platform>
+   --exclude-newer <install.exclude_newer> --index-url <PyPI>`. Pins on the
+   vulnerable releases are part of the input, so they are kept. An sdist whose
+   metadata uv must build is built inside the container for its metadata only,
+   never on the host, and is not installed (step 2). The input, output, log, uv
+   version and command are stored once under `install/resolve/<repo_id>/`. When
+   the lines cannot be resolved together (the repository pins releases that
+   conflict, as a frozen environment installed piece by piece can), the
+   repository is labelled `PINS_ONLY` and its exact `name==version` lines whose
+   marker holds on the target are installed as they are, without resolution;
+   packages they need but do not pin are then missing.
+2. Wheel choice. For every package, the PyPI simple index (captured once, the
+   same capture Step 1 and the profile stage use) gives the files of the
+   pinned version uploaded before the cutoff and not yanked. The chosen file is
+   the wheel whose tags rank highest for CPython X on manylinux x86_64 up to
+   glibc `install.glibc` (the image's glibc), restricted to the hashes the
+   lockfile records when it records any. No compatible wheel gives a reason:
+   `SDIST_ONLY`, `NO_COMPATIBLE_WHEEL`, `HASH_NOT_IN_LOCK` or
+   `NO_RELEASE_FILES`. No sdist is built (decided 2026-12-10).
+3. Download. Each chosen wheel is fetched once into the shared store
+   `raw/wheels/<sha256>.whl` and checked against its hash. A wheel already in
+   the store is a cache hit. Bytes downloaded, bytes served from the store and
+   download time are recorded per repository.
+4. Install. `docker run --platform linux/amd64 --network none` on
+   `install.image` for X (its digest is recorded once per version) creates a
+   virtual environment and runs `uv pip install --no-deps --no-index --offline`
+   on the chosen wheels. If the whole set fails, each wheel is installed alone,
+   so one bad wheel does not hide the others. The environment is then
+   inventoried with importlib.metadata from inside the container.
+
+The first run of a repository writes `install/envs/<repo_id>/result.json` once,
+with its timings and cache counts; later runs replay it, so the sealed stage
+does not change between runs. `--run` allows network access and Docker for
+repositories without a result; without it the stage is assembled from stored
+results only.
+
+Labels:
+- repository `INSTALLED` (every package installed), `INSTALLED_PARTIAL` (some
+  missing) or `NOTHING_TO_INSTALL`, with `resolved_at_cutoff` and `resolution`
+  (`RESOLVED` or `PINS_ONLY`) for repositories without a lockfile;
+- pair `ENV_INCOMPLETE` when the vulnerable release itself is not installed.
+  Missing packages between the application and the vulnerable package are
+  listed per repository (`missing`); whether one lies on a call path is decided
+  from the installed metadata when profiles are built.
+
+`--cold` rebuilds `install.cold_rebuild_repos` repositories, chosen by
+`rank(seed, "cold", repo_id)` among installed ones, from an empty wheel store
+(downloads into a temporary folder, not the shared store) and records bytes and
+time, to check the no-sharing estimate (the sum of each repository's wheel
+sizes from the PyPI index).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from collections import Counter
+from pathlib import Path
+from time import monotonic
+
+import requests
+from packaging.tags import Tag, compatible_tags, cpython_tags
+from packaging.utils import canonicalize_name, parse_wheel_filename
+from packaging.version import InvalidVersion, Version
+
+from .common import (
+    EvidenceError,
+    RawCapture,
+    Workspace,
+    json_bytes,
+    parser,
+    print_result,
+    rank,
+    read_json,
+    write_once,
+)
+from .step01_cves import capture_index, index_artifact
+from .step04b_pins import holds, marker_environment
+
+STAGE = "install"
+PINS = "pins"
+SETTING_KEYS = ("image", "docker_platform", "glibc", "uv_python_platform", "exclude_newer", "index_url", "cold_rebuild_repos")
+
+INSTALL_SCRIPT = """set -u
+uv venv /env --python python >/out/venv.log 2>&1
+count=$(ls /plan/wheels | wc -l)
+if [ "$count" -eq 0 ]; then
+  echo empty >/out/install.status
+elif uv pip install --python /env/bin/python --no-deps --no-index --offline --link-mode copy /plan/wheels/*.whl >/out/install.log 2>&1; then
+  echo ok >/out/install.status
+else
+  echo batch_failed >/out/install.status
+  : >/out/each.status
+  for wheel in /plan/wheels/*.whl; do
+    if uv pip install --python /env/bin/python --no-deps --no-index --offline --link-mode copy "$wheel" >>/out/each.log 2>&1; then
+      echo "OK $(basename "$wheel")" >>/out/each.status
+    else
+      echo "FAIL $(basename "$wheel")" >>/out/each.status
+    fi
+  done
+fi
+/env/bin/python /plan/inventory.py >/out/inventory.json 2>/out/inventory.log
+"""
+
+INVENTORY_SCRIPT = """import json, platform, sys, sysconfig
+from importlib import metadata
+site = sysconfig.get_paths()["purelib"]
+packages = sorted(
+    {(d.metadata["Name"], d.version) for d in metadata.distributions(path=[site]) if d.metadata["Name"]},
+    key=lambda item: item[0].lower(),
+)
+print(json.dumps({
+    "python_full_version": platform.python_version(),
+    "implementation": sys.implementation.name,
+    "cache_tag": sys.implementation.cache_tag,
+    "sys_platform": sys.platform,
+    "platform_machine": platform.machine(),
+    "sysconfig_platform": sysconfig.get_platform(),
+    "glibc": "-".join(platform.libc_ver()),
+    "packages": [{"name": n, "version": v} for n, v in packages],
+}, sort_keys=True))
+"""
+
+
+def settings(work: Workspace) -> dict:
+    config = work.config.get(STAGE)
+    missing = [key for key in SETTING_KEYS if key not in (config or {})]
+    if missing:
+        raise EvidenceError("protocol.json lacks install settings: " + ", ".join(missing))
+    return config
+
+
+def target_tags(python: str, glibc: list[int]) -> dict[Tag, int]:
+    """Priority of every wheel tag CPython `python` on manylinux x86_64 accepts (lower is better)."""
+    major, minor = (int(part) for part in python.split(".")[:2])
+    platforms = []
+    for glibc_minor in range(glibc[1], 4, -1):
+        platforms.append(f"manylinux_2_{glibc_minor}_x86_64")
+        legacy = {17: "manylinux2014_x86_64", 12: "manylinux2010_x86_64", 5: "manylinux1_x86_64"}.get(glibc_minor)
+        if legacy:
+            platforms.append(legacy)
+    interpreter = f"cp{major}{minor}"
+    ordered = list(cpython_tags((major, minor), platforms=platforms))
+    ordered += list(compatible_tags((major, minor), interpreter, platforms=platforms))
+    priority = {}
+    for position, tag in enumerate(ordered):
+        priority.setdefault(tag, position)
+    return priority
+
+
+def choose_artifact(entries: list[dict], name: str, version: str, priority: dict, cutoff, lock_hashes: list[str]) -> dict:
+    """The wheel to install for one pinned package, or the reason there is none."""
+    files = []
+    for entry in entries:
+        try:
+            indexed = index_artifact(name, entry, cutoff)
+        except (KeyError, TypeError, ValueError):
+            continue
+        try:
+            same = Version(indexed["version"]) == Version(version)
+        except InvalidVersion:
+            same = False
+        if same and not indexed["yanked"]:
+            files.append(indexed | {"size": entry.get("size")})
+    wheels = [item for item in files if item["kind"] == "wheel"]
+    compatible = []
+    for item in wheels:
+        scores = [priority[tag] for tag in parse_wheel_filename(item["filename"])[3] if tag in priority]
+        if scores:
+            compatible.append((min(scores), item["filename"], item))
+    ranked = [entry for entry in compatible if not lock_hashes or entry[2]["artifact_sha256"] in lock_hashes]
+    sdist = next((item for item in files if item["kind"] == "sdist"), None)
+    if ranked:
+        return {"status": "WHEEL", "artifact": min(ranked, key=lambda row: row[:2])[2], "sdist": sdist}
+    if not files:
+        reason = "NO_RELEASE_FILES"
+    elif compatible:
+        reason = "HASH_NOT_IN_LOCK"
+    elif wheels:
+        reason = "NO_COMPATIBLE_WHEEL"
+    else:
+        reason = "SDIST_ONLY"
+    return {"status": reason, "artifact": None, "sdist": sdist}
+
+
+def parse_resolved(text: str) -> list[dict]:
+    packages = []
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or line.startswith("-"):
+            continue
+        name, separator, version = line.partition("==")
+        if separator:
+            packages.append({"distribution": canonicalize_name(name.split("[")[0].strip()), "version": version.split(";")[0].strip(), "hashes": []})
+    return sorted(packages, key=lambda item: item["distribution"])
+
+
+def exact_pins(lines: list[str], python: str, platform: dict) -> list[dict]:
+    """The `name==version` lines whose marker holds on the target: the fallback when the lines cannot be resolved together."""
+    from packaging.requirements import Requirement
+
+    env = marker_environment(python, platform)
+    found = {}
+    for line in lines:
+        requirement = Requirement(line)
+        specifiers = list(requirement.specifier)
+        if len(specifiers) == 1 and specifiers[0].operator in ("==", "===") and "*" not in specifiers[0].version:
+            if holds(str(requirement.marker) if requirement.marker else None, env):
+                found[canonicalize_name(requirement.name)] = specifiers[0].version
+    return [{"distribution": name, "version": version, "hashes": []} for name, version in sorted(found.items())]
+
+
+def resolve(work: Workspace, row: dict, image: dict, config: dict, *, run: bool) -> dict:
+    """Resolve a repository without a lockfile at the cutoff inside the target image, once; replay the stored result."""
+    folder = work.path(f"{STAGE}/resolve/{row['repo_id']}")
+    result_path = folder / "resolve.json"
+    if result_path.is_file():
+        return read_json(result_path)
+    if not run:
+        raise FileNotFoundError(f"resolution not run for {row['repo']} (use --run)")
+    shutil.rmtree(folder, ignore_errors=True)  # a run interrupted before its result leaves nothing to replay
+    source = "".join(f"{line}\n" for line in row["requirements"])
+    write_once(folder / "requirements.in", source.encode())
+    command = [
+        "uv", "pip", "compile", "/in/requirements.in", "--output-file", "/out/resolved.txt",
+        "--python-version", row["python"]["version"], "--python-platform", config["uv_python_platform"],
+        "--exclude-newer", config["exclude_newer"], "--index-url", config["index_url"],
+        "--no-header", "--no-annotate", "--no-config", "--quiet",
+    ]
+    with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
+        done = subprocess.run(
+            [
+                "docker", "run", "--rm", "--platform", config["docker_platform"], "-e", "UV_NO_PROGRESS=1",
+                "-v", f"{_docker_path(folder)}:/in:ro", "-v", f"{_docker_path(Path(scratch))}:/out",
+                _pinned(image), "sh", "-c", 'uv --version >/out/uv.txt; exec "$@"', "sh", *command,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        output, version_file = Path(scratch) / "resolved.txt", Path(scratch) / "uv.txt"
+        resolved = output.read_text(encoding="utf-8") if done.returncode == 0 and output.is_file() else ""
+        version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else ""
+    write_once(folder / "resolve.log", (done.stdout + done.stderr).encode())
+    if resolved:
+        write_once(folder / "resolved.txt", resolved.encode())
+    result = {
+        "uv": version,
+        "command": command,
+        "image_digest": image["digest"],
+        "returncode": done.returncode,
+        "packages": parse_resolved(resolved),
+        "log": work.ref(folder / "resolve.log"),
+    }
+    write_once(result_path, json_bytes(result))
+    return result
+
+
+def _pinned(image: dict) -> str:
+    return f"{image['image'].rsplit(':', 1)[0]}@{image['digest']}"
+
+
+def image_digest(work: Workspace, python: str, config: dict, *, run: bool) -> dict:
+    """The image for one Python version and its digest, pulled once."""
+    path = work.path(f"{STAGE}/images/python{python}.json")
+    if path.is_file():
+        return read_json(path)
+    if not run:
+        raise FileNotFoundError(f"image for Python {python} not pulled (use --run)")
+    image = config["image"].format(python=python)
+    subprocess.run(["docker", "pull", "--quiet", "--platform", config["docker_platform"], image], check=True, capture_output=True)
+    digests = subprocess.run(
+        ["docker", "image", "inspect", image, "--format", "{{json .RepoDigests}}"], check=True, capture_output=True, text=True
+    ).stdout
+    digest = next(item.split("@", 1)[1] for item in json.loads(digests) if "@" in item)
+    record = {"python": python, "image": image, "digest": digest, "platform": config["docker_platform"]}
+    write_once(path, json_bytes(record))
+    return record
+
+
+def _docker_path(path: Path) -> str:
+    return str(path.resolve())
+
+
+def docker_install(work: Workspace, wheels: list[tuple[str, Path]], image: dict, config: dict, folder: Path) -> dict:
+    """Install the wheels in a fresh container; return statuses, inventory and timing."""
+    work.path(STAGE).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=work.path(STAGE)) as scratch:
+        plan, out = Path(scratch) / "plan", Path(scratch) / "out"
+        (plan / "wheels").mkdir(parents=True)
+        out.mkdir()
+        for filename, source in wheels:
+            try:
+                os.link(source, plan / "wheels" / filename)
+            except OSError:
+                shutil.copyfile(source, plan / "wheels" / filename)
+        (plan / "install.sh").write_bytes(INSTALL_SCRIPT.encode())
+        (plan / "inventory.py").write_bytes(INVENTORY_SCRIPT.encode())
+        started = monotonic()
+        done = subprocess.run(
+            [
+                "docker", "run", "--rm", "--platform", config["docker_platform"], "--network", "none",
+                "-v", f"{_docker_path(plan)}:/plan:ro", "-v", f"{_docker_path(out)}:/out",
+                _pinned(image), "sh", "/plan/install.sh",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        seconds = round(monotonic() - started, 2)
+
+        def text(name: str) -> str:
+            path = out / name
+            return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+        logs = "".join(f"== {name}\n{text(name)}" for name in ("venv.log", "install.log", "each.log", "inventory.log"))
+        write_once(folder / "install.log", (logs + f"== docker\n{done.stdout}{done.stderr}").encode())
+        status = text("install.status").strip()
+        failed = {line.split(" ", 1)[1] for line in text("each.status").splitlines() if line.startswith("FAIL ")}
+        try:
+            inventory = json.loads(text("inventory.json"))
+        except json.JSONDecodeError:
+            inventory = None
+    return {"docker_returncode": done.returncode, "install_status": status or "no_status", "failed_wheels": sorted(failed), "inventory": inventory, "install_seconds": seconds}
+
+
+def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, run: bool) -> dict:
+    """Plan, download and install one repository once; replay the stored result afterwards."""
+    folder = work.path(f"{STAGE}/envs/{row['repo_id']}")
+    result_path = folder / "result.json"
+    if result_path.is_file():
+        return read_json(result_path)
+    if not run:
+        raise FileNotFoundError(f"environment not installed for {row['repo']} (use --run)")
+    shutil.rmtree(folder, ignore_errors=True)  # a run interrupted before its result leaves nothing to replay
+    folder.mkdir(parents=True)
+    python = row["python"]["version"]
+    image = image_digest(work, python, config, run=run)
+    resolution = None
+    if row["status"] == "RESOLVE_AT_CUTOFF":
+        resolution = resolve(work, row, image, config, run=run)
+        if resolution["returncode"] == 0:
+            packages = [item | {"source": "resolved"} for item in resolution["packages"]]
+        else:
+            packages = [item | {"source": "pins_only"} for item in exact_pins(row["requirements"], python, work.config["pins"]["platform"])]
+    else:
+        packages = [item | {"source": "lock"} for item in row["packages"]]
+    priority = target_tags(python, config["glibc"])
+    plan, wheels = [], []
+    downloaded = from_store = total = 0
+    started = monotonic()
+    for item in packages:
+        name = canonicalize_name(item["distribution"])
+        path, receipt = capture_index(raw, name)
+        entries = read_json(path).get("files", []) if receipt["status"] == 200 else []
+        choice = choose_artifact(entries, name, item["version"], priority, work.cutoff, item.get("hashes") or [])
+        entry = {"distribution": name, "version": item["version"], "source": item["source"], "status": choice["status"]}
+        if choice["sdist"]:
+            entry["sdist"] = {key: choice["sdist"][key] for key in ("filename", "artifact_sha256", "url")}
+        artifact = choice["artifact"]
+        if artifact:
+            sha = artifact["artifact_sha256"]
+            store = work.path(f"raw/wheels/{sha}.whl")
+            hit = store.is_file()
+            wheel, wheel_receipt = raw.get(f"wheels/{sha}.whl", artifact["url"])
+            if wheel_receipt["status"] != 200 or wheel_receipt["artifact"]["sha256"] != sha:
+                entry["status"] = "DOWNLOAD_FAILED"
+            else:
+                size = wheel.stat().st_size
+                total += size
+                from_store += size if hit else 0
+                downloaded += 0 if hit else size
+                entry |= {"filename": artifact["filename"], "artifact_sha256": sha, "size": size, "cache_hit": hit}
+                wheels.append((artifact["filename"], wheel))
+        plan.append(entry)
+    download_seconds = round(monotonic() - started, 2)
+    installed = docker_install(work, wheels, image, config, folder)
+    inventory = installed["inventory"] or {"packages": []}
+    present = {(canonicalize_name(item["name"]), item["version"]) for item in inventory["packages"]}
+    for entry in plan:
+        if entry["status"] == "WHEEL":
+            ok = (entry["distribution"], entry["version"]) in present or any(
+                name == entry["distribution"] and _same(version, entry["version"]) for name, version in present
+            )
+            entry["installed"] = ok and entry["filename"] not in installed["failed_wheels"]
+            if not entry["installed"]:
+                entry["status"] = "INSTALL_FAILED"
+        else:
+            entry["installed"] = False
+    result = {
+        "repo_id": row["repo_id"],
+        "python": python,
+        "image": image,
+        "resolution": resolution and {key: resolution[key] for key in ("uv", "command", "image_digest", "returncode", "log")},
+        "packages": plan,
+        "docker_returncode": installed["docker_returncode"],
+        "install_status": installed["install_status"],
+        "inventory": {key: value for key, value in inventory.items() if key != "packages"},
+        "inventory_packages": len(inventory["packages"]),
+        "cost": {
+            "wheels": len(wheels),
+            "cache_hits": sum(1 for entry in plan if entry.get("cache_hit")),
+            "bytes_total": total,
+            "bytes_downloaded": downloaded,
+            "bytes_from_store": from_store,
+            "download_seconds": download_seconds,
+            "install_seconds": installed["install_seconds"],
+        },
+        "install_log": work.ref(folder / "install.log"),
+    }
+    write_once(result_path, json_bytes(result))
+    return result
+
+
+def _same(left: str, right: str) -> bool:
+    try:
+        return Version(left) == Version(right)
+    except InvalidVersion:
+        return left == right
+
+
+def environment_of(result: dict, config: dict, priority_count: int) -> dict:
+    inventory = result["inventory"]
+    return {
+        "image_digest": result["image"]["digest"],
+        "image": result["image"]["image"],
+        "resolver": "lockfile" if not result["resolution"] else result["resolution"]["uv"],
+        "python_version": inventory.get("python_full_version"),
+        "python_abi": inventory.get("cache_tag"),
+        "sys_platform": inventory.get("sys_platform"),
+        "platform_machine": inventory.get("platform_machine"),
+        "wheel_tags": f"cp{result['python'].replace('.', '')}-manylinux_2_{config['glibc'][1]}_x86_64 ({priority_count} tags)",
+    }
+
+
+def summarize(work: Workspace, row: dict, result: dict, config: dict) -> dict:
+    """The sealed row of one repository, and its installed inventory for the profile stage."""
+    folder = work.path(f"{STAGE}/envs/{row['repo_id']}")
+    packages = result["packages"]
+    missing = [
+        {"distribution": entry["distribution"], "version": entry["version"], "reason": entry["status"]}
+        for entry in packages
+        if not entry["installed"]
+    ] + [
+        {"distribution": item.get("distribution") or item.get("line"), "version": None, "reason": item["reason"]}
+        for item in row.get("unsupported", [])
+    ]
+    installed = {(entry["distribution"], entry["version"]) for entry in packages if entry["installed"]}
+    if not packages:
+        status = "NOTHING_TO_INSTALL"
+    else:
+        status = "INSTALLED" if not missing else "INSTALLED_PARTIAL"
+    pairs = []
+    for check in row.get("pair_checks", []):
+        environment = None
+        if check["installed_on_target"]:
+            present = any(name == check["distribution"] and _same(version, check["version"]) for name, version in installed)
+            environment = "COMPLETE" if present else "ENV_INCOMPLETE"
+        pairs.append(check | {"environment": environment})
+    priority = target_tags(result["python"], config["glibc"])
+    environment = environment_of(result, config, len(priority))
+    inventory_path = folder / "installed.json"
+    write_once(
+        inventory_path,
+        json_bytes(
+            {
+                "environment": environment,
+                "capture_method": "docker run --network none; uv pip install --no-deps --no-index --offline; importlib.metadata inventory",
+                "packages": [
+                    {"distribution": entry["distribution"], "version": entry["version"], "artifact_sha256": entry["artifact_sha256"]}
+                    for entry in packages
+                    if entry["installed"]
+                ],
+            }
+        ),
+    )
+    return {
+        "repo_id": row["repo_id"],
+        "repo": row["repo"],
+        "cohort": row["cohort"],
+        "status": status,
+        "resolved_at_cutoff": row["status"] == "RESOLVE_AT_CUTOFF",
+        "resolution": None if not result["resolution"] else ("RESOLVED" if result["resolution"]["returncode"] == 0 else "PINS_ONLY"),
+        "python": result["python"],
+        "environment": environment,
+        "packages": len(packages),
+        "installed_packages": len(installed),
+        "missing": missing,
+        "pair_checks": pairs,
+        "cost": result["cost"],
+        "result": work.ref(folder / "result.json"),
+        "installed": work.ref(inventory_path),
+    }
+
+
+def cold_rebuild(work: Workspace, rows: list[dict], results: dict, config: dict, *, run: bool) -> list[dict]:
+    """Rebuild a seeded sample from an empty wheel store; record bytes and time once per repository."""
+    eligible = [row for row in rows if results[row["repo_id"]]["cost"]["wheels"]]
+    chosen = sorted(eligible, key=lambda row: rank(work.seed, "cold", row["repo_id"]))[: config["cold_rebuild_repos"]]
+    out = []
+    for row in chosen:
+        path = work.path(f"{STAGE}/cold/{row['repo_id']}.json")
+        if not path.is_file():
+            if not run:
+                raise FileNotFoundError(f"cold rebuild not run for {row['repo']} (use --run --cold)")
+            result = results[row["repo_id"]]
+            session = requests.Session()
+            with tempfile.TemporaryDirectory() as scratch:
+                started = monotonic()
+                fetched, wheels = 0, []
+                for entry in result["packages"]:
+                    if not entry.get("artifact_sha256"):
+                        continue
+                    store = work.path(f"raw/wheels/{entry['artifact_sha256']}.whl")
+                    receipt = read_json(store.with_name(store.name + ".receipt.json"))
+                    target = Path(scratch) / entry["filename"]
+                    with session.get(receipt["request"]["url"], stream=True, timeout=120) as response:
+                        response.raise_for_status()
+                        digest = hashlib.sha256()
+                        with target.open("wb") as handle:
+                            for chunk in response.iter_content(1 << 20):
+                                handle.write(chunk)
+                                digest.update(chunk)
+                    if digest.hexdigest() != entry["artifact_sha256"]:
+                        raise EvidenceError(f"cold download of {entry['filename']} disagrees with its hash")
+                    fetched += target.stat().st_size
+                    wheels.append((entry["filename"], target))
+                download_seconds = round(monotonic() - started, 2)
+                installed = docker_install(work, wheels, result["image"], config, work.path(f"{STAGE}/cold/{row['repo_id']}"))
+            write_once(
+                path,
+                json_bytes(
+                    {
+                        "repo_id": row["repo_id"],
+                        "bytes_downloaded": fetched,
+                        "download_seconds": download_seconds,
+                        "install_seconds": installed["install_seconds"],
+                        "install_status": installed["install_status"],
+                    }
+                ),
+            )
+        record = read_json(path)
+        shared = results[row["repo_id"]]["cost"]
+        out.append(record | {"repo": row["repo"], "estimate_bytes": shared["bytes_total"], "shared_run_bytes_downloaded": shared["bytes_downloaded"]})
+    return out
+
+
+def collect(work: Workspace, *, run: bool, cold: bool = False, limit: int | None = None) -> dict:
+    config = settings(work)
+    refs = {PINS: work.stage_ref(PINS)}
+    pins = [row for row in work.rows(PINS, "projects.jsonl") if row["status"] in ("LOCKED", "RESOLVE_AT_CUTOFF")]
+    order = {row["repo_id"]: row["greedy_rank"] for row in work.rows("downstream", "projects.jsonl")}
+    pins.sort(key=lambda row: order[row["repo_id"]])
+    raw = RawCapture(work, run)
+    results, rows = {}, []
+    selected = pins[:limit] if limit else pins
+    for number, row in enumerate(selected, start=1):
+        results[row["repo_id"]] = install_repo(work, raw, row, config, run=run)
+        cost = results[row["repo_id"]]["cost"]
+        print(
+            f"Step 4.3   {number}/{len(selected)}   {row['repo']}   wheels {cost['wheels']}, hits {cost['cache_hits']}, "
+            f"{cost['bytes_downloaded'] / 2**20:.1f} MiB new, {cost['install_seconds']} s install",
+            flush=True,
+        )
+        rows.append(summarize(work, row, results[row["repo_id"]], config))
+    if limit:
+        return {"probe": True, "repositories": [{key: row[key] for key in ("repo", "status", "packages", "installed_packages", "cost")} | {"missing": row["missing"][:10]} for row in rows]}
+    cold_rows = cold_rebuild(work, selected, results, config, run=run) if cold or work.path(f"{STAGE}/cold").is_dir() else []
+    costs = [row["cost"] for row in rows]
+    pairs = [check for row in rows for check in row["pair_checks"] if check["installed_on_target"]]
+    report = {
+        "settings": config,
+        "repositories": len(rows),
+        "status": dict(Counter(row["status"] for row in rows)),
+        "resolved_at_cutoff": sum(row["resolved_at_cutoff"] for row in rows),
+        "resolution": dict(Counter(row["resolution"] for row in rows if row["resolution"])),
+        "python": dict(Counter(row["python"] for row in rows)),
+        "packages": sum(row["packages"] for row in rows),
+        "installed_packages": sum(row["installed_packages"] for row in rows),
+        "missing_by_reason": dict(Counter(item["reason"] for row in rows for item in row["missing"])),
+        "pairs_installed_on_target": len(pairs),
+        "pairs_env_incomplete": sum(check["environment"] == "ENV_INCOMPLETE" for check in pairs),
+        "cost": {
+            "wheels": sum(cost["wheels"] for cost in costs),
+            "cache_hits": sum(cost["cache_hits"] for cost in costs),
+            "gib_downloaded": round(sum(cost["bytes_downloaded"] for cost in costs) / 2**30, 3),
+            "gib_without_sharing": round(sum(cost["bytes_total"] for cost in costs) / 2**30, 3),
+            "download_hours": round(sum(cost["download_seconds"] for cost in costs) / 3600, 2),
+            "install_hours": round(sum(cost["install_seconds"] for cost in costs) / 3600, 2),
+        },
+        "cold_rebuild": cold_rows,
+    }
+    return work.seal(STAGE, {"projects.jsonl": rows, "report.json": report}, inputs=refs, repositories=len(rows))
+
+
+def main() -> None:
+    arg = parser(__doc__)
+    arg.add_argument("--run", action="store_true", help="Allow network access and Docker for repositories without a stored result")
+    arg.add_argument("--probe", type=int, metavar="N", help="Install the first N repositories in greedy order and seal nothing")
+    arg.add_argument("--cold", action="store_true", help="Also rebuild the seeded sample from an empty wheel store")
+    args = arg.parse_args()
+    if not (args.work / f"{PINS}/manifest.json").is_file():
+        arg.error(f"complete Step 4.2 (step04b_pins) in {args.work} first")
+    work = Workspace(args.work, args.protocol)
+    try:
+        result = collect(work, run=args.run, cold=args.cold, limit=args.probe)
+    except (ValueError, FileNotFoundError, subprocess.CalledProcessError) as error:
+        arg.error(str(error))
+    if result.get("probe"):
+        print(json.dumps(result, indent=2))
+        return
+    report = read_json(work.checked(result["outputs"]["report.json"]))
+    print(json.dumps({key: value for key, value in report.items() if key != "settings"}, indent=2))
+    print_result(result)
+
+
+if __name__ == "__main__":
+    main()
