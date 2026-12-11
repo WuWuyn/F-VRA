@@ -541,8 +541,13 @@ def _verify_profile(
     }
 
 
-def scan_entry_points(archive: Path, types: list[str]) -> tuple[str, list[dict]]:
-    """Run the entry-point scanner on the Python files of a GitHub source archive (one top folder)."""
+def scan_entry_points(
+    archive: Path, types: list[str], exclude_dirs: list[str] = ()
+) -> tuple[str, list[dict]]:
+    """Run the entry-point scanner on the Python files of a GitHub source archive (one top folder).
+
+    Directories named in `exclude_dirs` are pruned at any depth, as entrypoint-policy.md requires.
+    """
     with tarfile.open(archive, "r:*") as source:
         members = [item for item in source.getmembers() if item.isfile()]
         tops = {PurePosixPath(item.name).parts[0] for item in members}
@@ -559,7 +564,11 @@ def scan_entry_points(archive: Path, types: list[str]) -> tuple[str, list[dict]]
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    found = scan_project(root / prefix) if (root / prefix).is_dir() else []
+                    found = (
+                        scan_project(root / prefix, ignore_dirs=set(exclude_dirs))
+                        if (root / prefix).is_dir()
+                        else []
+                    )
             finally:
                 scanner_log.setLevel(level)
             rows = [
@@ -578,7 +587,10 @@ def scan_entry_points(archive: Path, types: list[str]) -> tuple[str, list[dict]]
 def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dict) -> dict:
     """The analysis scope of one repository from its Step 4.3 installation and the scanned entry points."""
     archive = work.checked(project["source_archive"])
-    prefix, scanned = scan_entry_points(archive, work.config["entrypoints"]["types"])
+    entrypoints = work.config["entrypoints"]
+    prefix, scanned = scan_entry_points(
+        archive, entrypoints["types"], entrypoints.get("exclude_dirs", [])
+    )
     app_sources, native = _archive_sources(archive.read_bytes(), prefix)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

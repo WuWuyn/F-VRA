@@ -104,15 +104,21 @@ def eligibility(scope: dict, thresholds: dict) -> tuple[str, dict]:
             for name, count in ast["package"].items()
             if count > thresholds["package"]
         )
-    data = ast | {"exceeded": exceeded}
+    # Unparsable files are skipped rather than failing the scope: Python cannot import them, so
+    # they lie on no call path. A VF inside one fails its binding as VF_VERIFICATION_FAILED.
+    parse_failures = {
+        "app": len(scope["app_size"]["parse_failures"]),
+        "package": {
+            row["distribution"]: len(row["size"]["parse_failures"])
+            for row in packages
+            if row.get("size") and row["size"]["parse_failures"]
+        },
+    }
+    data = ast | {"exceeded": exceeded, "parse_failures": parse_failures}
     if scope["scope_status"] != "SCOPE_VERIFIED":
         return scope["scope_status"], data
     if len(ast["package"]) != len(packages):
         return "DEPENDENCY_SOURCE_INCOMPLETE", data
-    if scope["app_size"]["parse_failures"] or any(
-        row["size"]["parse_failures"] for row in packages
-    ):
-        return "SOURCE_PARSE_INCOMPLETE", data
     if any(thresholds[dimension] is None for dimension in DIMENSIONS):
         return "SIZE_UNCALIBRATED", data
     if exceeded:

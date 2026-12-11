@@ -2464,3 +2464,43 @@ def test_source_metrics_defines_nested_functions_as_the_analyzers_name_them():
         "pkg.server.create_app.index.helper", "pkg.server.Factory",
         "pkg.server.Factory.build", "pkg.server.Factory.build.lookup",
     }
+
+
+def test_unparsable_files_are_skipped_rather_than_failing_the_scope():
+    size = {"ast_nodes": 10, "parse_failures": ["pkg/py2_only.py"]}
+    scope = {
+        "repo_id": "1", "scope_id": "s", "scope_status": "SCOPE_VERIFIED",
+        "app_size": {"ast_nodes": 5, "parse_failures": ["scripts/old.py"]},
+        "packages": [{"distribution": "pkg", "status": "VERIFIED", "size": size}],
+    }
+    assert [row["dimension"] for row in step05_calibrate.units(scope)] == ["app", "package", "environment"]
+    status, data = step06_queries.eligibility(scope, {"app": 100, "package": 100, "environment": 100})
+    assert status == "SCOPE_ELIGIBLE"
+    assert data["parse_failures"] == {"app": 1, "package": {"pkg": 1}}
+
+
+def test_scanner_skips_entry_points_below_policy_excluded_directories(tmp_path):
+    route = b"from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef index():\n    return ''\n"
+    files = {
+        "acme-app-abc/app.py": route,
+        "acme-app-abc/tests/integration/fake_server.py": route,
+        "acme-app-abc/pkg/docs/demo.py": route,
+        "acme-app-abc/scripts/tool.py": b"def main():\n    pass\n\nif __name__ == '__main__':\n    main()\n",
+    }
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as archive:
+        for name, content in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(content)
+            archive.addfile(info, io.BytesIO(content))
+    path = tmp_path / "source.tar.gz"
+    path.write_bytes(data.getvalue())
+    types = ["main", "cli", "web", "mcp"]
+
+    _, everything = step04_profiles.scan_entry_points(path, types)
+    _, kept = step04_profiles.scan_entry_points(path, types, ["tests", "docs"])
+
+    assert {row["file"] for row in everything} == {
+        "app.py", "tests/integration/fake_server.py", "pkg/docs/demo.py", "scripts/tool.py",
+    }
+    assert {row["file"] for row in kept} == {"app.py", "scripts/tool.py"}

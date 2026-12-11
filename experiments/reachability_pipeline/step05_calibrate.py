@@ -35,10 +35,10 @@ def units(scope: dict) -> list[dict]:
         pkg["status"] != "VERIFIED" for pkg in scope["packages"]
     ):
         return []
+    # Files that do not parse are skipped, by the scanner and the analyzers alike: Python cannot
+    # import them either, so they lie on no call path. Their AST nodes are not counted.
     app = scope["app_size"]
     packages = scope["packages"]
-    if app["parse_failures"] or any(pkg["size"]["parse_failures"] for pkg in packages):
-        return []
     base = {"repo_id": scope["repo_id"], "scope_id": scope["scope_id"]}
     return [
         base | {"dimension": "app", "unit": "app", "ast_nodes": app["ast_nodes"]},
