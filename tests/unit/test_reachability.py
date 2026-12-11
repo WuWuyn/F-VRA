@@ -216,3 +216,47 @@ def test_scan_cli_reports_unknown_without_target_names(tmp_path):
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["verdict"] == "unknown"
     assert "--vf or --vf-file" in result.stderr
+
+
+def test_pyshare_worker_reaches_package_internal_and_nested_targets(tmp_path):
+    from pyshare.evaluation.reachability_worker import _pyshare
+
+    _write_tree(tmp_path, {
+        "app/main.py": (
+            "from lib import core\n"
+            "def view_flat():\n"
+            "    core.flat()\n"
+            "def view_nested():\n"
+            "    core.outer()\n"
+            "def create_app():\n"
+            "    def handler():\n"
+            "        core.vf()\n"
+            "    return handler\n"
+        ),
+        "deps/lib/__init__.py": "",
+        "deps/lib/core.py": (
+            "def vf():\n    return 1\n"
+            "def flat():\n    vf()\n"
+            "def outer():\n"
+            "    def inner():\n"
+            "        vf()\n"
+            "    inner()\n"
+        ),
+    })
+    options = {"max_depth": 25}
+
+    def hits(root):
+        return _pyshare(tmp_path, ["main.py"], {root}, {"lib.core.vf"}, options)
+
+    for root in ("main.view_flat", "main.view_nested", "main.create_app.handler"):
+        result = hits(root)
+        assert result["matched_entry_points"] == [root]
+        assert result["vf_hits"] == ["lib.core.vf"]
+        assert result["vf_nodes"] == ["lib.core.vf"]
+
+
+def _write_tree(root, files):
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")

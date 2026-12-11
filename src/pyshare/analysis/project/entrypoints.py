@@ -156,9 +156,10 @@ class _EntryPointVisitor(ast.NodeVisitor):
     """
     Collects entry-point functions from a single parsed module.
 
-    A scope stack of enclosing class names lets the visitor build a qualified
-    name (``module.Class.method``) and tell module-level functions (the only
-    valid ``__main__`` targets) from nested ones.
+    A scope stack of enclosing class and function names lets the visitor build
+    a qualified name (``module.Class.method``, ``module.outer.inner``, the form
+    PyCG and PyFlow use) and tell module-level functions (the only valid
+    ``__main__`` targets) from nested ones.
     """
 
     def __init__(self, file_path: str, module: str, package: Optional[str] = None) -> None:
@@ -173,6 +174,7 @@ class _EntryPointVisitor(ast.NodeVisitor):
         self._other_refs: List[tuple] = []         # (expr, EntryPointType, class_only)
         self._assigns_urlpatterns = False
         self._classes: List[str] = []              # enclosing class names
+        self._scopes: List[str] = []               # enclosing class and function names
         self._func_depth = 0                       # >0 => nested inside a function
         self._found: Dict[int, FunctionNode] = {}  # def-lineno -> node (de-dups)
         self._module_funcs: Dict[str, _FuncDef] = {}  # module-level def name -> node
@@ -244,7 +246,9 @@ class _EntryPointVisitor(ast.NodeVisitor):
         if self._func_depth == 0:
             self.definitions.append((self._qualified(node.name), node.name, node.lineno, None, "class"))
         self._classes.append(node.name)
+        self._scopes.append(node.name)
         self.generic_visit(node)
+        self._scopes.pop()
         self._classes.pop()
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
@@ -277,7 +281,9 @@ class _EntryPointVisitor(ast.NodeVisitor):
             self._record(node.name, node.lineno, self._qualified(node.name), etype)
 
         self._func_depth += 1
+        self._scopes.append(node.name)
         self.generic_visit(node)
+        self._scopes.pop()
         self._func_depth -= 1
 
     def _classify(self, node: _FuncDef, at_module_level: bool) -> Optional[EntryPointType]:
@@ -342,7 +348,7 @@ class _EntryPointVisitor(ast.NodeVisitor):
         ))
 
     def _qualified(self, name: str) -> str:
-        return ".".join(p for p in ([self.module] + self._classes + [name]) if p)
+        return ".".join(p for p in ([self.module] + self._scopes + [name]) if p)
 
 
 # ══════════════════════════════════════════════════════════════════

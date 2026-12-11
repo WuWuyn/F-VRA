@@ -27,7 +27,7 @@ def target_tags(python: str, glibc: list[int]) -> dict[Tag, int]:
     return priority
 
 
-def _index(name: str, entry: dict, cutoff) -> dict:
+def index_file(name: str, entry: dict, cutoff) -> dict:
     """index_artifact, also for the legacy .tar.bz2 sdists (Twisted 20.3.0) that the sdist name parser refuses."""
     filename = entry["filename"]
     if filename.endswith(".tar.bz2"):
@@ -48,7 +48,7 @@ def choose_artifact(entries: list[dict], name: str, version: str, priority: dict
     files = []
     for entry in entries:
         try:
-            indexed = _index(name, entry, cutoff)
+            indexed = index_file(name, entry, cutoff)
         except (KeyError, TypeError, ValueError):
             continue
         try:

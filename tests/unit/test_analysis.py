@@ -99,3 +99,25 @@ def test_scanner_finds_mcp_handlers(tmp_path):
     found = {node.qualified_name: node.entry_type.value for node in scan_project(tmp_path)}
 
     assert found == {"server.add": "mcp", "server.res": "mcp", "server.call": "mcp", "tools.search": "mcp"}
+
+
+def test_scanner_names_nested_entry_points_with_their_enclosing_functions(tmp_path):
+    _write(tmp_path, {
+        "server.py": (
+            "def create_app():\n"
+            "    app = Flask(__name__)\n"
+            "    @app.route('/')\n"
+            "    def index():\n"
+            "        pass\n"
+            "    return app\n"
+            "class Factory:\n"
+            "    def build(self, mcp):\n"
+            "        @mcp.tool()\n"
+            "        def lookup(q):\n"
+            "            pass\n"
+        ),
+    })
+
+    found = {node.qualified_name: node.entry_type.value for node in scan_project(tmp_path)}
+
+    assert found == {"server.create_app.index": "web", "server.Factory.build.lookup": "mcp"}

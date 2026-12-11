@@ -51,10 +51,11 @@ def _pyshare(source: Path, entry_files, roots, targets, options) -> dict:
     query = ReachabilityQueryEngine(usage, summaries, targets, max_depth=options["max_depth"], exact_targets=True)
     answer = query.check_reachability()
     recorded = {node.identity_string for node in usage}
-    for summary in summaries.values():
-        recorded.update(summary.inner_summary)
-        for callees in (*summary.inner_summary.values(), *summary.outer_summary.values()):
-            recorded.update(callees)
+    for root, summary in summaries.items():
+        # Summaries name their own functions relative to the import root.
+        inner = set(summary.inner_summary).union(*summary.inner_summary.values())
+        recorded.update(inner, (f"{root}.{name}" for name in inner))
+        recorded.update(*summary.outer_summary.values())
     return {
         "matched_entry_points": sorted({node.qualified_name for node in seeds}),
         "vf_nodes": sorted(targets & recorded), "vf_hits": sorted({path.vulnerable_target for path in answer.paths}),

@@ -1,23 +1,54 @@
-"""Step 4: verify a selected runtime profile against frozen source and installation evidence."""
+"""Step 4.4: the analysis scope of each installed repository.
+
+Without `--profiles`, each repository of the `downstream` stage that Step 4.3
+installed gets one scope:
+
+1. Entry points. The Python files of the pinned source archive are scanned with
+   `pyshare.analysis.project.entrypoints.scan_project`; the types kept are
+   `entrypoints.types` (tests are not entry points). An entry point counts when
+   its qualified name is defined in exactly one application file (top-level
+   functions, classes and their methods, and functions nested in functions or
+   methods, named `module.outer.inner` as PyCG and PyFlow name them); the others are kept as
+   `entry_points_unresolved`. A repository without any is `NO_ENTRY_POINT`.
+2. Packages. Every package of the repository's `installed.json` is checked
+   against its PyPI origin: the indexed file with its hash, uploaded before the
+   cutoff, compatible with the Python version and with a wheel tag of the
+   target (`install.glibc`). A wheel built from an sdist in Step 4.3 keeps the
+   sdist hash as origin and the built wheel as source. Each verified package
+   carries the wheel the analyzer reads.
+3. The scope keeps the Step 4.3 pair checks, missing packages and scope
+   (`SLICE`, `FULL`, `FULL_NO_EDGES`), so `ENV_INCOMPLETE` pairs stay labelled.
+
+Outputs: `profiles/runtime_profiles.jsonl`, `profile_audit.jsonl`,
+`active_locks.jsonl` (the installed packages) and `report.json`.
+
+With `--profiles` (legacy), a reviewed JSONL of profiles and install evidence is
+verified against the frozen source instead.
+"""
 
 from __future__ import annotations
 
 import ast
 import hashlib
 import io
+import logging
 import re
+import sys
 import tarfile
 import tokenize
-from collections import defaultdict
+import warnings
+from collections import Counter, defaultdict
 from email.parser import BytesParser
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
-from packaging.specifiers import SpecifierSet
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from pyshare.analysis.project.entrypoints import scan_project
 from pyshare.evaluation.reachability_dataset import PipInspectReport, PipInstallReport
 from pyshare.evaluation.reachability_run import _archive_sources
 
@@ -33,7 +64,8 @@ from .common import (
     read_json,
     relative,
 )
-from .step01_cves import SHA256, capture_index, index_artifact
+from .step01_cves import SHA256, capture_index
+from .wheels import index_file, target_tags
 
 PROFILE_ERRORS = (
     KeyError,
@@ -43,6 +75,21 @@ PROFILE_ERRORS = (
     tarfile.TarError,
     SyntaxError,
 )
+
+
+def _nested_functions(prefix: str, node: ast.AST):
+    """Qualified names of the functions nested in a function or method, recursively.
+
+    Classes and lambdas inside a function are not followed, as the analyzers do not index them.
+    """
+    stack = list(reversed(node.body))
+    while stack:
+        item = stack.pop()
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield f"{prefix}.{item.name}"
+            yield from _nested_functions(f"{prefix}.{item.name}", item)
+        elif not isinstance(item, (ast.ClassDef, ast.Lambda)):
+            stack.extend(reversed(list(ast.iter_child_nodes(item))))
 
 
 def source_metrics(
@@ -68,11 +115,13 @@ def source_metrics(
         }
         for node in tree.body:
             if isinstance(node, ast.ClassDef):
-                definitions.update(
-                    f"{module}.{node.name}.{method.name}"
-                    for method in node.body
-                    if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
-                )
+                for method in node.body:
+                    if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        qualified = f"{module}.{node.name}.{method.name}"
+                        definitions.add(qualified)
+                        definitions.update(_nested_functions(qualified, method))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                definitions.update(_nested_functions(f"{module}.{node.name}", node))
         roots[name] = definitions
     return {
         "ast_nodes": nodes,
@@ -240,45 +289,26 @@ def _active_lock(work: Workspace, base: Path, project: dict, row: dict) -> tuple
     return archive, lockfile, lock_hash, active_ref, profile_evidence, pinned
 
 
-def _verify_profile(
+def _verify_packages(
     work: Workspace,
     raw: RawCapture,
-    base: Path,
-    project: dict,
-    row: dict,
-    active: tuple,
-) -> dict:
-    archive, lockfile, lock_hash, active_ref, profile_evidence, pinned = active
-    environment = row["environment"]
-    python = str(Version(environment["python_version"]))
-    profile = row["profile"]
-    installed, evidence = _installed(work, base, row, environment)
+    pinned: dict,
+    installed: dict,
+    python: str,
+    fits,
+    release_source,
+    occupied: dict,
+) -> tuple[list, bool]:
+    """Check every pinned package against its PyPI origin and measure the wheel it installs.
 
-    def ids(packages):
-        return {
-            (name, Version(item["version"]), item["artifact_sha256"])
-            for name, item in packages.items()
-        }
-
-    if ids(pinned) != ids(installed):
-        raise ValueError("actual installation does not match the active hashed lock")
-    wheel_refs = row.get("wheels", {})
-    app_prefix = (
-        relative(profile["application_prefix"]).as_posix()
-        if profile.get("application_prefix")
-        else ""
-    )
-    app_sources, native = _archive_sources(archive.read_bytes(), app_prefix)
-    app_size, definitions = source_metrics(app_sources, native)
-    root_files = {
-        root: sorted(path for path, names in definitions.items() if root in names)
-        for root in sorted(set(profile["entry_points"]))
-    }
-    scope_status = "SCOPE_VERIFIED"
-    if not all(len(paths) == 1 for paths in root_files.values()):
-        scope_status = "ENTRY_SCOPE_UNVERIFIED"
+    `fits(artifact)` says whether an indexed wheel suits the environment; `release_source(hash, name)` gives
+    the stored wheel for a hash that is not a PyPI download (a wheel built from an sdist), or None.
+    `occupied` maps each portable source path already in the scope to "app" or the SHA-256 of its bytes.
+    A package file under an application path is shadowed by the application, as on sys.path; the same
+    bytes from two packages (namespace `__init__.py`) are one file; different bytes are a collision.
+    """
     package_rows = []
-    occupied = {name.casefold() for name in app_sources}
+    collision = False
     for name, item in sorted(pinned.items()):
         origin = item["artifact_sha256"]
         path, receipt = capture_index(raw, name)
@@ -289,7 +319,7 @@ def _verify_profile(
                 if file.get("hashes", {}).get("sha256") != origin:
                     continue
                 try:
-                    indexed = index_artifact(name, file, work.cutoff)
+                    indexed = index_file(name, file, work.cutoff)
                 except (KeyError, TypeError, ValueError):
                     continue
                 if Version(indexed["version"]) == Version(item["version"]):
@@ -310,17 +340,18 @@ def _verify_profile(
         artifact = matching[0]
         # An incompatible file cannot be the installed artifact, so it is kept as
         # audit evidence and never under "artifact", which marks a confirmed origin.
-        if artifact["requires_python"] and not SpecifierSet(
-            artifact["requires_python"]
-        ).contains(python, prereleases=True):
+        try:
+            requires = SpecifierSet(artifact["requires_python"] or "")
+        except InvalidSpecifier:
+            requires = SpecifierSet()  # an invalid Requires-Python (">=3.5.*") is ignored, as pip does
+            package["requires_python_invalid"] = artifact["requires_python"]
+        if not requires.contains(python, prereleases=True):
             package_rows.append(
                 package
                 | {"status": "ARTIFACT_PYTHON_MISMATCH", "indexed_artifact": artifact}
             )
             continue
-        if artifact["kind"] == "wheel" and not set(artifact["tags"]).intersection(
-            environment["wheel_tags"]
-        ):
+        if artifact["kind"] == "wheel" and not fits(artifact):
             package_rows.append(
                 package
                 | {"status": "ARTIFACT_PLATFORM_MISMATCH", "indexed_artifact": artifact}
@@ -332,15 +363,8 @@ def _verify_profile(
             if artifact["kind"] == "wheel"
             else installed[name].get("built_wheel_sha256")
         )
-        source = None
-        if source_hash in wheel_refs:
-            given = wheel_refs[source_hash]
-            if given["sha256"] != source_hash:
-                raise ValueError(
-                    f"wheel evidence does not match installed hash for {name}"
-                )
-            source = freeze_ref(work, base, given)
-        elif source_hash == origin:
+        source = release_source(source_hash, name) if source_hash else None
+        if source is None and source_hash == origin:
             url = urlsplit(artifact["url"])
             if url.hostname != "files.pythonhosted.org":
                 raise ValueError("expected an official PyPI file host")
@@ -378,21 +402,51 @@ def _verify_profile(
                 raise ValueError(
                     f"wheel metadata does not match installed distribution {name}"
                 )
-        files, binaries = _archive_sources(wheel_path.read_bytes(), wheel=True)
-        portable = {path.casefold() for path in files}
-        if occupied & portable:
-            scope_status = "SOURCE_PATH_COLLISION"
-        occupied.update(portable)
-        size, _ = source_metrics(files, binaries)
+        try:
+            files, binaries = _archive_sources(wheel_path.read_bytes(), wheel=True)
+        except ValueError as error:
+            # Two sources differing only in case (autobahn Kdf.py and KDF.py) have no portable staging.
+            package_rows.append(package | {"status": "SOURCE_NOT_PORTABLE", "reason": str(error)})
+            continue
+        shadowed, shared = [], []
+        for path, content in sorted(files.items()):
+            key, content_hash = path.casefold(), hashlib.sha256(content).hexdigest()
+            if occupied.get(key) == "app":
+                shadowed.append(path)
+            elif key in occupied and occupied[key] == content_hash:
+                shared.append(path)
+            elif key in occupied:
+                collision = True
+            else:
+                occupied[key] = content_hash
+        size = _wheel_size(source["sha256"], files, binaries)
         package_rows.append(
-            package | {"status": "VERIFIED", "wheel": source, "size": size}
+            package
+            | {"status": "VERIFIED", "wheel": source, "size": size}
+            | ({"shadowed_by_app": shadowed} if shadowed else {})
+            | ({"shared_files": shared} if shared else {})
         )
-    # Only verified runtime inputs contribute to the scope identity.
+    return package_rows, collision
+
+
+_SIZES: dict[str, dict] = {}
+
+
+def _wheel_size(sha256: str, files: dict, binaries: int) -> dict:
+    """source_metrics of one wheel, computed once per wheel hash (most wheels serve many repositories)."""
+    if sha256 not in _SIZES:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _SIZES[sha256] = source_metrics(files, binaries)[0]
+    return _SIZES[sha256]
+
+
+def _identity(project: dict, anchor: str, environment: dict, package_rows: list) -> tuple[str, str]:
     snapshot = _project_id(project)
     env_id = digest(
         (
             snapshot,
-            lock_hash,
+            anchor,
             environment,
             [
                 (
@@ -406,6 +460,64 @@ def _verify_profile(
             ],
         )
     )
+    return snapshot, env_id
+
+
+def _verify_profile(
+    work: Workspace,
+    raw: RawCapture,
+    base: Path,
+    project: dict,
+    row: dict,
+    active: tuple,
+) -> dict:
+    archive, lockfile, lock_hash, active_ref, profile_evidence, pinned = active
+    environment = row["environment"]
+    python = str(Version(environment["python_version"]))
+    profile = row["profile"]
+    installed, evidence = _installed(work, base, row, environment)
+
+    def ids(packages):
+        return {
+            (name, Version(item["version"]), item["artifact_sha256"])
+            for name, item in packages.items()
+        }
+
+    if ids(pinned) != ids(installed):
+        raise ValueError("actual installation does not match the active hashed lock")
+    wheel_refs = row.get("wheels", {})
+    app_prefix = (
+        relative(profile["application_prefix"]).as_posix()
+        if profile.get("application_prefix")
+        else ""
+    )
+    app_sources, native = _archive_sources(archive.read_bytes(), app_prefix)
+    app_size, definitions = source_metrics(app_sources, native)
+    root_files = {
+        root: sorted(path for path, names in definitions.items() if root in names)
+        for root in sorted(set(profile["entry_points"]))
+    }
+    scope_status = "SCOPE_VERIFIED"
+    if not all(len(paths) == 1 for paths in root_files.values()):
+        scope_status = "ENTRY_SCOPE_UNVERIFIED"
+
+    def release_source(source_hash, name):
+        if source_hash not in wheel_refs:
+            return None
+        given = wheel_refs[source_hash]
+        if given["sha256"] != source_hash:
+            raise ValueError(f"wheel evidence does not match installed hash for {name}")
+        return freeze_ref(work, base, given)
+
+    package_rows, collision = _verify_packages(
+        work, raw, pinned, installed, python,
+        lambda artifact: bool(set(artifact["tags"]).intersection(environment["wheel_tags"])),
+        release_source, dict.fromkeys((name.casefold() for name in app_sources), "app"),
+    )
+    if collision:
+        scope_status = "SOURCE_PATH_COLLISION"
+    # Only verified runtime inputs contribute to the scope identity.
+    snapshot, env_id = _identity(project, lock_hash, environment, package_rows)
     scope_id = digest((env_id, app_prefix, sorted(root_files), profile))
     return {
         "repo_id": project["repo_id"],
@@ -427,6 +539,199 @@ def _verify_profile(
         "lockfile_sha256": lock_hash,
         "evidence": evidence | {"active_lock": active_ref, "profile": profile_evidence},
     }
+
+
+def scan_entry_points(archive: Path, types: list[str]) -> tuple[str, list[dict]]:
+    """Run the entry-point scanner on the Python files of a GitHub source archive (one top folder)."""
+    with tarfile.open(archive, "r:*") as source:
+        members = [item for item in source.getmembers() if item.isfile()]
+        tops = {PurePosixPath(item.name).parts[0] for item in members}
+        if len(tops) != 1:
+            raise ValueError("source archive does not have exactly one top folder")
+        prefix = tops.pop()
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            python = [item for item in members if item.name.endswith(".py")]
+            source.extractall(root, members=python, filter="data")
+            scanner_log = logging.getLogger("pyshare.analysis.project.entrypoints")
+            level = scanner_log.level
+            scanner_log.setLevel(logging.ERROR)  # files that do not parse are skipped, as in source_metrics
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    found = scan_project(root / prefix) if (root / prefix).is_dir() else []
+            finally:
+                scanner_log.setLevel(level)
+            rows = [
+                {
+                    "qualified_name": node.qualified_name,
+                    "file": Path(node.file_path).resolve().relative_to(root / prefix).as_posix(),
+                    "line": node.line_number,
+                    "type": node.entry_type.value,
+                }
+                for node in found
+            ]
+    kept = [row for row in rows if row["type"] in types]
+    return prefix, sorted(kept, key=lambda row: (row["file"], row["line"], row["qualified_name"]))
+
+
+def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dict) -> dict:
+    """The analysis scope of one repository from its Step 4.3 installation and the scanned entry points."""
+    archive = work.checked(project["source_archive"])
+    prefix, scanned = scan_entry_points(archive, work.config["entrypoints"]["types"])
+    app_sources, native = _archive_sources(archive.read_bytes(), prefix)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        app_size, definitions = source_metrics(app_sources, native)
+    root_files = {}
+    unresolved = []
+    for root in sorted({row["qualified_name"] for row in scanned}):
+        paths = sorted(path for path, names in definitions.items() if root in names)
+        if len(paths) == 1:
+            root_files[root] = paths
+        else:
+            unresolved.append(root)
+    doc_ref = install["installed"]
+    doc = read_json(work.checked(doc_ref))
+    environment = doc["environment"]
+    if environment != install["environment"] or not doc.get("capture_method"):
+        raise ValueError("installed inventory does not match the Step 4.3 environment")
+    python = str(Version(environment["python_version"]))
+    built = {}
+    rows = []
+    for item in doc["packages"]:
+        row = {key: item[key] for key in ("distribution", "version", "artifact_sha256")}
+        if item.get("built_from_sdist"):
+            # The origin is the sdist on PyPI; the installed wheel was built from it in Step 4.3.
+            row |= {"artifact_sha256": item["built_from_sdist"], "built_wheel_sha256": item["artifact_sha256"]}
+            built[item["artifact_sha256"]] = item["wheel"]
+        rows.append(row)
+    installed = _normalize(rows)
+    accepted = {str(tag) for tag in target_tags(python, work.config["install"]["glibc"])}
+
+    def release_source(source_hash, name):
+        if source_hash not in built:
+            return None
+        if built[source_hash]["sha256"] != source_hash:
+            raise ValueError(f"built wheel does not match installed hash for {name}")
+        return work.ref(work.checked(built[source_hash]))
+
+    package_rows, collision = _verify_packages(
+        work, raw, installed, installed, python,
+        lambda artifact: bool(accepted.intersection(artifact["tags"])),
+        release_source, dict.fromkeys((name.casefold() for name in app_sources), "app"),
+    )
+    scope_status = "SCOPE_VERIFIED"
+    if not root_files:
+        scope_status = "NO_ENTRY_POINT"
+    elif collision:
+        scope_status = "SOURCE_PATH_COLLISION"
+    profile = {
+        "name": f"entrypoints-{work.config['entrypoints']['policy_revision']}",
+        "command": "pyshare.analysis.project.entrypoints.scan_project",
+        "entry_points": sorted(root_files),
+        "application_prefix": prefix,
+    }
+    snapshot, env_id = _identity(project, doc_ref["sha256"], environment, package_rows)
+    scope_id = digest((env_id, prefix, sorted(root_files), profile))
+    return {
+        "repo_id": project["repo_id"],
+        "repo": project["repo"],
+        "commit_sha": project["commit_sha"],
+        "project_snapshot_id": snapshot,
+        "env_id": env_id,
+        "scope_id": scope_id,
+        "project_archive": project["source_archive"],
+        "application_prefix": prefix,
+        "root_files": root_files,
+        "entry_points": sorted(root_files),
+        "entry_point_scan": scanned,
+        "entry_points_unresolved": unresolved,
+        "app_size": app_size,
+        "packages": package_rows,
+        "environment": environment,
+        "profile": profile,
+        "scope_status": scope_status,
+        "install_scope": install["scope"],
+        "install_status": install["status"],
+        "pair_checks": install["pair_checks"],
+        "missing": install["missing"],
+        "lockfile": None,
+        "lockfile_sha256": None,
+        "evidence": {"installed": doc_ref},
+    }, installed
+
+
+def collect_installed(work: Workspace, *, fetch: bool = False) -> dict:
+    """Step 4.4 from the Step 4.3 installation: one scope per installed repository, entry points scanned."""
+    raw = RawCapture(work, fetch)
+    projects = work.rows("downstream", "projects.jsonl")
+    installs = {row["repo_id"]: row for row in work.rows("install", "projects.jsonl")}
+    records, audit, locks = [], [], []
+    for position, project in enumerate(projects, start=1):
+        base = {
+            "repo_id": project["repo_id"],
+            "commit_sha": project["commit_sha"],
+            "repo": project["repo"],
+            "cohorts": [project["cohort"]],
+        }
+        install = installs.get(project["repo_id"])
+        if not project["source_archive"]:
+            audit.append(base | {"status": "SOURCE_UNAVAILABLE"})
+            continue
+        if install is None or not install.get("installed"):
+            reason = install["status"] if install else "NOT_INSTALLED"
+            audit.append(base | {"status": "ENV_UNVERIFIED", "reason": reason})
+            continue
+        try:
+            scoped, installed = _install_scope(work, raw, project, install)
+        except EvidenceError:
+            raise
+        except PROFILE_ERRORS as error:
+            audit.append(base | {"status": "ENV_UNVERIFIED", "reason": str(error)})
+            continue
+        locks.append(base | {"active_lock": install["installed"], "packages": list(installed.values())})
+        records.append(scoped | {"cohorts": base["cohorts"]})
+        audit.append(
+            base
+            | {
+                "status": "ENV_CAPTURED",
+                "scope_status": scoped["scope_status"],
+                "env_id": scoped["env_id"],
+                "entry_points": len(scoped["entry_points"]),
+                "entry_points_unresolved": len(scoped["entry_points_unresolved"]),
+                "packages_verified": sum(row["status"] == "VERIFIED" for row in scoped["packages"]),
+                "packages": len(scoped["packages"]),
+            }
+        )
+        print(
+            f"Step 4.4 {position:>4}/{len(projects)}  {project['repo']}  {scoped['scope_status']}, "
+            f"{len(scoped['entry_points'])} entry points, "
+            f"{audit[-1]['packages_verified']}/{len(scoped['packages'])} packages verified",
+            file=sys.stderr,
+            flush=True,
+        )
+    statuses = Counter(row["status"] for row in audit)
+    return work.seal(
+        "profiles",
+        {
+            "runtime_profiles.jsonl": records,
+            "profile_audit.jsonl": audit,
+            "active_locks.jsonl": locks,
+            "report.json": {
+                "repositories": len(projects),
+                "status": dict(statuses),
+                "scope_status": dict(Counter(row["scope_status"] for row in records)),
+                "entry_point_types": dict(Counter(e["type"] for row in records for e in row["entry_point_scan"])),
+                "entry_points": sum(len(row["entry_points"]) for row in records),
+                "entry_points_unresolved": sum(len(row["entry_points_unresolved"]) for row in records),
+                "package_status": dict(Counter(p["status"] for row in records for p in row["packages"])),
+                "reasons": dict(Counter(row.get("reason") for row in audit if row["status"] == "ENV_UNVERIFIED")),
+            },
+        },
+        inputs={"downstream": work.stage_ref("downstream"), "install": work.stage_ref("install")},
+        environments=len(records),
+    )
 
 
 def collect(work: Workspace, profiles: Path, *, fetch: bool) -> dict:
@@ -504,13 +809,14 @@ def main() -> None:
     arg.add_argument(
         "--profiles",
         type=Path,
-        required=True,
-        help="JSONL of reviewed profiles and actual install evidence",
+        help="legacy: JSONL of reviewed profiles and install evidence; without it, the Step 4.3 installation is used",
     )
     args = arg.parse_args()
-    print_result(
-        collect(Workspace(args.work, args.protocol), args.profiles, fetch=args.fetch)
-    )
+    work = Workspace(args.work, args.protocol)
+    if args.profiles:
+        print_result(collect(work, args.profiles, fetch=args.fetch))
+    else:
+        print_result(collect_installed(work, fetch=args.fetch))
 
 
 if __name__ == "__main__":

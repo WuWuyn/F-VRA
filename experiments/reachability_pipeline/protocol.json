@@ -420,7 +420,7 @@
     "prefer_wheels": true
   },
   "entrypoints": {
-    "policy_revision": "2026-12-10",
+    "policy_revision": "2026-12-11",
     "types": ["main", "cli", "web", "mcp"]
   },
   "install": {

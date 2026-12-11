@@ -2230,6 +2230,79 @@ def test_choose_artifact_accepts_tar_bz2_sdists():
     assert choice["status"] == "NO_COMPATIBLE_WHEEL" and choice["sdist"]["filename"] == "Twisted-20.3.0.tar.bz2"
 
 
+def _wheel_bytes(name, version, module, code):
+    data = io.BytesIO()
+    with ZipFile(data, "w") as archive:
+        archive.writestr(f"{module}.py", code)
+        archive.writestr(f"{module}-{version}.dist-info/METADATA", f"Name: {name}\nVersion: {version}\n")
+    return data.getvalue()
+
+
+def test_profiles_from_installation_scan_entry_points_and_verify_wheels(work, monkeypatch):
+    monkeypatch.setitem(work.config, "entrypoints", {"policy_revision": "2026-12-10", "types": ["main", "cli", "web", "mcp"]})
+    monkeypatch.setitem(work.config, "install", {"glibc": [2, 36]})
+    files = {
+        "acme-app-abc/app.py": b"from flask import Flask\nfrom fixture_lib import api\napp = Flask(__name__)\n\n@app.route('/')\ndef index():\n    return api()\n",
+        "acme-app-abc/tests/test_app.py": b"def test_index():\n    assert True\n",
+        "acme-app-abc/README.md": b"acme",
+    }
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        for name, body in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    archive = work.path("raw/github/screen/archives/7/c.tar.gz")
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(data.getvalue())
+    wheel = _wheel_bytes("fixture-lib", "1.0", "fixture_lib", b"def api():\n    return 1\n")
+    wheel_sha = hashlib.sha256(wheel).hexdigest()
+    url = f"https://files.pythonhosted.org/packages/fixture_lib-1.0-py3-none-any.whl"
+    stored(work, f"wheels/{wheel_sha}.whl", url, wheel)
+    entry = {"filename": "fixture_lib-1.0-py3-none-any.whl", "hashes": {"sha256": wheel_sha}, "upload-time": "2025-01-01T00:00:00Z", "url": url}
+    stored(work, "pypi/fixture-lib.json", "https://pypi.org/simple/fixture-lib/", {"files": [entry]}, accept=SIMPLE_ACCEPT)
+    sdist_sha = "d" * 64
+    built = _wheel_bytes("demo", "2.0", "demo", b"def run():\n    return 2\n")
+    built_path = work.path(f"install/builds/{sdist_sha}-py3.12/demo-2.0-py3-none-any.whl")
+    built_path.parent.mkdir(parents=True)
+    built_path.write_bytes(built)
+    built_sha = hashlib.sha256(built).hexdigest()
+    sdist = {"filename": "demo-2.0.tar.gz", "hashes": {"sha256": sdist_sha}, "upload-time": "2024-01-01T00:00:00Z", "url": "https://files.pythonhosted.org/packages/demo-2.0.tar.gz"}
+    stored(work, "pypi/demo.json", "https://pypi.org/simple/demo/", {"files": [sdist]}, accept=SIMPLE_ACCEPT)
+    environment = {"image_digest": "sha256:" + "0" * 64, "python_version": "3.12.12", "python_abi": "cpython-312", "resolver": "lockfile", "sys_platform": "linux", "platform_machine": "x86_64", "wheel_tags": "cp312-manylinux_2_36_x86_64 (900 tags)"}
+    installed = work.path("install/envs/7/installed.json")
+    installed.parent.mkdir(parents=True)
+    write_once(installed, json_bytes({
+        "capture_method": "fixture",
+        "environment": environment,
+        "packages": [
+            {"distribution": "fixture-lib", "version": "1.0", "artifact_sha256": wheel_sha},
+            {"distribution": "demo", "version": "2.0", "artifact_sha256": built_sha, "built_from_sdist": sdist_sha, "wheel": work.ref(built_path)},
+        ],
+    }))
+    project = {"repo_id": "7", "repo": "acme/app", "commit_sha": "c", "tree_sha": "t", "source_archive": work.ref(archive)}
+    install = {"installed": work.ref(installed), "environment": environment, "scope": "SLICE", "status": "INSTALLED", "pair_checks": [{"cve_id": "CVE-1"}], "missing": []}
+    raw = common.RawCapture(work, fetch=False)
+    scope, packages = step04_profiles._install_scope(work, raw, project, install)
+    assert scope["scope_status"] == "SCOPE_VERIFIED" and scope["application_prefix"] == "acme-app-abc"
+    # Test functions are scanned but are not entry points.
+    assert scope["entry_points"] == ["app.index"] and scope["root_files"] == {"app.index": ["app.py"]}
+    assert [row["type"] for row in scope["entry_point_scan"]] == ["web"]
+    rows = {row["distribution"]: row for row in scope["packages"]}
+    assert rows["fixture-lib"]["status"] == "VERIFIED" and rows["fixture-lib"]["wheel"]["sha256"] == wheel_sha
+    # A wheel built from an sdist keeps the sdist as its PyPI origin and the built wheel as its source.
+    assert rows["demo"]["status"] == "VERIFIED" and rows["demo"]["artifact_sha256"] == sdist_sha
+    assert rows["demo"]["wheel"]["sha256"] == built_sha and packages["demo"]["built_wheel_sha256"] == built_sha
+    assert scope["pair_checks"] == [{"cve_id": "CVE-1"}] and scope["install_scope"] == "SLICE"
+    # A platform the target does not accept is refused.
+    musl = entry | {"filename": "fixture_lib-1.0-cp312-cp312-musllinux_1_1_x86_64.whl"}
+    work.path("raw/pypi/fixture-lib.json").unlink()
+    work.path("raw/pypi/fixture-lib.json.receipt.json").unlink()
+    stored(work, "pypi/fixture-lib.json", "https://pypi.org/simple/fixture-lib/", {"files": [musl]}, accept=SIMPLE_ACCEPT)
+    scope, _ = step04_profiles._install_scope(work, raw, project, install)
+    assert {row["distribution"]: row["status"] for row in scope["packages"]}["fixture-lib"] == "ARTIFACT_PLATFORM_MISMATCH"
+
+
 def test_install_counts_wheels_built_from_sdists(work):
     config = {"glibc": [2, 36]}
     row = {
@@ -2366,3 +2439,28 @@ def test_pins_range_admits_any_patch_of_a_minor_version():
     assert step04b_pins.admits(">=3.14", "3.13") is False
     config = {"python_versions": ["3.12", "3.13", "3.14"], "default_python": "3.12"}
     assert step04b_pins.choose_python(None, ">=3.14.5, <3.15", config)["version"] == "3.14"
+
+
+def test_source_metrics_defines_nested_functions_as_the_analyzers_name_them():
+    source = (
+        b"def create_app():\n"
+        b"    if True:\n"
+        b"        def index():\n"
+        b"            def helper():\n"
+        b"                pass\n"
+        b"    class Local:\n"
+        b"        def hidden(self):\n"
+        b"            pass\n"
+        b"class Factory:\n"
+        b"    def build(self):\n"
+        b"        def lookup():\n"
+        b"            pass\n"
+    )
+
+    _, definitions = step04_profiles.source_metrics({"pkg/server.py": source}, 0)
+
+    assert definitions["pkg/server.py"] == {
+        "pkg.server.create_app", "pkg.server.create_app.index",
+        "pkg.server.create_app.index.helper", "pkg.server.Factory",
+        "pkg.server.Factory.build", "pkg.server.Factory.build.lookup",
+    }

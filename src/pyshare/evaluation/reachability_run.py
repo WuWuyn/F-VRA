@@ -43,6 +43,8 @@ def _archive_sources(data: bytes, prefix: str = "", *, wheel: bool = False) -> t
         if prefix and not filename.startswith(prefix + "/"):
             return
         filename = filename[len(prefix) + 1:] if prefix else filename
+        if PurePosixPath(filename).suffix not in {".py", ".so", ".pyd", ".dll", ".dylib"}:
+            return  # only sources and native members count; other names need not be portable
         relative = _relative_path(filename)
         if wheel and relative.parts[0].endswith((".data", ".dist-info")):
             if len(relative.parts) < 3 or relative.parts[1] not in {"purelib", "platlib"}:
@@ -79,13 +81,19 @@ def _stage(scope: dict, capture_root: Path, destination: Path) -> tuple[dict, di
     )
     dependencies = {}
     occupied = {name.casefold() for name in application}
+    contents = {}
     for reference in scope["wheels"]:
         sources, binaries = _archive_sources(_artifact_bytes(capture_root, Artifact.model_validate(reference)), wheel=True)
-        portable = {name.casefold() for name in sources}
-        if occupied & portable:
-            raise ValueError(f"overlapping source paths in scope {scope['scope_id']}")
-        occupied.update(portable)
-        dependencies.update(sources)
+        for name, data in sources.items():
+            key = name.casefold()
+            if key in occupied:
+                continue  # the application shadows a package file, as on sys.path
+            if key in contents:
+                if contents[key] != data:
+                    raise ValueError(f"overlapping source paths in scope {scope['scope_id']}")
+                continue  # the same file from two packages, such as a namespace __init__.py
+            contents[key] = data
+            dependencies[name] = data
         native += binaries
 
     for group, sources in (("app", application), ("deps", dependencies)):
@@ -220,8 +228,9 @@ def run_reachability_dataset(
     analyzer_root = Path(__file__).resolve().parents[2]
     python_paths = [str(analyzer_root), str(pyflow_source)]
     python_paths.extend(str(Path(path).resolve()) for path in os.environ.get("PYTHONPATH", "").split(os.pathsep) if path)
+    # PyCG reads sources with the locale encoding; UTF-8 mode keeps Windows runs equal to Linux ones.
     environment = os.environ | {"PYTHONPATH": os.pathsep.join(python_paths), "PYTHONHASHSEED": "0",
-                                "PYTHONDONTWRITEBYTECODE": "1"}
+                                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"}
     runtime = {"python": platform.python_version(), "platform": platform.platform(),
                "pyshare_source_sha256": _code_hash(analyzer_root / "pyshare"),
                "pyflow_source_sha256": _code_hash(pyflow_source / "pyflow") if set(backends) & {"pyflow", "pycg"} else None,
