@@ -2479,6 +2479,27 @@ def test_unparsable_files_are_skipped_rather_than_failing_the_scope():
     assert data["parse_failures"] == {"app": 1, "package": {"pkg": 1}}
 
 
+def test_size_caps_label_scopes_instead_of_excluding_them():
+    size = {"ast_nodes": 500, "parse_failures": []}
+    scope = {
+        "repo_id": "1", "scope_id": "s", "scope_status": "SCOPE_VERIFIED",
+        "app_size": {"ast_nodes": 5, "parse_failures": []},
+        "packages": [{"distribution": "pkg", "status": "VERIFIED", "size": size}],
+    }
+    caps = {"app": 100, "package": 100, "environment": 100}
+    status, data = step06_queries.eligibility(scope, caps)
+    assert status == "SIZE_OUT_OF_SCOPE"
+    assert data["size_class"] == "OVER_CALIBRATION"
+    status, data = step06_queries.eligibility(scope, caps, "label")
+    assert status == "SCOPE_ELIGIBLE"
+    assert data["size_class"] == "OVER_CALIBRATION"
+    assert data["exceeded"] == ["environment", "package:pkg"]
+    status, data = step06_queries.eligibility(scope, caps | {"app": None}, "label")
+    assert (status, data["size_class"]) == ("SCOPE_ELIGIBLE", "UNCALIBRATED")
+    scope["scope_status"] = "NO_ENTRY_POINT"
+    assert step06_queries.eligibility(scope, caps, "label")[0] == "NO_ENTRY_POINT"
+
+
 def test_scanner_skips_entry_points_below_policy_excluded_directories(tmp_path):
     route = b"from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef index():\n    return ''\n"
     files = {

@@ -82,7 +82,15 @@ def _bindings(
     return bindings, original
 
 
-def eligibility(scope: dict, thresholds: dict) -> tuple[str, dict]:
+def eligibility(
+    scope: dict, thresholds: dict, size_caps: str = "exclude"
+) -> tuple[str, dict]:
+    """Scope status and sizes. ``size_caps`` is ``exclude`` (workspaces up to v14) or ``label``.
+
+    Under ``label`` the calibrated caps only set ``size_class``: a scope above them stays
+    eligible, because a reviewer can still label it and a backend that runs out of budget
+    abstains. Only scopes that cannot be measured at all are dropped.
+    """
     packages = scope["packages"]
     ast = {
         "app": scope["app_size"]["ast_nodes"],
@@ -114,12 +122,22 @@ def eligibility(scope: dict, thresholds: dict) -> tuple[str, dict]:
             if row.get("size") and row["size"]["parse_failures"]
         },
     }
-    data = ast | {"exceeded": exceeded, "parse_failures": parse_failures}
+    if any(thresholds[dimension] is None for dimension in DIMENSIONS):
+        size_class = "UNCALIBRATED"
+    else:
+        size_class = "OVER_CALIBRATION" if exceeded else "WITHIN_CALIBRATION"
+    data = ast | {
+        "exceeded": exceeded,
+        "size_class": size_class,
+        "parse_failures": parse_failures,
+    }
     if scope["scope_status"] != "SCOPE_VERIFIED":
         return scope["scope_status"], data
     if len(ast["package"]) != len(packages):
         return "DEPENDENCY_SOURCE_INCOMPLETE", data
-    if any(thresholds[dimension] is None for dimension in DIMENSIONS):
+    if size_caps == "label":
+        return "SCOPE_ELIGIBLE", data
+    if size_class == "UNCALIBRATED":
         return "SIZE_UNCALIBRATED", data
     if exceeded:
         return "SIZE_OUT_OF_SCOPE", data
@@ -320,6 +338,9 @@ def collect(
     if calibration["inputs"]["profiles"] != work.stage_ref("profiles"):
         raise ValueError("calibration belongs to a different profile capture")
     limits = read_json(work.checked(calibration["outputs"]["limits.json"]))
+    size_caps = work.config.get("queries", {}).get("size_caps", "exclude")
+    if size_caps not in {"exclude", "label"}:
+        raise ValueError(f"unknown queries.size_caps: {size_caps}")
     bindings, original = _bindings(work, bindings_file, releases)
     exposures, queries, binding_queue, audit, size_rows = [], [], {}, [], []
     measured = {}
@@ -339,7 +360,7 @@ def collect(
                     audit.append(row | {"status": "LOCK_MATCH"})
     for profile in profiles:
         scope_id = profile["scope_id"]
-        scope_status, sizes = eligibility(profile, limits["ast"])
+        scope_status, sizes = eligibility(profile, limits["ast"], size_caps)
         scope_states[scope_id] = scope_status
         size_rows.append(
             {
@@ -363,6 +384,7 @@ def collect(
                     "env_id": profile["env_id"],
                     "scope_id": scope_id,
                     "cohorts": profile["cohorts"],
+                    "size_class": sizes["size_class"],
                     "artifact_sha256": package["artifact_sha256"],
                     "dependency_type": package["dependency_type"],
                 }

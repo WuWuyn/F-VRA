@@ -260,3 +260,22 @@ def _write_tree(root, files):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+
+
+def test_package_summary_handles_long_method_chains_in_linear_time(tmp_path):
+    # Each call resolver re-evaluates the receiver, so a chain of 40 links took 3**40 steps
+    # before sub-expressions were memoized; pygments has such chains and never finished.
+    import time
+
+    from pyshare.reachability.service import load_package_source_summaries
+
+    package = tmp_path / "chain"
+    package.mkdir()
+    chain = "text" + "".join(f".replace('{index}', '')" for index in range(40))
+    (package / "__init__.py").write_text(
+        f"def clean(text):\n    return {chain}\n", encoding="utf-8"
+    )
+    started = time.perf_counter()
+    summaries = load_package_source_summaries([f"chain={package}"])
+    assert "chain" in summaries
+    assert time.perf_counter() - started < 30

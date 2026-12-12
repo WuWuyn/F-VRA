@@ -70,12 +70,23 @@ def call_worker(
         with subprocess.Popen(
             command, cwd=directory, env=environment, stdout=stdout, stderr=stderr
         ) as child:
+            # sys.executable may be a launcher (a Windows venv or uv trampoline) that runs the real
+            # interpreter as a child, so memory is the RSS of the whole process tree.
             process = psutil.Process(child.pid)
+            tree = {child.pid: process}
             while True:
                 try:
-                    peak = max(peak, process.memory_info().rss)
+                    for descendant in process.children(recursive=True):
+                        tree.setdefault(descendant.pid, descendant)
                 except psutil.NoSuchProcess:
                     pass
+                total = 0
+                for member in list(tree.values()):
+                    try:
+                        total += member.memory_info().rss
+                    except psutil.NoSuchProcess:
+                        pass
+                peak = max(peak, total)
                 if peak > memory_bytes:
                     stop = "MEMORY_LIMIT"
                 elif time.perf_counter() - started > timeout:
@@ -83,8 +94,12 @@ def call_worker(
                 if stop or child.poll() is not None:
                     break
                 time.sleep(0.025)
-            if stop and child.poll() is None:
-                child.kill()
+            if stop:
+                for member in reversed(list(tree.values())):
+                    try:
+                        member.kill()
+                    except psutil.NoSuchProcess:
+                        pass
             code = child.wait()
         elapsed = time.perf_counter() - started
         timing = {"wall_seconds": round(elapsed, 6), "peak_rss_bytes": peak}

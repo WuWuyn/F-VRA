@@ -1619,6 +1619,7 @@ class AndersenPointsToAnalyzer:
         self.return_type_facts: List[dict] = []
         self.external_model_facts: List[dict] = []
         self.function_type_graph = FunctionTypeGraph(self.function_name, context=self.context_signature)
+        self._eval_memo: Optional[Dict[Tuple[int, int], Optional[PointsToSet]]] = None
 
     def compute(self, func_def: _FuncDef) -> Dict[int, Optional[PointsToSet]]:
         state: PointsToState = {}
@@ -1955,7 +1956,27 @@ class AndersenPointsToAnalyzer:
     # -- type evaluation of a right-hand side ---------------------
 
     def _eval_types(self, value: ast.expr, state: PointsToState) -> Optional[PointsToSet]:
-        """The set of classes an assigned RHS may produce, or ``None`` for top."""
+        """The set of classes an assigned RHS may produce, or ``None`` for top.
+
+        The call resolvers each evaluate a call's receiver again, so without a memo a chain
+        ``a.f().g().h()`` costs three evaluations per link. The state does not change during
+        one top-level evaluation, so every sub-expression is evaluated once per top-level call.
+        """
+        outermost = self._eval_memo is None
+        if outermost:
+            self._eval_memo = {}
+        key = (id(value), id(state))
+        try:
+            if key in self._eval_memo:
+                cached = self._eval_memo[key]
+            else:
+                cached = self._eval_memo[key] = self._eval_types_uncached(value, state)
+        finally:
+            if outermost:
+                self._eval_memo = None
+        return set(cached) if cached is not None else None
+
+    def _eval_types_uncached(self, value: ast.expr, state: PointsToState) -> Optional[PointsToSet]:
         if isinstance(value, ast.Call):
             dynamic_import = self._literal_dynamic_import_target(value)
             if dynamic_import is not None:

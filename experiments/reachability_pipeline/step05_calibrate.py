@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 import time
 from itertools import groupby
 from pathlib import Path, PurePosixPath
@@ -88,6 +89,7 @@ def prefix_caps(trials: list[dict], timeout: float, memory: int) -> dict:
 
 def _measure(work: Workspace, dev: list[dict], timeout: int, memory: int) -> list[dict]:
     results = []
+    total = sum(len(units(scope)) for scope in dev)
     for scope in dev:
         measures = units(scope)
         if not measures:
@@ -137,6 +139,13 @@ def _measure(work: Workspace, dev: list[dict], timeout: int, memory: int) -> lis
                     outcome["status"] = "UNRESOLVED_ROOT"
                 results.append(
                     job | outcome | {"scope_staging_seconds": round(staging_seconds, 6)}
+                )
+                print(
+                    f"Step 5  {len(results)}/{total}  {scope['repo']}  {job['dimension']}:{job['unit']}"
+                    f"  {job['ast_nodes']} nodes  {outcome['status']}"
+                    f"  {outcome['wall_seconds']:.1f} s  {outcome['peak_rss_bytes'] / 2**20:.0f} MiB",
+                    file=sys.stderr,
+                    flush=True,
                 )
     return results
 
