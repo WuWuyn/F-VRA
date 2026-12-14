@@ -241,6 +241,14 @@ def _installed_packages(root: Path, env: CapturedEnvironment) -> dict[str, Insta
     }
 
 
+def _is_overload(node: ast.AST) -> bool:
+    return any(
+        (isinstance(item, ast.Name) and item.id == "overload")
+        or (isinstance(item, ast.Attribute) and item.attr == "overload")
+        for item in getattr(node, "decorator_list", ())
+    )
+
+
 def _anchor(wheel: ZipFile, target: Target, package_id: str) -> VFAnchor:
     file = _relative_path(target.file)
     module_parts = file.parts
@@ -262,7 +270,9 @@ def _anchor(wheel: ZipFile, target: Target, package_id: str) -> VFAnchor:
     # Follow the exact lexical name. A same-named function in another class
     # cannot substitute for a missing or ambiguous target.
     for part in target.qualified_name.removeprefix(prefix).split("."):
-        matches = [node for node in scope if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == part]
+        # typing.overload stubs carry no body that runs; the implementation is the target.
+        matches = [node for node in scope if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                   and node.name == part and not _is_overload(node)]
         if len(matches) != 1:
             raise ValueError("VF symbol is absent or ambiguous")
         node = matches[0]

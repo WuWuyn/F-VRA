@@ -1,0 +1,1 @@
+{"entry_point_types":{"cli":485,"hook":1091,"main":2627,"mcp":1756,"web":18370},"entry_points":43466,"entry_points_unresolved":1,"package_status":{"ARTIFACT_PYTHON_MISMATCH":4,"SOURCE_NOT_PORTABLE":5,"VERIFIED":35131},"reasons":{},"repositories":376,"scope_status":{"NO_ENTRY_POINT":3,"SCOPE_VERIFIED":350,"SOURCE_PATH_COLLISION":23},"status":{"ENV_CAPTURED":376}}

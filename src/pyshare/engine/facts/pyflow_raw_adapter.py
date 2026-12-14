@@ -124,51 +124,12 @@ class SolverBudget:
             raise ValueError("Every solver bound must be positive")
 
 
-def produce_raw_facts(query: QueryInput, inventory: SourceInventory, *, repo: Path,
-                      budget: SolverBudget = SolverBudget()) -> dict:
-    """Run one bounded selected-source query and retain solver/source gaps.
+def ledger_builder_class():
+    """PyFlow builder that also keeps the values it evaluated at every callsite.
 
-    The process runner must enforce a separate wall-clock and memory bound.
-    The builder's finite worklist is not a finite possible-target envelope.
+    Built on demand so importing this module does not require PyFlow.
     """
     from pyflow.analysis.callgraph.constraint_based.engine import ConstraintCallGraphBuilder
-    from pyflow.analysis.callgraph.constraint_based.model import AnalysisOptions
-
-    budget.validate()
-    if selected_source_identity(repo) != SELECTED_SOURCE_IDENTITY:
-        raise ValueError("PyFlow source identity drift")
-    if inventory.query_identity != query.identity or inventory.disposition != "ELIGIBLE":
-        raise ValueError("Source inventory is ineligible or belongs to another query")
-    if len(query.source_roots) != 1:
-        raise ValueError("MULTI_SOURCE_ROOT_UNSUPPORTED")
-    base = Path(query.source_roots[0].path).resolve()
-    engine_prefix = base.name
-    declared_prefix = query.source_roots[0].import_prefix
-    module_prefixes: dict[str, str] = {}
-
-    def normalize(name: str) -> str:
-        for engine_module in sorted(module_prefixes, key=len, reverse=True):
-            if name == engine_module or name.startswith(engine_module + "."):
-                return module_prefixes[engine_module] + name[len(engine_module):]
-        if name == engine_prefix:
-            return declared_prefix or "<root>"
-        if name.startswith(engine_prefix + "."):
-            suffix = name[len(engine_prefix) + 1:]
-            return f"{declared_prefix}.{suffix}" if declared_prefix else suffix
-        return name
-
-    def normalize_context(context) -> list[str]:
-        return [normalize(item) for item in context]
-    if not inventory.root_anchors:
-        raise ValueError("No resolved entry root")
-    entry_relative = inventory.root_anchors[0].source_file.split("/", 1)[1]
-    entry = (base / entry_relative).resolve()
-    if not entry.is_file() or file_sha(entry) != inventory.root_anchors[0].source_sha256:
-        raise ValueError("Entry source drift")
-    files = sorted(base.rglob("*.py"))
-    if [(row.path, row.sha256) for row in inventory.source_files] != sorted(
-            (path.relative_to(base).as_posix(), file_sha(path)) for path in files):
-        raise ValueError("Source inventory drift")
 
     class LedgerBuilder(ConstraintCallGraphBuilder):
         def _eval_expr(self, scope, scope_context, expr, env, callees,
@@ -286,6 +247,55 @@ def produce_raw_facts(query: QueryInput, inventory: SourceInventory, *, repo: Pa
             }
             return super()._materialize_graph()
 
+    return LedgerBuilder
+
+
+def produce_raw_facts(query: QueryInput, inventory: SourceInventory, *, repo: Path,
+                      budget: SolverBudget = SolverBudget()) -> dict:
+    """Run one bounded selected-source query and retain solver/source gaps.
+
+    The process runner must enforce a separate wall-clock and memory bound.
+    The builder's finite worklist is not a finite possible-target envelope.
+    """
+    from pyflow.analysis.callgraph.constraint_based.model import AnalysisOptions
+
+    budget.validate()
+    if selected_source_identity(repo) != SELECTED_SOURCE_IDENTITY:
+        raise ValueError("PyFlow source identity drift")
+    if inventory.query_identity != query.identity or inventory.disposition != "ELIGIBLE":
+        raise ValueError("Source inventory is ineligible or belongs to another query")
+    if len(query.source_roots) != 1:
+        raise ValueError("MULTI_SOURCE_ROOT_UNSUPPORTED")
+    base = Path(query.source_roots[0].path).resolve()
+    engine_prefix = base.name
+    declared_prefix = query.source_roots[0].import_prefix
+    module_prefixes: dict[str, str] = {}
+
+    def normalize(name: str) -> str:
+        for engine_module in sorted(module_prefixes, key=len, reverse=True):
+            if name == engine_module or name.startswith(engine_module + "."):
+                return module_prefixes[engine_module] + name[len(engine_module):]
+        if name == engine_prefix:
+            return declared_prefix or "<root>"
+        if name.startswith(engine_prefix + "."):
+            suffix = name[len(engine_prefix) + 1:]
+            return f"{declared_prefix}.{suffix}" if declared_prefix else suffix
+        return name
+
+    def normalize_context(context) -> list[str]:
+        return [normalize(item) for item in context]
+    if not inventory.root_anchors:
+        raise ValueError("No resolved entry root")
+    entry_relative = inventory.root_anchors[0].source_file.split("/", 1)[1]
+    entry = (base / entry_relative).resolve()
+    if not entry.is_file() or file_sha(entry) != inventory.root_anchors[0].source_sha256:
+        raise ValueError("Entry source drift")
+    files = sorted(base.rglob("*.py"))
+    if [(row.path, row.sha256) for row in inventory.source_files] != sorted(
+            (path.relative_to(base).as_posix(), file_sha(path)) for path in files):
+        raise ValueError("Source inventory drift")
+
+    LedgerBuilder = ledger_builder_class()
     options = AnalysisOptions(
         context_sensitive=True, context_depth=1,
         allocation_site_sensitive_instances=False, allow_fixture_graph_loading=False,

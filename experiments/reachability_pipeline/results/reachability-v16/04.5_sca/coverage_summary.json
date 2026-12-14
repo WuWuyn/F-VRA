@@ -1,0 +1,43 @@
+{
+  "repos": 376,
+  "source_pins": 37835,
+  "canonical_repo_pins": 37824,
+  "distinct_pins": 11037,
+  "input_files": 526,
+  "semgrep_resolved_files": 526,
+  "queries_with_pin": 1234,
+  "pip_skips": 30,
+  "tools": {
+    "osv": {
+      "repos": 376,
+      "components": 37824,
+      "repos_equal_input_count": 376,
+      "study_alerts": 10098,
+      "matched_queries": 1234
+    },
+    "pip-audit": {
+      "repos": 376,
+      "components": 37805,
+      "repos_equal_input_count": 353,
+      "study_alerts": 9965,
+      "matched_queries": 1195
+    },
+    "semgrep": {
+      "repos": 376,
+      "components": 37835,
+      "repos_equal_input_count": 376,
+      "study_alerts": 10005,
+      "matched_queries": 1222
+    },
+    "snyk": {
+      "repos": 376,
+      "components": 37835,
+      "repos_equal_input_count": 376,
+      "study_alerts": 11241,
+      "matched_queries": 1230
+    }
+  },
+  "query_union": 1234,
+  "query_intersection": 1182,
+  "queries_sha256": "40b5fca2136bb8215743c883d72a3f66b6ace0f15802fcc26facf2d0e6bb93d7"
+}

@@ -35,6 +35,8 @@ from experiments.reachability_pipeline import (
     step04_profiles,
     step05_calibrate,
     step06_queries,
+    step06_vf_map,
+    step07_agent,
     step07_reviews,
     step08_evaluate,
     step09_lookup,
@@ -2107,6 +2109,35 @@ def test_install_marks_pairs_whose_release_is_missing(work):
     assert installed["environment"]["image_digest"].startswith("sha256:") and [item["distribution"] for item in installed["packages"]] == ["django"]
 
 
+def test_install_full_scope_takes_every_package_and_builds_every_sdist(work, monkeypatch):
+    names = {"django": "4.2.1", "gunicorn": "20.0", "oldlib": "1.0"}
+    row = {
+        "repo_id": "7", "repo": "acme/web", "status": "LOCKED", "dependency_edges": True, "python": {"version": "3.12"},
+        "packages": [{"distribution": name, "version": version, "hashes": [], "requires": []} for name, version in names.items()],
+        "pair_checks": [{"distribution": "django", "installed_on_target": True}],
+    }
+    index = work.path("index.json")
+    index.write_text('{"files": []}', encoding="utf-8")
+    sdist = {"filename": "x-1.0.tar.gz", "artifact_sha256": "d" * 64, "url": "https://files.example/x", "upload_time": "2021-01-01T00:00:00Z"}
+    built = []
+    monkeypatch.setattr(step04c_install, "image_digest", lambda *a, **k: {"image": "img", "digest": "sha256:0", "python": "3.12"})
+    monkeypatch.setattr(step04c_install, "capture_index", lambda raw, name: (index, {"status": 200}))
+    monkeypatch.setattr(step04c_install, "choose_artifact", lambda *a: {"status": "SDIST_ONLY", "artifact": None, "sdist": sdist})
+    monkeypatch.setattr(step04c_install, "build_sdist", lambda *a, **k: built.append(1) or {"status": "BUILD_FAILED"})
+
+    def install(work, wheels, image, config, folder):
+        (folder / "install.log").write_text("", encoding="utf-8")
+        return {"inventory": None, "failed_wheels": [], "docker_returncode": 0, "install_status": "empty", "install_seconds": 0}
+
+    monkeypatch.setattr(step04c_install, "docker_install", install)
+    config = {"scope": "full", "build_sdists": "all", "glibc": [2, 36]}
+    result = step04c_install.install_repo(work, None, row, config, run=True)
+    assert result["scope"] == "FULL" and result["slice"] == ["django"]
+    assert [item["distribution"] for item in result["packages"]] == sorted(names) and len(built) == 3
+    sliced = step04c_install.install_repo(work, None, row | {"repo_id": "8"}, config | {"scope": "slice", "build_sdists": "slice"}, run=True)
+    assert sliced["scope"] == "SLICE" and [item["distribution"] for item in sliced["packages"]] == ["django"] and len(built) == 4
+
+
 def test_pins_prefer_python_with_wheels_for_vulnerable_releases():
     project = {"repo_id": "1", "repo": "acme/web", "commit_sha": HEAD, "cohort": "cve_discovery"}
     pairs = [{"cve_id": "CVE-W", "distribution": "Werkzeug", "version": "3.0.1", "file": "uv.lock"}]
@@ -2455,6 +2486,9 @@ def test_source_metrics_defines_nested_functions_as_the_analyzers_name_them():
         b"    def build(self):\n"
         b"        def lookup():\n"
         b"            pass\n"
+        b"if Factory:\n"
+        b"    def callback():\n"
+        b"        pass\n"
     )
 
     _, definitions = step04_profiles.source_metrics({"pkg/server.py": source}, 0)
@@ -2463,6 +2497,7 @@ def test_source_metrics_defines_nested_functions_as_the_analyzers_name_them():
         "pkg.server.create_app", "pkg.server.create_app.index",
         "pkg.server.create_app.index.helper", "pkg.server.Factory",
         "pkg.server.Factory.build", "pkg.server.Factory.build.lookup",
+        "pkg.server.callback",
     }
 
 
@@ -2525,3 +2560,156 @@ def test_scanner_skips_entry_points_below_policy_excluded_directories(tmp_path):
         "app.py", "tests/integration/fake_server.py", "pkg/docs/demo.py", "scripts/tool.py",
     }
     assert {row["file"] for row in kept} == {"app.py", "scripts/tool.py"}
+
+
+def test_vf_map_drops_upstream_layout_folders_and_skips_overload_stubs():
+    code = (
+        "from typing import overload\n"
+        "class Git:\n"
+        "    @overload\n    def execute(self, a: int) -> int: ...\n"
+        "    @overload\n    def execute(self, a: str) -> str: ...\n"
+        "    def execute(self, a):\n        return a\n"
+        "    @property\n    def cookies(self):\n        return 1\n"
+        "    @cookies.setter\n    def cookies(self, value):\n        pass\n"
+    )
+    wheel = _wheel_bytes("pkg", "1.0", "pkg", code)
+    assert step06_vf_map.candidate_paths(
+        {"file": "src/pkg.py", "qualified_name": "src.pkg.Git.execute"}, {"pkg.py"}
+    ) == [("pkg.py", "pkg.Git.execute")]
+    release = step06_vf_map.InstalledRelease(
+        distribution="pkg", version="1.0", artifact_sha256="0" * 64, dependency_type="unknown"
+    )
+    mapped = step06_vf_map.map_release(wheel, release, [
+        {"file": "src/pkg.py", "qualified_name": "src.pkg.Git.execute"},
+        {"file": "pkg.py", "qualified_name": "pkg.Git.cookies"},
+        {"file": "pkg.py", "qualified_name": "pkg.Git.missing"},
+    ])
+    assert mapped["found"] == [{"file": "pkg.py", "qualified_name": "pkg.Git.execute"}]
+    assert [row["qualified_name"] for row in mapped["missing"]] == ["pkg.Git.cookies", "pkg.Git.missing"]
+    assert mapped["outcome"] == "PARTIAL"
+
+
+def test_study_pairs_and_per_repo_cap_in_query_sampling():
+    profile = {"pair_checks": [
+        {"cve_id": "CVE-1", "distribution": "Pkg_A", "status": "ACTIVE"},
+        {"cve_id": "CVE-2", "distribution": "pkg-b", "status": "PINNED_FOR_RESOLUTION"},
+        {"cve_id": "CVE-3", "distribution": "pkg-c", "status": "VERSION_DIFFERS"},
+    ]}
+    assert step06_queries.study_pairs(profile) == {("CVE-1", "pkg-a"), ("CVE-2", "pkg-b")}
+    rows = [
+        {"query_id": f"{index:064x}", "repo_id": repo, "dependency_type": "direct", "vf_anchors": [{}]}
+        for index, repo in enumerate(["r1", "r1", "r1", "r2"])
+    ]
+    class Settings:
+        seed = "seed"
+        config = {"query_limit": 4, "queries": {"max_per_repo": 1}}
+    sampled, quotas = step06_queries.stratified(Settings, rows)
+    assert sorted(row["query_id"] for row in sampled) and len(sampled) == 2
+    assert {rows[int(row["query_id"], 16)]["repo_id"] for row in sampled} == {"r1", "r2"}
+    assert quotas == [{"stratum": ["direct", "single"], "population": 4, "sample": 2}]
+    Settings.config = {"query_limit": 4}
+    assert len(step06_queries.stratified(Settings, rows)[0]) == 4
+
+
+
+def test_vf_review_sheet_rechecks_agent_targets_and_final_needs_a_reviewer(tmp_path):
+    import csv
+
+    wheel = tmp_path / "pkg-1.0-py3-none-any.whl"
+    wheel.write_bytes(_wheel_bytes("pkg", "1.0", "pkg", "def vuln():\n    return 1\n"))
+    rows = [
+        {"cve_id": "CVE-1", "distribution": "pkg", "version": "1.0", "artifact_sha256": sha, "auto_outcome": "ALL"}
+        for sha in ("a" * 64, "b" * 64)
+    ]
+    (tmp_path / "vf-bindings-draft.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+    )
+    case = tmp_path / "cases" / "CVE-1__pkg"
+    case.mkdir(parents=True)
+    (case / "case.json").write_text(json.dumps({"distribution": "pkg", "releases": [
+        {"version": "1.0", "artifact_sha256": row["artifact_sha256"], "wheel_path": str(wheel)} for row in rows
+    ]}), encoding="utf-8")
+    good = [{"file": "pkg.py", "qualified_name": "pkg.vuln"}]
+    (case / "decisions.jsonl").write_text(
+        json.dumps(rows[0] | {"decision": "CONFIRMED", "targets": good, "note": "n"}) + "\n"
+        + json.dumps(rows[1] | {"decision": "REMAPPED", "targets": [{"file": "pkg.py", "qualified_name": "pkg.gone"}]}) + "\n",
+        encoding="utf-8",
+    )
+    assert step06_vf_map.check_target(case, "1.0", "pkg.py", "pkg.vuln")["ok"] is False
+    assert step06_vf_map.check_target(case, "1.0", "pkg.py", "pkg.vuln", "bbbb")["ok"] is True
+    sheet = tmp_path / "sheet.csv"
+    result = step06_vf_map.sheet(tmp_path, sheet)
+    assert result["check_errors"] == 1
+    table = list(csv.DictReader(sheet.open(encoding="utf-8")))
+    assert [row["decision"] for row in table] == ["CONFIRMED", ""]
+    with pytest.raises(ValueError, match="unreviewed"):
+        step06_vf_map.final(tmp_path, sheet, tmp_path / "vf-bindings.jsonl")
+    table[0]["reviewer"] = table[1]["reviewer"] = "r"
+    table[1]["decision"], table[1]["targets"] = "ABSENT", "[]"
+    with sheet.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=step06_vf_map.SHEET_FIELDS)
+        writer.writeheader()
+        writer.writerows(table)
+    out = step06_vf_map.final(tmp_path, sheet, tmp_path / "vf-bindings.jsonl")
+    assert out["decisions"] == {"CONFIRMED": 1, "ABSENT": 1}
+
+
+def test_pyshare_walks_package_roots_as_used_apis(tmp_path):
+    from experiments.reachability_pipeline import source_worker
+
+    files = {
+        "app/main.py": "def main():\n    return 1\n",
+        "deps/pkg/__init__.py": "",
+        "deps/pkg/views.py": "from pkg.core import parse\n\ndef handler(request):\n    return parse(request)\n",
+        "deps/pkg/core.py": "def parse(data):\n    return data\n\ndef unused():\n    pass\n",
+    }
+    for name, text in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    options = {"max_depth": 25}
+    without = source_worker.pyshare(tmp_path, {"main.main"}, {"pkg.core.parse"}, options)
+    assert without["vf_hits"] == []
+    result = source_worker.pyshare(
+        tmp_path, {"main.main", "pkg.views.handler", "pkg.views.missing"}, {"pkg.core.parse"}, options,
+        package_roots={"pkg.views.handler", "pkg.views.missing"},
+    )
+    assert result["vf_hits"] == ["pkg.core.parse"]
+    assert set(result["matched_entry_points"]) == {"main.main", "pkg.views.handler"}
+    assert result["paths"][0]["chain"][0] == "pkg.views.handler"
+
+
+def test_agent_scope_reads_wheels_and_searches_whole_environment(tmp_path):
+    def wheel(name, files):
+        path = tmp_path / f"{name}.whl"
+        with ZipFile(path, "w") as archive:
+            for member, text in files.items():
+                archive.writestr(member, text)
+        return {"sha256": name, "path": path}
+
+    server = wheel("a" * 64, {"server/run.py": "def run(app):\n    app.handle()\n", "tests/__init__.py": ""})
+    plugin = wheel("b" * 64, {"plug-1.data/purelib/plug/core.py": "class Plug:\n    def handle(self):\n        return vf()\n\ndef vf():\n    # vf in a comment\n    return 'vf'\n", "tests/__init__.py": "x = 1\n", "plug/old.py": "print 'vf', vf\n"})
+    folder = tmp_path / "out" / "scopes" / "s1"
+    (folder / "app").mkdir(parents=True)
+    (folder / "app" / "main.py").write_text("from server.run import run\nfrom plug.core import Plug\n\ndef main():\n    run(Plug())\n", encoding="utf-8")
+    step07_agent._index_wheels([server, plugin], tmp_path / "out" / "store", folder, lambda ref: ref["path"])
+    query = tmp_path / "out" / "queries" / "q1"
+    query.mkdir(parents=True)
+    (query / "query.json").write_text(json.dumps({
+        "query_id": "q1", "scope_folder": "scopes/s1", "entry_points": [{"qualified_name": "main.main"}],
+        "vfs": [{"vf_id": "v", "qualified_name": "plug.core.vf"}],
+    }), encoding="utf-8")
+    found = step07_agent.refs(query, "plug.core.vf")
+    assert [(hit["file"], hit["line"], hit["in"]) for hit in found["references"]][0] == ("site/plug/core.py", 3, "plug.core.Plug.handle")
+    assert step07_agent.refs(query, "main.run", "site/")["packages"] == {}
+    assert step07_agent.show(query, "site/plug/core.py:2-3") == "2\t    def handle(self):\n3\t        return vf()"
+    assert step07_agent.show(query, "site/tests/__init__.py") == ""  # the first wheel keeps a shared path
+    assert step07_agent.grep(query, r"^\s+app\.\w+\(", "site/") == "site/server/run.py:2: app.handle()\n1 lines"
+    decision = {
+        "query_id": "q1", "decision": "REACHABLE", "target_vf_id": "v", "reason": "r",
+        "path": ["main.main", "server.run.run", "plug.core.Plug.handle", "plug.core.vf"],
+        "edges": [{"file": "app/main.py", "line": 5, "kind": "call"}, {"file": "site/server/run.py", "line": 2, "kind": "call"}, {"file": "site/plug/core.py", "line": 3, "kind": "call"}],
+    }
+    assert step07_agent.check_path(query, decision)["ok"]
+    decision["edges"][1]["line"] = 1
+    assert not step07_agent.check_path(query, decision)["ok"]

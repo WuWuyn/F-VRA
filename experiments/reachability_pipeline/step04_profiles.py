@@ -4,12 +4,18 @@ Without `--profiles`, each repository of the `downstream` stage that Step 4.3
 installed gets one scope:
 
 1. Entry points. The Python files of the pinned source archive are scanned with
-   `pyshare.analysis.project.entrypoints.scan_project`; the types kept are
+   `pyshare.analysis.project.entrypoints.EntryPointScanner`; the types kept are
    `entrypoints.types` (tests are not entry points). An entry point counts when
    its qualified name is defined in exactly one application file (top-level
    functions, classes and their methods, and functions nested in functions or
    methods, named `module.outer.inner` as PyCG and PyFlow name them); the others are kept as
    `entry_points_unresolved`. A repository without any is `NO_ENTRY_POINT`.
+   With `entrypoints.packages`, the handlers that the application activates in
+   its verified packages are entry points too (`package_roots`, from
+   `pyshare.analysis.project.package_entrypoints`): views of the URLconfs it
+   includes, and routes and hooks registered by the package classes and
+   functions it calls. A package root counts when its qualified name is defined
+   in exactly one package file and not in the application.
 2. Packages. Every package of the repository's `installed.json` is checked
    against its PyPI origin: the indexed file with its hash, uploaded before the
    cutoff, compatible with the Python version and with a wheel tag of the
@@ -48,7 +54,8 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from pyshare.analysis.project.entrypoints import scan_project
+from pyshare.analysis.project.entrypoints import EntryPointScanner
+from pyshare.analysis.project.package_entrypoints import PackageSource, scan_package_entry_points
 from pyshare.evaluation.reachability_dataset import PipInspectReport, PipInstallReport
 from pyshare.evaluation.reachability_run import _archive_sources
 
@@ -92,6 +99,18 @@ def _nested_functions(prefix: str, node: ast.AST):
             stack.extend(reversed(list(ast.iter_child_nodes(item))))
 
 
+def _module_definitions(tree: ast.Module):
+    """Functions and classes defined at module level, also below ``if``, ``try`` or ``with``."""
+    stack = list(reversed(tree.body))
+    while stack:
+        item = stack.pop()
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            yield item
+        elif isinstance(item, (ast.stmt, ast.excepthandler)):
+            stack.extend(reversed([child for child in ast.iter_child_nodes(item)
+                                   if isinstance(child, (ast.stmt, ast.excepthandler))]))
+
+
 def source_metrics(
     sources: dict[str, bytes], native: int
 ) -> tuple[dict, dict[str, set[str]]]:
@@ -108,12 +127,9 @@ def source_metrics(
         nodes += sum(1 for _ in ast.walk(tree))
         parts = PurePosixPath(name).with_suffix("").parts
         module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
-        definitions = {
-            f"{module}.{node.name}"
-            for node in tree.body
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-        }
-        for node in tree.body:
+        body = list(_module_definitions(tree))
+        definitions = {f"{module}.{node.name}" for node in body}
+        for node in body:
             if isinstance(node, ast.ClassDef):
                 for method in node.body:
                     if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -542,7 +558,7 @@ def _verify_profile(
 
 
 def scan_entry_points(
-    archive: Path, types: list[str], exclude_dirs: list[str] = ()
+    archive: Path, types: list[str], exclude_dirs: list[str] = (), activations: dict | None = None
 ) -> tuple[str, list[dict]]:
     """Run the entry-point scanner on the Python files of a GitHub source archive (one top folder).
 
@@ -556,7 +572,8 @@ def scan_entry_points(
         prefix = tops.pop()
         with TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
-            python = [item for item in members if item.name.endswith(".py")]
+            python = [item for item in members if item.name.endswith(".py")
+                      or PurePosixPath(item.name).name in ("pyproject.toml", "setup.cfg")]
             source.extractall(root, members=python, filter="data")
             scanner_log = logging.getLogger("pyshare.analysis.project.entrypoints")
             level = scanner_log.level
@@ -564,11 +581,12 @@ def scan_entry_points(
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    found = (
-                        scan_project(root / prefix, ignore_dirs=set(exclude_dirs))
-                        if (root / prefix).is_dir()
-                        else []
-                    )
+                    found = []
+                    if (root / prefix).is_dir():
+                        scanner = EntryPointScanner(root / prefix, ignore_dirs=set(exclude_dirs))
+                        found = scanner.scan()
+                        if activations is not None:
+                            activations.update(scanner.activations)
             finally:
                 scanner_log.setLevel(level)
             rows = [
@@ -584,12 +602,58 @@ def scan_entry_points(
     return prefix, sorted(kept, key=lambda row: (row["file"], row["line"], row["qualified_name"]))
 
 
+def _wheel_text(wheel: Path, member: str) -> str:
+    with ZipFile(wheel) as archive:
+        return archive.read(member).decode("utf-8", "replace")
+
+
+def _package_roots(
+    work: Workspace, packages: list[dict], activations: dict, types: list[str], app_definitions: dict
+) -> tuple[dict, list[dict]]:
+    """Entry points in verified package code that the application activates."""
+    files, owner = {}, {}
+    for package in packages:
+        if package.get("status") != "VERIFIED" or not package.get("wheel"):
+            continue
+        wheel = work.checked(package["wheel"])
+        with ZipFile(wheel) as archive:
+            members = [name for name in archive.namelist() if name.endswith(".py")]
+        for member in members:
+            label = f"site/{member}"
+            if label not in files:
+                files[label] = (lambda wheel=wheel, member=member: _wheel_text(wheel, member))
+                owner[label] = package["distribution"]
+    if not files or not any(activations.get(key) for key in ("includes", "called", "url_classes", "references")):
+        return {}, []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        scan = scan_package_entry_points(activations, PackageSource(files))
+    app_names = {name for names in app_definitions.values() for name in names}
+    rows, by_name = [], defaultdict(set)
+    for node in scan.entry_points:
+        if node.entry_type.value not in types:
+            continue
+        member = node.file_path.removeprefix("site/")
+        rows.append({
+            "qualified_name": node.qualified_name, "distribution": owner[node.file_path],
+            "file": member, "line": node.line_number, "type": node.entry_type.value,
+        })
+        by_name[node.qualified_name].add((owner[node.file_path], member))
+    roots = {
+        name: {"distribution": next(iter(found))[0], "file": next(iter(found))[1]}
+        for name, found in by_name.items()
+        if len(found) == 1 and name not in app_names
+    }
+    return roots, sorted(rows, key=lambda row: (row["distribution"], row["file"], row["line"]))
+
+
 def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dict) -> dict:
     """The analysis scope of one repository from its Step 4.3 installation and the scanned entry points."""
     archive = work.checked(project["source_archive"])
     entrypoints = work.config["entrypoints"]
+    activations = {}
     prefix, scanned = scan_entry_points(
-        archive, entrypoints["types"], entrypoints.get("exclude_dirs", [])
+        archive, entrypoints["types"], entrypoints.get("exclude_dirs", []), activations
     )
     app_sources, native = _archive_sources(archive.read_bytes(), prefix)
     with warnings.catch_warnings():
@@ -633,15 +697,21 @@ def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dic
         lambda artifact: bool(accepted.intersection(artifact["tags"])),
         release_source, dict.fromkeys((name.casefold() for name in app_sources), "app"),
     )
+    package_roots, package_scan = {}, []
+    if entrypoints.get("packages"):
+        package_roots, package_scan = _package_roots(
+            work, package_rows, activations, entrypoints["types"], definitions
+        )
     scope_status = "SCOPE_VERIFIED"
-    if not root_files:
+    if not root_files and not package_roots:
         scope_status = "NO_ENTRY_POINT"
     elif collision:
         scope_status = "SOURCE_PATH_COLLISION"
     profile = {
         "name": f"entrypoints-{work.config['entrypoints']['policy_revision']}",
-        "command": "pyshare.analysis.project.entrypoints.scan_project",
-        "entry_points": sorted(root_files),
+        "command": "pyshare.analysis.project.entrypoints.EntryPointScanner"
+        + (" + package_entrypoints" if entrypoints.get("packages") else ""),
+        "entry_points": sorted(set(root_files) | set(package_roots)),
         "application_prefix": prefix,
     }
     snapshot, env_id = _identity(project, doc_ref["sha256"], environment, package_rows)
@@ -656,8 +726,11 @@ def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dic
         "project_archive": project["source_archive"],
         "application_prefix": prefix,
         "root_files": root_files,
-        "entry_points": sorted(root_files),
+        "package_roots": package_roots,
+        "entry_points": sorted(set(root_files) | set(package_roots)),
         "entry_point_scan": scanned,
+        "package_entry_point_scan": package_scan,
+        "activations": activations,
         "entry_points_unresolved": unresolved,
         "app_size": app_size,
         "packages": package_rows,

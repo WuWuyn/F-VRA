@@ -2,3 +2,5 @@
 /src/pyshare/engine/** -text
 /tools/**/*.py -text
 /vendor/pyflow/** -text
+# Exported step outputs are hashed in their index.json.
+/experiments/reachability_pipeline/results/reachability-v16/** -text

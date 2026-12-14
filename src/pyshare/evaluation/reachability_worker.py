@@ -69,25 +69,68 @@ def _source(path: Path) -> str:
         return stream.read()
 
 
+def _pyflow_names(builder, tree: Path, roots) -> dict:
+    """Scanner name -> PyFlow name for each root.
+
+    The entry-point scanner names modules by their path below the source tree
+    (``wacruit.src.apps.views``); PyFlow names them by the source root it infers
+    from import evidence (``apps.views``). A root keeps its lexical tail and takes
+    the PyFlow name of the longest module path that prefixes it.
+    """
+    modules = {}
+    for path in tree.rglob("*.py"):
+        parts = list(path.relative_to(tree).with_suffix("").parts)
+        if parts[-1] == "__init__":
+            parts.pop()
+        if parts:
+            modules[".".join(parts)] = path
+    names = {}
+    for root in roots:
+        parts = root.split(".")
+        for cut in range(len(parts) - 1, 0, -1):
+            module = ".".join(parts[:cut])
+            if module in modules:
+                renamed = builder.project_context.module_name_from_path(
+                    str(modules[module]), allow_absolute_fallback=False
+                )
+                names[root] = ".".join([renamed or module, *parts[cut:]])
+                break
+        else:
+            names[root] = root
+    return names
+
+
 def _pyflow(source: Path, entry_files, roots, targets, options) -> dict:
+    import dataclasses
+
     from pyflow.analysis.callgraph.constraint_based.engine import ConstraintCallGraphBuilder
     from pyflow.analysis.callgraph.constraint_based.model import AnalysisOptions
 
     tree = source / "tree"
-    entry = tree / min(entry_files)
+    entry = tree / entry_files[0]  # the caller lists application files first
     builder = ConstraintCallGraphBuilder(
         _source(entry), entry_path=str(entry), project_root=str(tree), canonical_entry_names=True,
         additional_sources={str(path): _source(path) for path in sorted(tree.rglob("*.py")) if path != entry},
         options=AnalysisOptions(
             context_sensitive=True, context_depth=1, allow_fixture_graph_loading=False,
-            analyze_reachable_only=True, explicit_seed_scope_names=tuple(sorted(roots)),
+            analyze_reachable_only=True, explicit_seed_scope_names=(),
             skip_external_modules=True, skip_stdlib_modules=True, fixpoint_max_seconds=None,
             fixpoint_max_iterations=options["pyflow_iterations"],
         ),
     )
+    names = _pyflow_names(builder, tree, set(roots) | set(targets))
+    builder.options = dataclasses.replace(
+        builder.options, explicit_seed_scope_names=tuple(sorted({names[root] for root in roots}))
+    )
     adjacency = builder.build().get()
+    back = {renamed: name for name, renamed in names.items()}
+    adjacency = {
+        back.get(caller, caller): {back.get(callee, callee) for callee in callees}
+        for caller, callees in adjacency.items()
+    }
     return _graph_observations(adjacency, roots, targets) | {
         "indexed_modules": len(builder.modules), "solver_converged": not builder.fixpoint_truncated,
+        "renamed_roots": sum(name != renamed for name, renamed in names.items() if name in roots),
     }
 
 
@@ -101,7 +144,7 @@ def _pycg(source: Path, entry_files, roots, targets, options) -> dict:
     normalize = utils.to_mod_name
     utils.to_mod_name = lambda name, *args: normalize(name.replace("\\", "/"), *args)
     tree = source / "tree"
-    entry = tree / min(entry_files)
+    entry = tree / entry_files[0]  # the caller lists application files first
     files = sorted(str(path) for path in tree.rglob("*.py"))
     telemetry = {}
 

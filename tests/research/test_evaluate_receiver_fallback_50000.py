@@ -6,7 +6,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 
 from contextual_stitch_50000 import Sources  # noqa: E402
-from evaluate_context_filter_50000_873 import Evidence, coordinates  # noqa: E402
+from evaluate_context_filter_50000_873 import Evidence, Filter, coordinates, read_gzip  # noqa: E402
+from evaluate_recall_first_stitch_50000_873 import Overlay  # noqa: E402
 from evaluate_receiver_fallback_50000_873 import ReceiverHints, ScopedFilter  # noqa: E402
 
 
@@ -56,3 +57,45 @@ def test_import_and_nominal_family_use_distinct_pinned_evidence(tmp_path):
     hints = ReceiverHints(evidence, overlay)
     _, allowed = ScopedFilter(graph, overlay, evidence, hints, 'priority_combined').walk()
     assert {child, parent, unrelated} & allowed.keys() == {child, parent}
+
+
+def test_four_stitch_policies_on_same_unbound_receiver(tmp_path):
+    # Only run is a priority member. The all-members policy also filters paint.
+    programs = {
+        "app": "from palette import Brush\n\ndef entry(obj):\n    obj.run()\n    obj.paint()\n",
+        "palette": "class Brush:\n    def run(self): pass\n    def paint(self): pass\n",
+        "sketch": "class Pencil:\n    def run(self): pass\n    def paint(self): pass\n",
+    }
+    roots, hashes = {}, {}
+    for owner, source in programs.items():
+        folder = tmp_path / owner
+        folder.mkdir()
+        path = folder / (owner + ".py")
+        path.write_text(source, encoding="utf-8")
+        roots[owner] = folder
+        hashes[owner] = {path.name: sha256(path.read_bytes()).hexdigest()}
+
+    graph = {"roots": ["app|app.entry"], "baseline_reachable_edges": []}
+    index = {"named": [], "scope_symbols": {
+        "app": ["app.entry"],
+        "palette": ["palette.Brush.run", "palette.Brush.paint"],
+        "sketch": ["sketch.Pencil.run", "sketch.Pencil.paint"],
+    }}
+    sources = Sources(roots, hashes)
+    expansion = Overlay(graph, index, sources)
+    broad = expansion.walk(open_callbacks=False)
+    path = tmp_path / "overlay.json.gz"
+    expansion.persist(path)
+    overlay = read_gzip(path, sha256(path.read_bytes()).hexdigest())
+    evidence = Evidence(sources, index)
+    hints = ReceiverHints(evidence, overlay)
+    brush = {"palette|palette.Brush.run", "palette|palette.Brush.paint"}
+    pencil = {"sketch|sketch.Pencil.run", "sketch|sketch.Pencil.paint"}
+    candidates = brush | pencil
+    assert candidates & broad.keys() == candidates
+    _, local = Filter(graph, overlay, evidence).walk()
+    assert candidates & local.keys() == candidates
+    _, imported = ScopedFilter(graph, overlay, evidence, hints, "priority_import").walk()
+    assert candidates & imported.keys() == brush | {"sketch|sketch.Pencil.paint"}
+    _, combined = ScopedFilter(graph, overlay, evidence, hints, "all_members_combined").walk()
+    assert candidates & combined.keys() == brush

@@ -91,14 +91,43 @@ class SummaryCache(dict):
             self.get(root)
 
 
+def package_seeds(
+    engine: ReachabilityQueryEngine, summaries, package_roots: set[str]
+) -> tuple[list[ExternalNode], set[str]]:
+    """Usage entries for entry points in package code, as if the application called them.
+
+    The framework calls such a handler (a view of an included URLconf, a hook a package
+    registers), so the summaries of its package are walked from it as from an API the
+    application uses. A root whose package has no summary entry for it stays unmatched.
+    """
+    seeds, matched = [], set()
+    for root in sorted(package_roots):
+        summary = summaries.get(root.split(".", 1)[0])
+        if summary is None or not engine._resolve_api_keys(root, summary):
+            continue
+        module, _, name = root.rpartition(".")
+        seeds.append(
+            ExternalNode(
+                file_path="<package-root>",
+                function_name=name,
+                qualified_name=root,
+                target_module=module,
+                target_name=name,
+            )
+        )
+        matched.add(root)
+    return seeds, matched
+
+
 def pyshare(
     source: Path,
     roots: set[str],
     targets: set[str],
     options: dict,
     cache: dict | None = None,
+    package_roots: set[str] = frozenset(),
 ) -> dict:
-    graph, usage, matched = build_application(source, roots)
+    graph, usage, matched = build_application(source, roots - set(package_roots))
     if cache is None:
         summaries = build_summaries(source / "deps")
         events = []
@@ -114,6 +143,9 @@ def pyshare(
     engine = ReachabilityQueryEngine(
         usage, summaries, targets, max_depth=options["max_depth"], exact_targets=True
     )
+    seeds, package_matched = package_seeds(engine, summaries, set(package_roots))
+    engine.ui = [*usage, *seeds]
+    matched |= package_matched
     answer = engine.check_reachability()
     adjacency = defaultdict(set)
     callsites = defaultdict(list)
@@ -137,6 +169,8 @@ def pyshare(
                 "callee": callee,
             }
         )
+    for root in package_matched:
+        adjacency.setdefault(root, set())
     starts = {path.project_api for path in answer.paths}
     prefixes = {
         path["target"]: path["chain"]
@@ -162,7 +196,7 @@ def pyshare(
                     ],
                 }
             )
-    recorded = {node.identity_string for node in usage}
+    recorded = {node.identity_string for node in engine.ui}
     incoming = defaultdict(int)
     for name in recorded:
         incoming[name] += 1
@@ -213,7 +247,10 @@ def run(request: dict) -> dict:
     options = request["options"]
     backend = request["backend"]
     if backend == "pyshare":
-        return pyshare(source, roots, targets, options, request.get("cache"))
+        return pyshare(
+            source, roots, targets, options, request.get("cache"),
+            set(request.get("package_roots", [])),
+        )
     analyze = {
         "pyflow": reachability_worker._pyflow,
         "pycg": reachability_worker._pycg,
@@ -224,7 +261,20 @@ def run(request: dict) -> dict:
 def main() -> None:
     request = read_json(Path(sys.argv[1]))
     reachability_worker.install_source_guard(Path(request["source"]))
-    print("RESULT " + json_bytes(run(request)).decode(), end="")
+    if request["mode"] in {"aggregate", "prepare-aggregate-scope", "count-aggregate-query"}:
+        from contextlib import redirect_stderr, redirect_stdout
+        from os import devnull
+
+        with open(devnull, "w") as quiet, redirect_stderr(quiet), redirect_stdout(quiet):
+            if request["mode"] == "aggregate":
+                result = {"reachable": bool(run(request)["vf_hits"])}
+            else:
+                from .step08_pyshare_only import scope_worker
+
+                result = scope_worker(request)
+    else:
+        result = run(request)
+    print("RESULT " + json_bytes(result).decode(), end="")
 
 
 if __name__ == "__main__":

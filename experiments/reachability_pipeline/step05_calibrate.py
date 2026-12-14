@@ -13,6 +13,7 @@ from pyshare.evaluation.reachability_run import _archive_sources, _stage
 
 from .common import Workspace, checksum, jsonl, parser, print_result, read_json
 from .execution import call_worker, runtime
+from .step08_evaluate import entry_files
 
 DIMENSIONS = ("app", "package", "environment")
 
@@ -118,14 +119,9 @@ def _measure(work: Workspace, dev: list[dict], timeout: int, memory: int) -> lis
                     "mode": job["dimension"],
                     "backend": work.config["analysis"]["backend"],
                     "roots": scope["entry_points"],
+                    "package_roots": sorted(scope.get("package_roots") or {}),
                     "options": work.config["analysis"],
-                    "entry_files": sorted(
-                        {
-                            path
-                            for files in scope["root_files"].values()
-                            for path in files
-                        }
-                    ),
+                    "entry_files": entry_files(scope),
                 }
                 outcome = call_worker(
                     folder, request, timeout=timeout, memory_bytes=memory
@@ -134,7 +130,11 @@ def _measure(work: Workspace, dev: list[dict], timeout: int, memory: int) -> lis
                     outcome["status"] == "COMPLETED"
                     and job["dimension"] != "package"
                     and set(outcome["matched_entry_points"])
-                    != set(scope["entry_points"])
+                    != (
+                        set(scope["root_files"])
+                        if job["dimension"] == "app"
+                        else set(scope["entry_points"])
+                    )
                 ):
                     outcome["status"] = "UNRESOLVED_ROOT"
                 results.append(

@@ -26,6 +26,17 @@ def _import_keys(work: Workspace, scope: dict) -> dict:
     return {root: digest((root, sorted(keys))) for root, keys in providers.items()}
 
 
+def entry_files(scope: dict) -> list[str]:
+    """Files of the entry points: application files first (the first one is the file a
+    whole-program backend starts from), then the package files of package roots, staged
+    at their wheel paths in the merged source tree."""
+    app = sorted({file for files in scope["root_files"].values() for file in files})
+    package = sorted(
+        {root["file"] for root in (scope.get("package_roots") or {}).values()} - set(app)
+    )
+    return app + package
+
+
 def _request(
     work: Workspace,
     scope: dict,
@@ -40,10 +51,9 @@ def _request(
         "mode": mode,
         "backend": backend,
         "roots": scope["entry_points"],
+        "package_roots": sorted(scope.get("package_roots") or {}),
         "targets": targets,
-        "entry_files": sorted(
-            {file for files in scope["root_files"].values() for file in files}
-        ),
+        "entry_files": entry_files(scope),
         "options": work.config["analysis"],
         "cache": cache,
     }

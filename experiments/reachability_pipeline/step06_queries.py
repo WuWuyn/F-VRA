@@ -25,6 +25,27 @@ from .step05_calibrate import DIMENSIONS, scope_descriptor
 
 
 INCOMPATIBLE_ARTIFACT = {"ARTIFACT_PYTHON_MISMATCH", "ARTIFACT_PLATFORM_MISMATCH"}
+# Pair checks of Step 4.2 that count toward RQ1: the target installs the locked affected release.
+STUDY_PAIR_CHECKS = {"ACTIVE", "PINNED_FOR_RESOLUTION"}
+BINDING_DECISIONS = {"CONFIRMED", "REMAPPED", "ABSENT"}
+
+
+def study_pairs(profile: dict) -> set[tuple[str, str]]:
+    """(CVE, distribution) pairs that Step 3c confirmed and the target installs."""
+    return {
+        (check["cve_id"], canonicalize_name(check["distribution"]))
+        for check in profile.get("pair_checks", [])
+        if check["status"] in STUDY_PAIR_CHECKS
+    }
+
+
+def pair_dependencies(work: Workspace) -> dict:
+    """Direct or transitive, per (CVE, repo), from the Step 3c lockfile graph."""
+    return {
+        (row["cve_id"], str(row["repo_id"])): row["dependency"]
+        for row in work.rows("lockfiles", "pairs.jsonl")
+        if row["status"] == "PASS"
+    }
 
 
 def exposure_levels(confirmed: int, audit: list[dict]) -> dict:
@@ -70,13 +91,20 @@ def _bindings(
             )
             for target in row["targets"]
         )
+        # A reviewer can record that no VF of the CVE exists in this release (not renamed,
+        # absent): the question has no answer there, so the pair leaves the query set.
+        decision = row.get("decision", "CONFIRMED")
+        if decision not in BINDING_DECISIONS:
+            raise ValueError(f"unknown VF binding decision: {decision}")
+        absent = decision == "ABSENT"
         if len({target.qualified_name for target in targets}) != len(targets) or (
-            row["complete"] and not targets
-        ):
+            row["complete"] and not targets and not absent
+        ) or (absent and (targets or not row["complete"])):
             raise ValueError("expected a distinct set of verified VF symbols")
         bindings[key] = {
             "targets": targets,
             "complete": row["complete"],
+            "decision": decision,
             "evidence": evidence,
         }
     return bindings, original
@@ -172,22 +200,34 @@ def stratified(work: Workspace, rows: list[dict]) -> tuple[list, list]:
             :extra
         ]
         quota = {key: quota[key] + whole[key] + (key in winners) for key in quota}
+    # queries.max_per_repo (decision D3, after the pilot) caps queries from one repository
+    # across strata; a stratum then takes the next query by rank, and may fall short.
+    cap = work.config.get("queries", {}).get("max_per_repo")
+    per_repo = Counter()
     selected, quotas = [], []
     for key in sorted(counts):
         ordered = sorted(
             groups[key], key=lambda row: rank(work.seed, "query", row["query_id"])
         )
+        taken = []
+        for row in ordered:
+            if len(taken) == quota[key]:
+                break
+            if cap is not None and per_repo[row["repo_id"]] >= cap:
+                continue
+            per_repo[row["repo_id"]] += 1
+            taken.append(row)
         quotas.append(
-            {"stratum": list(key), "population": counts[key], "sample": quota[key]}
+            {"stratum": list(key), "population": counts[key], "sample": len(taken)}
         )
-        for index, row in enumerate(ordered[: quota[key]], start=1):
+        for index, row in enumerate(taken, start=1):
             selected.append(
                 {
                     "query_id": row["query_id"],
                     "stratum": list(key),
                     "rank": index,
                     "weight_numerator": counts[key],
-                    "weight_denominator": quota[key],
+                    "weight_denominator": len(taken),
                     "rank_hash": rank(work.seed, "query", row["query_id"])[0],
                 }
             )
@@ -338,9 +378,17 @@ def collect(
     if calibration["inputs"]["profiles"] != work.stage_ref("profiles"):
         raise ValueError("calibration belongs to a different profile capture")
     limits = read_json(work.checked(calibration["outputs"]["limits.json"]))
-    size_caps = work.config.get("queries", {}).get("size_caps", "exclude")
+    settings = work.config.get("queries", {})
+    size_caps = settings.get("size_caps", "exclude")
     if size_caps not in {"exclude", "label"}:
         raise ValueError(f"unknown queries.size_caps: {size_caps}")
+    # exposures (workspaces up to v15): every frozen CVE whose affected release a scope
+    # installs. study_pairs: only the (CVE, repo) pairs of Step 3c; other exposures are
+    # audited as OUTSIDE_STUDY_PAIRS, and the stratum takes direct or transitive from 3c.
+    universe = settings.get("universe", "exposures")
+    if universe not in {"exposures", "study_pairs"}:
+        raise ValueError(f"unknown queries.universe: {universe}")
+    dependencies = pair_dependencies(work) if universe == "study_pairs" else {}
     bindings, original = _bindings(work, bindings_file, releases)
     exposures, queries, binding_queue, audit, size_rows = [], [], {}, [], []
     measured = {}
@@ -361,6 +409,7 @@ def collect(
     for profile in profiles:
         scope_id = profile["scope_id"]
         scope_status, sizes = eligibility(profile, limits["ast"], size_caps)
+        studied = study_pairs(profile)
         scope_states[scope_id] = scope_status
         size_rows.append(
             {
@@ -395,6 +444,15 @@ def collect(
                 ):
                     audit.append(row | {"status": "UPSTREAM_SELF_MATCH"})
                     continue
+                if universe == "study_pairs":
+                    if (cve, canonicalize_name(name)) not in studied:
+                        # Only an installed affected release is an exposure worth counting.
+                        if key in releases:
+                            audit.append(row | {"status": "OUTSIDE_STUDY_PAIRS"})
+                        continue
+                    row["dependency_type"] = dependencies.get(
+                        (cve, str(profile["repo_id"])), "unknown"
+                    )
                 if key in releases and package["status"] in INCOMPATIBLE_ARTIFACT:
                     audit.append(
                         row | {"status": "ARTIFACT_MATCH", "reason": package["status"]}
@@ -415,7 +473,9 @@ def collect(
                 status = "VF_BINDING_MISSING"
                 if package.get("wheel"):
                     binding = bindings.get(key)
-                    if binding and binding["complete"]:
+                    if binding and binding["decision"] == "ABSENT":
+                        status = "VF_ABSENT_IN_RELEASE"
+                    elif binding and binding["complete"]:
                         cache_key = key, package["wheel"]["sha256"]
                         if cache_key not in measured:
                             installed = InstalledRelease(
@@ -445,7 +505,7 @@ def collect(
                         anchors, status = measured[cache_key]
                     elif binding:
                         status = "VF_SET_PARTIAL"
-                    if status != "VF_BOUND":
+                    if status not in {"VF_BOUND", "VF_ABSENT_IN_RELEASE"}:
                         binding_queue.setdefault(
                             key,
                             {
@@ -573,6 +633,8 @@ def collect(
                 scope_descriptor(row)
                 | {
                     "root_files": row["root_files"],
+                    "package_roots": row.get("package_roots", {}),
+                    "missing": row.get("missing", []),
                     "share_keys": shares[row["scope_id"]],
                     "package_wheels": {
                         item["distribution"]: item["wheel"]

@@ -1,4 +1,4 @@
-"""Step 4.3: install the dependency slice of each cohort repository in Docker and measure the cost.
+"""Step 4.3: install the environment of each cohort repository in Docker and measure the cost.
 
 Input is the sealed `pins` stage (Step 4.2): for every cohort repository, its
 target Python version and either the packages its lockfile installs on the
@@ -7,7 +7,13 @@ target (`LOCKED`) or the requirement lines to resolve at the cutoff
 order of Step 3c, so a release shared with an earlier repository comes from the
 shared wheel store (decided 2026-12-10).
 
-Scope (`install.scope`, decided 2026-12-10 before any Step 4.3 result). A call
+Scope (`install.scope`). Since v16 it is `full`: every repository installs its
+whole environment. A path can pass through a package that does not depend on the
+vulnerable one (a server that calls the application object, a library that calls
+back into its plugin), and a label made on a slice would hide that path from
+every analyzer. The slice is still recorded per repository.
+
+Up to v15 the scope was `slice` (decided 2026-12-10). A call
 path from application code to a vulnerable function can only pass through
 packages that depend on the vulnerable package, directly or through others.
 So a repository installs its slice: the vulnerable releases of its pairs that
@@ -53,7 +59,8 @@ For each repository:
    the target image (network on for build requirements, no newer than
    `install.exclude_newer`; no C compiler), stored under
    `install/builds/<sdist sha256>-py<X>/` and installed as `BUILT_FROM_SDIST`.
-   Without edges only the vulnerable releases are built. A failed build keeps
+   Without edges only the vulnerable releases are built. With `all` (v16) the
+   same holds for every package of the environment. A failed build keeps
    the reason and adds `build: BUILD_FAILED` (or `BUILD_INCOMPATIBLE`). Since
    v12 a `.tar.bz2` sdist counts, a wheel tagged with the image's own
    `linux_x86_64` platform fits, and with `install.build_retry: era` a failed
@@ -352,10 +359,13 @@ def build_sdist(work: Workspace, raw: RawCapture, sdist: dict, image: dict, conf
         write_once(result_path, json_bytes(result))
         return result
     print(f"Build    {sdist['filename']} for Python {python}", file=sys.stderr, flush=True)
+    # The build unpacks beside its output folder, which is slow on a mounted host folder, so it runs in the
+    # container's own file system and only the wheel is copied out.
     command = [
-        "uv", "build", "--wheel", "--no-config", "--python", "python", "--out-dir", "/out/dist",
+        "uv", "build", "--wheel", "--no-config", "--python", "python", "--out-dir", "/tmp/dist",
         f"/in/{sdist['filename']}",
     ]
+    copy_out = '"$@" && mkdir -p /out/dist && cp /tmp/dist/*.whl /out/dist/'
     result = {"sdist": sdist, "python": python, "image_digest": image["digest"], "command": command, "attempts": []}
     for attempt, exclude_newer in enumerate(build_dates(sdist, python, config)):
         started = monotonic()
@@ -368,7 +378,7 @@ def build_sdist(work: Workspace, raw: RawCapture, sdist: dict, image: dict, conf
                         "-e", "UV_NO_PROGRESS=1", "-e", f"UV_EXCLUDE_NEWER={exclude_newer}",
                         "-e", f"UV_INDEX_URL={config['index_url']}",
                         "-v", f"{_docker_path(source.parent)}:/in:ro", "-v", f"{_docker_path(out)}:/out",
-                        _pinned(image), *command,
+                        _pinned(image), "sh", "-c", copy_out, "sh", *command,
                     ],
                     capture_output=True,
                     text=True,
@@ -475,8 +485,12 @@ def install_repo(work: Workspace, raw: RawCapture, row: dict, config: dict, *, r
         scope = "SLICE"
         packages = [item for item in packages if canonicalize_name(item["distribution"]) in in_slice]
     priority = target_tags(python, config["glibc"])
-    # sdists are built for the slice only; without edges the slice is unknown, so only the vulnerable releases.
-    buildable = set() if config.get("build_sdists") != "slice" else (in_slice if edges else targets)
+    # `slice` builds the slice only; without edges the slice is unknown, so only the vulnerable releases.
+    policy = config.get("build_sdists")
+    if policy == "all":
+        buildable = {canonicalize_name(item["distribution"]) for item in packages}
+    else:
+        buildable = set() if policy != "slice" else (in_slice if edges else targets)
     plan, wheels = [], []
     downloaded = from_store = total = 0
     builds = build_seconds = 0
