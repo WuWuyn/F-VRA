@@ -1,0 +1,1 @@
+{"label": "flask-swagger 57fed59d", "peak_gib": 0.05, "roots": {"build_swagger_spec": {"built": true, "key": "23d4c79deb3ddd8347e7968e3890a57f3f89b2b06d532a36ffb89964ae40a78e", "seconds": 0.02}, "flask_swagger": {"built": true, "key": "e1fea24aec547c231ea607724fb09fc7dc4fd3aaa6b5cacb52b2e1f00b430835", "seconds": 0.03}}, "seconds": 0.6, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "nvidia-cudnn-frontend 382ea063", "peak_gib": 0.08, "roots": {"cudnn": {"built": true, "key": "48f76cc2d28f93531c72c7368d60f08c27de00034380100683841dcf5009eeed", "seconds": 3.96}}, "seconds": 4.9, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "pymupdf 1.24.11", "peak_gib": 0.22, "roots": {"fitz": {"built": true, "key": "bb3b9f99f6b5b5f5d15443820235472d67ca927ba5d3dd3124fb83f5d534210a", "seconds": 0.11}, "pymupdf": {"built": true, "key": "1b88a5fa806ba4e7b15b332625428d2f0ebbf0afceb10503ad19677276c84c38", "seconds": 90.2}}, "seconds": 92.6, "status": "DONE"}

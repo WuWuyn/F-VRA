@@ -1,0 +1,1 @@
+{"label": "faiss-cpu 876abdd5", "peak_gib": 0.14, "roots": {"faiss": {"built": true, "key": "19d5cb472fc3e8644066387eae9daf226f1edc21eeec9eded6370330efb919de", "seconds": 12.44}}, "seconds": 13.7, "status": "DONE"}

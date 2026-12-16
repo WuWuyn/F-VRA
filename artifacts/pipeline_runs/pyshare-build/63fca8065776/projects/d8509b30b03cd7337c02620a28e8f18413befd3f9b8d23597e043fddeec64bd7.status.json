@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 1034, "label": "BioinformaticsOnLine/croSSRoad", "packages": 38, "packages_built_here": 0, "packages_over_budget": ["_plotly_utils", "plotly"], "peak_gib": 0.35, "seconds": 105.0, "status": "DONE", "unreadable_files": []}

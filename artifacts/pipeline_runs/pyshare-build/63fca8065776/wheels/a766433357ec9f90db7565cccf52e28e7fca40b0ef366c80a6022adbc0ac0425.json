@@ -1,0 +1,1 @@
+{"label": "kubernetes a7664333", "peak_gib": 0.47, "roots": {"kubernetes": {"built": true, "key": "52b448ea5d1e28f78056bed437b9eee52a931134e32a6a2693f9102c16d0e78d", "seconds": 134.42}, "kubernetes_asyncio": {"built": true, "key": "39d010f88c27c15493bcac831a4964f37cef7738c231fad37d395e7809b89b61", "seconds": 78.06}}, "seconds": 246.4, "status": "DONE"}

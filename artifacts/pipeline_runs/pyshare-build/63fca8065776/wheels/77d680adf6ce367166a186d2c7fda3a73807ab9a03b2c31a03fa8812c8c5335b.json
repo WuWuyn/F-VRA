@@ -1,0 +1,1 @@
+{"label": "torchvision 77d680ad", "peak_gib": 0.16, "roots": {"torchvision": {"built": true, "key": "0efa388380a79f882d646235cca0ec34f91138efe81d30b8c8853027fb0867f5", "seconds": 14.74}}, "seconds": 17.5, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "redis 5.0.1", "peak_gib": 0.09, "roots": {"redis": {"built": true, "key": "3e502867c48e3ee83fdeaed1dcaeeba177e6ce53879fc9b68ae86ea41b05cc07", "seconds": 32.37}}, "seconds": 38.9, "status": "DONE"}

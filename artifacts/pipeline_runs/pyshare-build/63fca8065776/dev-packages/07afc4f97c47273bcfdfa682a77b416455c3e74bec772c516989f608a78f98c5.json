@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-agno 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "a11f8890cbfc9438b44f5888e1909f61754857db43c4e8641a64b59cf1ff46a8", "seconds": 0.22}}, "seconds": 1.2, "status": "DONE"}

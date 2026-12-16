@@ -1,0 +1,1 @@
+{"label": "django-ckeditor 695e2d38", "peak_gib": 0.05, "roots": {"ckeditor": {"built": true, "key": "64031ce0b093caa8a8f3eddf8a2c1c9e47c014427c321a379429bf6b7df03dd9", "seconds": 0.04}, "ckeditor_uploader": {"built": true, "key": "fa525f75fd77fc466a8ac2ec4c589c198e80d4db42a946f575b3d0b47509c061", "seconds": 0.08}}, "seconds": 0.7, "status": "DONE"}

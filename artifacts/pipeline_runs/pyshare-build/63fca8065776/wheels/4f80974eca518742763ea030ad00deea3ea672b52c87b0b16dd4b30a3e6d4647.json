@@ -1,0 +1,1 @@
+{"label": "aries-cloudcontroller 4f80974e", "peak_gib": 0.15, "roots": {"aries_cloudcontroller": {"built": true, "key": "5391a0c14e888983ec6120ae5c633dc947d0f0c03f0dc4df6eb338296282cd92", "seconds": 20.68}, "tests": {"built": true, "key": "dbbfe2d7f2bedfc02bfc7bdeca955816042984500866efed25c007476313b4d8", "seconds": 0.11}}, "seconds": 25.7, "status": "DONE"}

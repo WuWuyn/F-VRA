@@ -1,0 +1,1 @@
+{"label": "apache-airflow-providers-common-sql aaf77ce7", "peak_gib": 0.06, "roots": {"airflow": {"built": true, "key": "fde923ff3384fa3be786db9dad1b432e303e637dc3f6fd8c3b8f4770f6f495bf", "seconds": 0.93}}, "seconds": 1.8, "status": "DONE"}

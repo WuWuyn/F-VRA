@@ -1,0 +1,1 @@
+{"answers": {"bca3421cd2a401ffabdd255b1c1972772ec3ec6c9f5f2781440c5c5a306a96c1": {"path": [], "reason": "TIMEOUT", "verdict": "UNKNOWN"}}, "carried_from": "v15", "cpu_seconds": 600.1, "package_bytes": 1100211, "peak_gib": 0.95, "stage_seconds": 1.44, "status": "TIMEOUT", "total_seconds": 645.1, "unreadable_files": []}

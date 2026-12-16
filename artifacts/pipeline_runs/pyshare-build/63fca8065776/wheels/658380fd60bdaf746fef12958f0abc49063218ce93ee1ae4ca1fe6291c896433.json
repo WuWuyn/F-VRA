@@ -1,0 +1,1 @@
+{"label": "elasticsearch 658380fd", "peak_gib": 0.05, "roots": {"elasticsearch": {"built": true, "key": "0666500ff96e39583291965cbd540bec1066716e1d7407dc32d7d30aff9d70f5", "seconds": 1.24}, "elasticsearch5": {"built": true, "key": "feb7aa5cde06574553b01a60f75df23117365bd8f8cb501d9378f447d7598b67", "seconds": 0.76}}, "seconds": 5.3, "status": "DONE"}

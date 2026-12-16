@@ -1,0 +1,1 @@
+{"label": "ultralytics-thop 36ba7bd2", "peak_gib": 0.05, "roots": {"thop": {"built": true, "key": "bb42c91ae9391010500ec261cc88a76d6ab63f219dff4d8a4758371d66a3e07f", "seconds": 0.16}}, "seconds": 0.7, "status": "DONE"}

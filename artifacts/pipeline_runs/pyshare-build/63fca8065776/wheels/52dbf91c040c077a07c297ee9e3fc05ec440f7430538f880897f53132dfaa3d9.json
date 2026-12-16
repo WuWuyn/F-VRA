@@ -1,0 +1,1 @@
+{"label": "django-cms 52dbf91c", "peak_gib": 0.11, "roots": {"cms": {"built": true, "key": "4ec04639e3895458fad4f94dc60ebbc794302b59918a810125213b844261fca7", "seconds": 12.72}, "menus": {"built": true, "key": "31141f05eb25805ce1d9a3e633c2d170c9761dffe502aa3807d290850ec3ac8a", "seconds": 0.22}}, "seconds": 15.5, "status": "DONE"}

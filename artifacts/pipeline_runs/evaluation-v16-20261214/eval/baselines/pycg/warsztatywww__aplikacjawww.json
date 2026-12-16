@@ -1,0 +1,1 @@
+{"answers": {"8b16dead24d195faf8cdf8343eba25590ff99c0c60dfe9c548597e4ad57d4fca": {"path": [], "reason": "ERROR", "verdict": "UNKNOWN"}}, "carried_from": "v15", "error": "SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?", "package_bytes": 30531, "peak_gib": 0.05, "stage_seconds": 0.6, "status": "ERROR", "total_seconds": 3.0}

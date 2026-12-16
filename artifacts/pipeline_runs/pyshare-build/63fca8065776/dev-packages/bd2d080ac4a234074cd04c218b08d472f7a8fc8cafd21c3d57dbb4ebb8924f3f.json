@@ -1,0 +1,1 @@
+{"label": "polars-runtime-32 1.39.3", "peak_gib": 0.04, "roots": {"_polars_runtime_32": {"built": true, "key": "6bc46215a1867f3de0d049ef46046374753e0be371529a47448bf7285e5e1129", "seconds": 0.02}}, "seconds": 1.4, "status": "DONE"}

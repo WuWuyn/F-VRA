@@ -1,0 +1,1 @@
+{"label": "db-to-sqlite 8c243d0b", "peak_gib": 0.05, "roots": {"db_to_sqlite": {"built": true, "key": "d2f58d9c858e87980f29a61153ce4e90860b65fdd42bd8a15916ed3e91b22720", "seconds": 0.21}, "tests": {"built": true, "key": "0e0dfa0822caefaa2f674ff6fa2e23e0f5e64ac3162f51a09a3bcf03dd735eb5", "seconds": 0.08}}, "seconds": 2.5, "status": "DONE"}

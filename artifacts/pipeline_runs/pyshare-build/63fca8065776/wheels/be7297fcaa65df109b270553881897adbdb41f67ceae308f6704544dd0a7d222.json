@@ -1,0 +1,1 @@
+{"label": "django-mysql be7297fc", "peak_gib": 0.06, "roots": {"django_mysql": {"built": true, "key": "b8a0c21b44f4cd94cd32385b357094a9041fc103ecb4148b0b0147e2f94ac962", "seconds": 0.91}}, "seconds": 1.8, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "azure-core-tracing-opentelemetry 38fd4270", "peak_gib": 0.05, "roots": {"azure": {"built": true, "key": "f8a78771dc187e6dc6bdc855b6970e006d922ef27201c63c6146badd78264f4d", "seconds": 0.08}}, "seconds": 0.7, "status": "DONE"}

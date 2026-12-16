@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-llamaindex 0.46.1", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "ced73f50d64d7d72124ab2a08726ebe8395f8bbe5e646f0f11378e579ee7b7e5", "seconds": 0.54}}, "seconds": 1.9, "status": "DONE"}

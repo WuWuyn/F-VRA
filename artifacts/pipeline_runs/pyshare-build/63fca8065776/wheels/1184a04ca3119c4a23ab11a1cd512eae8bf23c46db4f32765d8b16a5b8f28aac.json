@@ -1,0 +1,1 @@
+{"label": "weaviate-agents 1184a04c", "peak_gib": 0.05, "roots": {"test": {"built": true, "key": "a9a0258e5580afbcb102a9296c499ac688056724324446936d51ba9ef4e0b094", "seconds": 0.71}, "weaviate_agents": {"built": true, "key": "6cea414b18719a33212a460df95874a6c06c9ee26eb2a3294aa5fa938dab4a62", "seconds": 0.63}}, "seconds": 4.7, "status": "DONE"}

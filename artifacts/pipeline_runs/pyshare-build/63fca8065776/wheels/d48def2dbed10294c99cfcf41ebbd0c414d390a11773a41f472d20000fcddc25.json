@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-asgi d48def2d", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "705422b1bff405054eacf123ccc518d3207528c245b97773fe881749f4126d14", "seconds": 0.25}}, "seconds": 3.3, "status": "DONE"}

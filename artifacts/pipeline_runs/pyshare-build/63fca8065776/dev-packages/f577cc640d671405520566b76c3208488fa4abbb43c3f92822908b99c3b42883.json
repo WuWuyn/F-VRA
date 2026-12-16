@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-pinecone 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "e49eaa420e54e6b4f99dc7b70071eaffb99fc32d2de9bdd42c0a7c5b6ee6e1d7", "seconds": 0.1}}, "seconds": 1.1, "status": "DONE"}

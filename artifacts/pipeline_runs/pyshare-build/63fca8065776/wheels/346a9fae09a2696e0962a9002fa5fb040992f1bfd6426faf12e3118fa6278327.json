@@ -1,0 +1,1 @@
+{"label": "scalar-fastapi 346a9fae", "peak_gib": 0.05, "roots": {"scalar_fastapi": {"built": true, "key": "22bddde8ee1f19ffc5091c67b9a068be323bbde0caa744287a37c7c71fdbb1b5", "seconds": 0.03}, "tests": {"built": true, "key": "ac9c242446d1ef588964e43f5c3f6a876412a7e47c9dcfeddf8bb593af2e48b3", "seconds": 0.08}}, "seconds": 0.7, "status": "DONE"}

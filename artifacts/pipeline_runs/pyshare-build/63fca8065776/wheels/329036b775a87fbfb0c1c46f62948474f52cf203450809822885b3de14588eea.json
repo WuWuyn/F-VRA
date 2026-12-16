@@ -1,0 +1,1 @@
+{"label": "django-queryable-properties 329036b7", "peak_gib": 0.06, "roots": {"queryable_properties": {"built": true, "key": "8400b97d09340c73eac081d7658e22fc9092071074a72f7f4cd177ea19302fc6", "seconds": 0.46}, "tests": {"built": true, "key": "e0b14044a94c17858c140696dbf9c3eb14876cfed1a11c7cf383f2d4cf7e07e4", "seconds": 0.72}}, "seconds": 2.1, "status": "DONE"}

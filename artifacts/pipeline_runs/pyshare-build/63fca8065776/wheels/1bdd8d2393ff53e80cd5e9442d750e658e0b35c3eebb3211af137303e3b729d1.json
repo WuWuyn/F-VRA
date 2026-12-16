@@ -1,0 +1,1 @@
+{"label": "python-memcached 1bdd8d23", "peak_gib": 0.05, "roots": {"memcache": {"built": true, "key": "90d3c2b64bc3471e2e0e035f53c401647465a8f9d8ed067dd1b63f1593bff0c2", "seconds": 0.21}}, "seconds": 0.7, "status": "DONE"}

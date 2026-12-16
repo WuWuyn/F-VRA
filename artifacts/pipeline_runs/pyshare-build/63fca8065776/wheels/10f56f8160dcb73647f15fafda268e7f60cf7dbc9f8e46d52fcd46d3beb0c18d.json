@@ -1,0 +1,1 @@
+{"label": "kubernetes 10f56f81", "peak_gib": 0.32, "roots": {"kubernetes": {"built": true, "key": "706bcb06f28edc911319ef25dcbce5482ff966836346951cc5bdf3bb87dc6fdd", "seconds": 79.56}}, "seconds": 103.9, "status": "DONE"}

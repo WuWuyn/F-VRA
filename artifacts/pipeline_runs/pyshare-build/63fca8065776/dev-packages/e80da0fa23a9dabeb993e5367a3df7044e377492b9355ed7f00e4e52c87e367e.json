@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-haystack 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "ee4470bb017bf29b4d0cfb9dcb6a5c464179b6a449ae6d7cbc00cd99900fd1cf", "seconds": 0.13}}, "seconds": 1.3, "status": "DONE"}

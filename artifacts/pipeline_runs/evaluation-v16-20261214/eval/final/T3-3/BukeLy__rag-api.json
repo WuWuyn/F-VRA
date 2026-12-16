@@ -1,0 +1,1 @@
+{"answers": {"b9e5aadc4ed2a0d1ad3019a04f4dd25442819fbf554f75db753c163858238e51": {"path": [], "reason": "", "verdict": "NO_PATH"}}, "functions": 9933, "guessed_calls": 1162, "guessed_edges": 1977, "load_seconds": 0.05, "missing_packages": [], "open_calls": 4401, "packages_loaded": 85, "peak_gib": 2.18, "seconds": 25.43, "starts": 36, "status": "DONE", "total_seconds": 26.35}

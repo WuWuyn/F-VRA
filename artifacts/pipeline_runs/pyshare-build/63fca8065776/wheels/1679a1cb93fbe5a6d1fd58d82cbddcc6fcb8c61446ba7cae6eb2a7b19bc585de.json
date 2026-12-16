@@ -1,0 +1,1 @@
+{"label": "psycopg-binary 1679a1cb", "peak_gib": 0.05, "roots": {"psycopg_binary": {"built": false, "key": "2a184ff10374ffbe4da24e529e1810c25c15f36dee24cc74ee5efb53a610b8fa", "seconds": 0.01}}, "seconds": 0.9, "status": "DONE"}

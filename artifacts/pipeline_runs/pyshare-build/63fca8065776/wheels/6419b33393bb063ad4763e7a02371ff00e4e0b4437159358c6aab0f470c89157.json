@@ -1,0 +1,1 @@
+{"label": "apimatic-requests-client-adapter 6419b333", "peak_gib": 0.05, "roots": {"apimatic_requests_client_adapter": {"built": true, "key": "95f474d265db66ba95391a29e71355f07ab625156182e347f18b379423b11b90", "seconds": 0.03}, "tests": {"built": true, "key": "2af30e00f1645a27a1b41eb83813dd3db8071b5b5c1e106792fa45d479e01638", "seconds": 0.04}}, "seconds": 0.7, "status": "DONE"}

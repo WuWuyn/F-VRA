@@ -1,0 +1,1 @@
+{"label": "mypy-boto3-sqs a1f4ddf8", "peak_gib": 0.05, "roots": {"mypy_boto3_sqs": {"built": true, "key": "42118d9755747571fda18d7abc4e8d63fc835c84aec1268f139fd2742febe765", "seconds": 0.07}}, "seconds": 0.8, "status": "DONE"}

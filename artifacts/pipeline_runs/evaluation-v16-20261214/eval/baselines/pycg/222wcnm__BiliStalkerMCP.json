@@ -1,0 +1,1 @@
+{"answers": {"4303575e06b16f2c9fbc6560a7f07b080fa5b65fb501ceec163818966a14262c": {"path": [], "reason": "ERROR", "verdict": "UNKNOWN"}}, "carried_from": "v15", "error": "SyntaxError: invalid non-printable character U+FEFF", "package_bytes": 255672, "peak_gib": 0.05, "stage_seconds": 0.34, "status": "ERROR", "total_seconds": 1.6}

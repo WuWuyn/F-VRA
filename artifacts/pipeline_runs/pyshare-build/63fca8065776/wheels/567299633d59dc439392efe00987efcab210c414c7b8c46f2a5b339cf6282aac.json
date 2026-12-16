@@ -1,0 +1,1 @@
+{"label": "apache-airflow-providers-docker 56729963", "peak_gib": 0.05, "roots": {"airflow": {"built": true, "key": "e98a731a8d40eb4952d26c317f22f6c12e3e4ee91d5f5f0f0f12e230023ca4f9", "seconds": 0.17}}, "seconds": 0.8, "status": "DONE"}

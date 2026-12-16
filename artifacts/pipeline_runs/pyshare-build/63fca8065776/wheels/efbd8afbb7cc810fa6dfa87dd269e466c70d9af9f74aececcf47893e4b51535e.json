@@ -1,0 +1,1 @@
+{"label": "langchain-postgres efbd8afb", "peak_gib": 0.05, "roots": {"langchain_postgres": {"built": true, "key": "197b9a8162ca3ff621093edef7dfea55f1a0c43fbf5345367bbb8264fb51eba0", "seconds": 0.85}}, "seconds": 2.6, "status": "DONE"}

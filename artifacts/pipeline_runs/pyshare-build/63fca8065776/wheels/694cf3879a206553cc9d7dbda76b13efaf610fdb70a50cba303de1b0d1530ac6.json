@@ -1,0 +1,1 @@
+{"label": "nvidia-nccl-cu12 694cf387", "peak_gib": 0.23, "roots": {"nvidia": {"built": false, "key": "6fdb08af4aed886ac192af00b0b98f53309e4ebd9850a865114de52e3c968fa8", "seconds": 0.01}}, "seconds": 1.2, "status": "DONE"}

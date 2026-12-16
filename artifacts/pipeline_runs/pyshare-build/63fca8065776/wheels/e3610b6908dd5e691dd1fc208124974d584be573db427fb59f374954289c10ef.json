@@ -1,0 +1,1 @@
+{"label": "grpcio-status e3610b69", "peak_gib": 0.05, "roots": {"grpc_status": {"built": true, "key": "d876013638cc638607a3a1de38c9bf8db19c184e7f8256a9262762fab4a00f39", "seconds": 0.04}}, "seconds": 0.6, "status": "DONE"}

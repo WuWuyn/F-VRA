@@ -1,0 +1,1 @@
+{"label": "django-lifecycle a28eae11", "peak_gib": 0.05, "roots": {"django_lifecycle": {"built": true, "key": "c901aa9ea1444eb4466a1ecec03e74ca3bcd9eba9f618eb017b3d5ee0d20c91b", "seconds": 0.13}, "django_lifecycle_checks": {"built": true, "key": "4af401d7fa115b327e8a1af69253020d1ba21a3ae7e39c5d731e14fb45339240", "seconds": 0.01}}, "seconds": 0.8, "status": "DONE"}

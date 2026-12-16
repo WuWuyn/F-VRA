@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-alephalpha 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "b6125b115ca8db262cefee6322e9b2ec21401573b099e6c103a17873446e16ce", "seconds": 0.13}}, "seconds": 1.3, "status": "DONE"}

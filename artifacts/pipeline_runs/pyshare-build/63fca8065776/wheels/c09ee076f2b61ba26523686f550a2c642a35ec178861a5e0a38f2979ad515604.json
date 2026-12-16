@@ -1,0 +1,1 @@
+{"label": "nvidia-cutlass-dsl-libs-base c09ee076", "peak_gib": 0.35, "roots": {"nvidia_cutlass_dsl": {"built": true, "key": "779c9f29ac4471e27017237ec22d1f13dfb3cb8044bbe00292ba7f2a7a2993a5", "seconds": 36.58}}, "seconds": 38.8, "status": "DONE"}

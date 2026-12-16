@@ -1,0 +1,1 @@
+{"label": "torch-c-dlpack-ext 3448c4f0", "peak_gib": 0.05, "roots": {"build_backend": {"built": true, "key": "3729266195724685825aa557cbd15809de202dcfd322a53bee07163c6ccdb2ff", "seconds": 0.02}, "torch_c_dlpack_ext": {"built": true, "key": "9b3a2e3e653d5f4cfae100714bfd1e2f3898d40252270977bfcf97aefc4017d1", "seconds": 0.02}}, "seconds": 0.6, "status": "DONE"}

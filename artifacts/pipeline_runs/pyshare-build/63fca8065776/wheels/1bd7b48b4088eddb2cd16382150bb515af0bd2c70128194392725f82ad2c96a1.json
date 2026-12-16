@@ -1,0 +1,1 @@
+{"label": "importlib-resources 1bd7b48b", "peak_gib": 0.05, "roots": {"importlib_resources": {"built": true, "key": "60fb506a1a4ba17e30b7232cc63985534f59e22e9fd2127af2081ff204d198b6", "seconds": 0.21}}, "seconds": 0.8, "status": "DONE"}

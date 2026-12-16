@@ -1,0 +1,1 @@
+{"label": "pysocks 1.7.1", "peak_gib": 0.04, "roots": {"socks": {"built": false, "key": "dcd9a1b0ee2a59e458ed4113a1b503329fb9e94f8710493e89659b2e28fe09f5", "seconds": 0.01}, "sockshandler": {"built": false, "key": "c41a38b90df29121cfb32894a834135760a6212c58f6f7d82a124ea3603ac8a7", "seconds": 0.0}}, "seconds": 2.1, "status": "DONE"}

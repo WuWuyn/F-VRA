@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-marqo 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "b7aac6422f0845bb10715a55ad382751fd13d360f4a4866b0029f6b659843f49", "seconds": 0.07}}, "seconds": 1.4, "status": "DONE"}

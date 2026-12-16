@@ -1,0 +1,1 @@
+{"label": "azure-datalake-store a30c902a", "peak_gib": 0.05, "roots": {"azure": {"built": true, "key": "cf4ae1fd91b48f97bd5e153268d3232038e72b0723a0b74742b9d8269ca33d86", "seconds": 0.62}, "samples": {"built": true, "key": "0d6dfeda89fcee8fe37b69a796c9dba3c32a6d42043e8208e45f6160dac1b699", "seconds": 0.14}}, "seconds": 1.5, "status": "DONE"}

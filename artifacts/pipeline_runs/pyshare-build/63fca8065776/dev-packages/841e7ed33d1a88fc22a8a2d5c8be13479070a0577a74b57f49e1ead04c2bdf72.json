@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-langchain 0.46.1", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "458cddcca0d386335f974d7295bbb461a5c02bf10ca555ba25e8fd91f32b0a0d", "seconds": 0.54}}, "seconds": 1.8, "status": "DONE"}

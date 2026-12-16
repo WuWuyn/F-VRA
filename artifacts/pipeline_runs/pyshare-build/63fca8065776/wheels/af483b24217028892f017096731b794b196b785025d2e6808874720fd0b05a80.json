@@ -1,0 +1,1 @@
+{"label": "opentelemetry-exporter-otlp-proto-common af483b24", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "e083d0dc62e18ca0331a69830f638ef7db31cb6b0400c44eb27e5205938dd643", "seconds": 0.1}}, "seconds": 0.8, "status": "DONE"}

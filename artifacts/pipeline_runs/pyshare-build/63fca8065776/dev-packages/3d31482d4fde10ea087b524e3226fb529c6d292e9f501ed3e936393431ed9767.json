@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-watsonx 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "c28e42c4695e2a6cc7101b83ba06a4f61f04b0620de82e66f7d569a264a2050e", "seconds": 0.19}}, "seconds": 1.4, "status": "DONE"}

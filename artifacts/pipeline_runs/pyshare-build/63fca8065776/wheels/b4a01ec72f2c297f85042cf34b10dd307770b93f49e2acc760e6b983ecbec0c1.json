@@ -1,0 +1,1 @@
+{"label": "llama-index-workflows b4a01ec7", "peak_gib": 0.08, "roots": {"llama_agents": {"built": true, "key": "550b05d87644660b2118b2d0c726c36d9a1e3868b1ebe1edaf3e7b02ff373859", "seconds": 0.03}, "workflows": {"built": true, "key": "8228e77217ddc30cbb9df9c7c5e40a202dd9c6d303d87f640300999d86096f1f", "seconds": 2.23}}, "seconds": 3.4, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "ansible-core c337512d", "peak_gib": 0.26, "roots": {"ansible": {"built": true, "key": "f07720a23220c7a78a8d9fee198074a415dac6a349ddecc3b7c4fe439551b6d7", "seconds": 36.61}, "ansible_test": {"built": true, "key": "95e76385a32852a9c9c78b702e8b5bf3d571383cb648e10434cc0f110be3ba32", "seconds": 11.1}}, "seconds": 55.4, "status": "DONE"}

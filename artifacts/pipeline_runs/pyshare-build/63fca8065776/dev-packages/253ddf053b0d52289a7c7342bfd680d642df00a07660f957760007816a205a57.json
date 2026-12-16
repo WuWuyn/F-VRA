@@ -1,0 +1,1 @@
+{"label": "fastapi-event 0.1.3", "peak_gib": 0.05, "roots": {"fastapi_event": {"built": true, "key": "06e3fb0e87fc3f998abc309d06daef50c47ba2e45c97d0b15c1e21a1f51174de", "seconds": 0.11}, "tests": {"built": true, "key": "c90abed2dfe39a29bd1e644af970b001745a79653303277e2a130786c69654de", "seconds": 0.16}}, "seconds": 3.6, "status": "DONE"}

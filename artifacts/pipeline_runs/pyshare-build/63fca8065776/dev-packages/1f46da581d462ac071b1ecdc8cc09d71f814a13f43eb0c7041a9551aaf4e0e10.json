@@ -1,0 +1,1 @@
+{"label": "uvicorn 0.40.0", "peak_gib": 0.06, "roots": {"uvicorn": {"built": true, "key": "4ba0f246b1272d19e4781c0220f8f613a41a1ac21344f7281fd77f4923b620ed", "seconds": 2.29}}, "seconds": 4.2, "status": "DONE"}

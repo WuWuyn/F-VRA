@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-sagemaker 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "db955214e9da51f67bb93d46e1cacccba5d6a2a41130abdc240ad006a2573047", "seconds": 0.16}}, "seconds": 1.3, "status": "DONE"}

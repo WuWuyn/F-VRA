@@ -1,0 +1,1 @@
+{"label": "django-structlog 8c32097b", "peak_gib": 0.05, "roots": {"django_structlog": {"built": true, "key": "fe14fc40d176ea95dafbfddc95a263dce97000386cfa2153541e74c12695f1dd", "seconds": 0.23}}, "seconds": 2.6, "status": "DONE"}

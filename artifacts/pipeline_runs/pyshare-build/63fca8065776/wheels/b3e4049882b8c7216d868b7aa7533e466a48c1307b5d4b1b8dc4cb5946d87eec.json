@@ -1,0 +1,1 @@
+{"label": "django-fernet-encrypted-fields b3e40498", "peak_gib": 0.05, "roots": {"encrypted_fields": {"built": true, "key": "b949b7b2e5eb05ee8b83492a16e888e07aa799850c2357527cd9906436378402", "seconds": 0.05}}, "seconds": 0.6, "status": "DONE"}

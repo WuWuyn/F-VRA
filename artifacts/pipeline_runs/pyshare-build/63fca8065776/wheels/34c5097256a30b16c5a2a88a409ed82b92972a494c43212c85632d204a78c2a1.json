@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-aiohttp-client 34c50972", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "33cb6e30216ae7db6a0eda7b0be89acd41bebc281fc0bd3a6e3d697483bbb9af", "seconds": 0.11}}, "seconds": 1.7, "status": "DONE"}

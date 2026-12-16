@@ -1,0 +1,1 @@
+{"label": "biopython d024ad48", "peak_gib": 0.31, "roots": {"Bio": {"built": true, "key": "e7b797bfd091e35370dd16b5ad5309692609c040104d854c4001c3ebfa6f2ca7", "seconds": 37.58}, "BioSQL": {"built": true, "key": "164cd0b93e2562a324e1f1b510d0d97c1ee9011c36545a3caa2c38782ce97ec1", "seconds": 0.54}}, "seconds": 42.1, "status": "DONE"}

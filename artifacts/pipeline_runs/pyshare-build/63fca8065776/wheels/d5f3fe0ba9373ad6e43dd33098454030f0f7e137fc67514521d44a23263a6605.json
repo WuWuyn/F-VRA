@@ -1,0 +1,1 @@
+{"label": "kedro d5f3fe0b", "peak_gib": 0.07, "roots": {"kedro": {"built": true, "key": "2ce7034ac2869ee696ee71d60ef0d050263899ba5d4dc7591594817f377104a1", "seconds": 3.17}, "kedro_benchmarks": {"built": true, "key": "86e5d7127e7cf1b6cbaf8650333fd0ebb19f80b85e7788bef5694a746353a4cf", "seconds": 0.11}}, "seconds": 5.4, "status": "DONE"}

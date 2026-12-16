@@ -1,0 +1,1 @@
+{"label": "dagster-shared 1a33d66a", "peak_gib": 0.06, "roots": {"dagster_shared": {"built": true, "key": "42c1b090abfe0b49d86bda2e1f92226b3b260c7d0d2227affad6fa3aa45dfdd1", "seconds": 1.21}}, "seconds": 2.2, "status": "DONE"}

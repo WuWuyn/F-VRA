@@ -1,0 +1,1 @@
+{"label": "django-deep-translator 64923e19", "peak_gib": 0.05, "roots": {"django_deep_translator": {"built": true, "key": "d57c109c3a4744697f61caa37cebbe1ca193585ec3f8b401e607f12eb9748863", "seconds": 0.08}, "tests": {"built": true, "key": "2e4a168cb3be5d91f15e6ba25e626539de353a908c0a71495d17191ea0a4852c", "seconds": 0.01}}, "seconds": 0.6, "status": "DONE"}

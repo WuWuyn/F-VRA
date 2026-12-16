@@ -1,0 +1,1 @@
+{"label": "dbt-semantic-interfaces 1b54c06b", "peak_gib": 0.06, "roots": {"dbt_semantic_interfaces": {"built": true, "key": "79e2e2b9cc0a93bbbc54b46891ebfe32f9f78a9439a6dabd20903bd707e4e9b4", "seconds": 2.0}, "dsi_pydantic_shim": {"built": true, "key": "de5d42cb83449cd0f697a0faa2cf8e132e57c25db4525a6f2cf4ff9cf257f300", "seconds": 0.01}}, "seconds": 3.8, "status": "DONE"}

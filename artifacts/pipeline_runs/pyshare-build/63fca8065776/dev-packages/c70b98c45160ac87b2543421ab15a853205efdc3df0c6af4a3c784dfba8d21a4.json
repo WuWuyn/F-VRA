@@ -1,0 +1,1 @@
+{"label": "nvidia-cuda-cupti-cu12 12.8.90", "peak_gib": 0.04, "roots": {"nvidia": {"built": true, "key": "f543a5c93d80259fdd7f48ba3aa11027eba1af93a66822edd0b5e32c4555bca4", "seconds": 0.02}}, "seconds": 1.4, "status": "DONE"}

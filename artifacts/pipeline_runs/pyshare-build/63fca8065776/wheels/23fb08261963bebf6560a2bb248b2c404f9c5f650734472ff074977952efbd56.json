@@ -1,0 +1,1 @@
+{"label": "django-postgres-extra 23fb0826", "peak_gib": 0.06, "roots": {"psqlextra": {"built": true, "key": "2727bf7da43505c22688be48dab65d03b16c711f2612406a30618f908fc21c84", "seconds": 1.08}}, "seconds": 2.4, "status": "DONE"}

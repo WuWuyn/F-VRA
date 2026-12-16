@@ -1,0 +1,1 @@
+{"label": "testcontainers-core 69a8bf2d", "peak_gib": 0.05, "roots": {"testcontainers": {"built": true, "key": "095ec9e9bb48b18d7369934d2696e557618d1f8e68382c39ed6f1f5a901605bb", "seconds": 0.09}, "tests": {"built": true, "key": "1e48af559278dc1a464d7bff8393572dc07ff8b6e932c55f28682258f7e349b7", "seconds": 0.03}}, "seconds": 0.8, "status": "DONE"}

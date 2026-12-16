@@ -1,0 +1,1 @@
+{"label": "opentelemetry-distro bbe568d8", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "c20374609ee5f3b460b959ae7d5ad863d3f1ab78668c534ea05eed546a4974db", "seconds": 0.04}}, "seconds": 0.8, "status": "DONE"}

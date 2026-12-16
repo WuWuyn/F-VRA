@@ -1,0 +1,1 @@
+{"label": "chromadb f2f5d0be", "peak_gib": 0.13, "roots": {"chromadb": {"built": true, "key": "4da6c6b02fbd77a46b6d15d9ba4f8b90893451858d12cb0230c7e739590de493", "seconds": 9.24}, "chromadb_rust_bindings": {"built": true, "key": "ce0248e1163a8e96093ee29fe593aa34bdd2b7fbfef5d29ab8ac879e8633bfe6", "seconds": 0.01}}, "seconds": 12.0, "status": "DONE"}

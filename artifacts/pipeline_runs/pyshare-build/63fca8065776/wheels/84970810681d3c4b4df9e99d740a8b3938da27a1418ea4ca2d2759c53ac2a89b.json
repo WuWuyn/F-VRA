@@ -1,0 +1,1 @@
+{"label": "django-cookie-law 84970810", "peak_gib": 0.05, "roots": {"cookielaw": {"built": true, "key": "61f69a6a9564393bb3582883ff063851d0c78f1db3dc5268d2ecc7b73588359b", "seconds": 0.03}, "tests": {"built": true, "key": "e8d832a66205ee86c81a15a58858d57a49809367539b12fbe192e7f8e23cccca", "seconds": 0.03}}, "seconds": 0.7, "status": "DONE"}

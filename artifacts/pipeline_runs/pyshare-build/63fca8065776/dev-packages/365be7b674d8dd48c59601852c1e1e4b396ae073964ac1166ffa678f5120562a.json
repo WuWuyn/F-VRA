@@ -1,0 +1,1 @@
+{"label": "opentelemetry-sdk 1.39.0", "peak_gib": 0.06, "roots": {"opentelemetry": {"built": true, "key": "c1ce557016b49cfa8143002000cdc78232691cd212cecae0e08224be52f767ff", "seconds": 2.82}}, "seconds": 6.0, "status": "DONE"}

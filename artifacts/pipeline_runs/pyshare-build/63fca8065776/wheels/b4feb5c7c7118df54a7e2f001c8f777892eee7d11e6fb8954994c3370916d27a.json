@@ -1,0 +1,1 @@
+{"label": "django-filer b4feb5c7", "peak_gib": 0.06, "roots": {"filer": {"built": true, "key": "6d52855f1ec3889cc4be5cfe2a663373ac6b188acb9be2543469557d0324a2f3", "seconds": 1.22}, "tests": {"built": true, "key": "8af083dfadc3d39dc1c6aeb14166c2f6d32db2ff04fd28b166508ada9021d24a", "seconds": 0.64}}, "seconds": 3.3, "status": "DONE"}

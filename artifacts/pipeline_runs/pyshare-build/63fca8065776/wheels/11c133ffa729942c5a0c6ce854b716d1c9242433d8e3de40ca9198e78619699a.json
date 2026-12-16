@@ -1,0 +1,1 @@
+{"label": "dagster-pipes 11c133ff", "peak_gib": 0.05, "roots": {"dagster_pipes": {"built": true, "key": "e23092fbd09a97aa4c140d90a62309f0d51eac1a50d2ebd3e09562f5396e4315", "seconds": 0.3}}, "seconds": 0.8, "status": "DONE"}

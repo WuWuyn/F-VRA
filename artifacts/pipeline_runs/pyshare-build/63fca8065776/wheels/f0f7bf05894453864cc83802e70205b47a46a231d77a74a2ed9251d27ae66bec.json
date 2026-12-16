@@ -1,0 +1,1 @@
+{"label": "pylint-celery f0f7bf05", "peak_gib": 0.04, "roots": {"pylint_celery": {"built": true, "key": "cb7c85d472896ca8efe5002fe7606f1db2edffcd25f524d42f4f75e99787130b", "seconds": 0.03}}, "seconds": 0.8, "status": "DONE"}

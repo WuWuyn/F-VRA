@@ -1,0 +1,1 @@
+{"label": "pytorch-lightning 0bfbbd3a", "peak_gib": 0.11, "roots": {"lightning_fabric": {"built": true, "key": "23f284874c6f7475a7ba1d68fe651e2ecddb57bd973460e432f69d816fb22c47", "seconds": 3.44}, "pytorch_lightning": {"built": true, "key": "3722f4564a0c22095b13eb1ffe6e50cc1ebdefb483ce70cdf7d56583dc83f707", "seconds": 8.64}}, "seconds": 15.5, "status": "DONE"}

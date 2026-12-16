@@ -1,0 +1,1 @@
+{"label": "opentelemetry-exporter-gcp-monitoring b6740cba", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "cf4b483e12ae636ee0697ca361245d896634f5e68d06b68bcb02dd24b1e74871", "seconds": 0.07}}, "seconds": 0.7, "status": "DONE"}

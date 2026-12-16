@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-vertexai 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "62904fbe075eb633a01c1d73cc336df46e8906486f9b681f2cd5d440b3675e8c", "seconds": 0.25}}, "seconds": 1.4, "status": "DONE"}

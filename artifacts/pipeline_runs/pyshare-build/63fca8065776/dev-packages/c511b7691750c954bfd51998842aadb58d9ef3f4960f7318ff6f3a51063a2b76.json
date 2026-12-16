@@ -1,0 +1,1 @@
+{"label": "multiprocess 0.70.19", "peak_gib": 0.06, "roots": {"_multiprocess": {"built": true, "key": "264d8d4162b870e14b92a0d645c4e9eebe40ebc43fc3dd065e1035eee166b828", "seconds": 0.05}, "multiprocess": {"built": true, "key": "43b0a2d58766faa0118fa65f66cdf599421e8f6203b0e7da2c3ef1e1f4776584", "seconds": 4.08}}, "seconds": 6.5, "status": "DONE"}

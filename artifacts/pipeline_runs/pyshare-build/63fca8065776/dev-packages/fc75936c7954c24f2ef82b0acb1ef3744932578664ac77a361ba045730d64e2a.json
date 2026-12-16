@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-milvus 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "246a1da0dab567a8959477a41819e408af9f3233923111c074c2250e5c561f5b", "seconds": 0.15}}, "seconds": 1.2, "status": "DONE"}

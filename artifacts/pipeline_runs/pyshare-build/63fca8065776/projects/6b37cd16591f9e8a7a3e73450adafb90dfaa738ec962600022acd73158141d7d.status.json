@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 2296, "label": "Aurora-Admin-Panel/backend", "packages": 82, "packages_built_here": 0, "packages_over_budget": ["ansible_collections"], "peak_gib": 1.13, "seconds": 176.4, "status": "DONE", "unreadable_files": []}

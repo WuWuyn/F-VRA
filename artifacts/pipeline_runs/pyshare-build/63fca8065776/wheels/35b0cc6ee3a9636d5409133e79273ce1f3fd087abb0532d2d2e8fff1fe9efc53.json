@@ -1,0 +1,1 @@
+{"label": "nvidia-cuda-nvrtc-cu12 35b0cc6e", "peak_gib": 0.07, "roots": {"nvidia": {"built": false, "key": "0ad80ab8282ae1d42754c4089c6406894a14fd7f301ea8b6983d888ed2212ba1", "seconds": 0.01}}, "seconds": 0.9, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "async-lru ab95404d", "peak_gib": 0.04, "roots": {"async_lru": {"built": true, "key": "c794bd31c3f0e5be762aa74a62cba034ea60bf8d9f3dc0b0581f712b16a32c4f", "seconds": 0.12}}, "seconds": 1.7, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "pyobjc-framework-exceptionhandling 3d5cf824", "peak_gib": 0.05, "roots": {"ExceptionHandling": {"built": true, "key": "b7fd6310df9376b66105a814a4251dce96af5c7a0643dc93b57220fb9bf7d8c4", "seconds": 0.03}, "PyObjCTools": {"built": true, "key": "0f6c72367efef6c833ac1e802ff2c573f60da29cb46c4c125995b9cf1af3852b", "seconds": 0.05}}, "seconds": 1.8, "status": "DONE"}

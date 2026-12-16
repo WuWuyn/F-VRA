@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-bedrock 0.49.6", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "2e515fb4830c11abc4f2e21b697d262ce566af5cced95d0d0b05faa4008293fc", "seconds": 0.7}}, "seconds": 2.0, "status": "DONE"}

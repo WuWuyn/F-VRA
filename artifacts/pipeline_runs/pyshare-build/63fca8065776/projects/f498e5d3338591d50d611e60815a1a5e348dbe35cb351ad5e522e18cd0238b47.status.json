@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 526, "label": "Filpill/chess_analysis", "packages": 104, "packages_built_here": 1, "packages_over_budget": ["_plotly_utils", "plotly"], "peak_gib": 0.3, "seconds": 217.6, "status": "DONE", "unreadable_files": []}

@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-openai-agents 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "6090cc0df5dfb7584c9d93d3322e545e026f9681a2707869052edc15bde22cf4", "seconds": 0.22}}, "seconds": 1.2, "status": "DONE"}

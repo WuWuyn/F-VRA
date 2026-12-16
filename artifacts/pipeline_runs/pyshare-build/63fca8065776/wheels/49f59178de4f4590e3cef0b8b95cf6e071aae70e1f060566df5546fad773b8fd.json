@@ -1,0 +1,1 @@
+{"label": "opentelemetry-exporter-prometheus 49f59178", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "8f353d0642017336367250ee3bef72f6a4014697c577bb1371551668f7e4d135", "seconds": 0.1}}, "seconds": 1.6, "status": "DONE"}

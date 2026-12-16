@@ -1,0 +1,1 @@
+{"label": "nvidia-cusolver-cu12 11.7.3.90", "peak_gib": 0.04, "roots": {"nvidia": {"built": true, "key": "f9943a88f235c65b59d882e79d4c1b1cd9b61925aea31cce8e0d3923b5c97c91", "seconds": 0.02}}, "seconds": 1.4, "status": "DONE"}

@@ -4,3 +4,8 @@
 /vendor/pyflow/** -text
 # Exported step outputs are hashed in their index.json.
 /experiments/reachability_pipeline/results/reachability-v16/** -text
+# Released data sets and the evaluation runs behind the report: byte-exact, hashed in their manifests.
+/artifacts/datasets/** -text
+/artifacts/pipeline_runs/evaluation-v16-20261214/** -text
+/artifacts/pipeline_runs/pyshare-build/63fca8065776/** -text
+/experiments/vf/** -text

@@ -1,0 +1,1 @@
+{"label": "djangocms-text-ckeditor e78f4e32", "peak_gib": 0.05, "roots": {"djangocms_text_ckeditor": {"built": true, "key": "bdb329a03ff8e9be8b27a7188be90cfe50dc307ca64065a1a6485617f403259b", "seconds": 0.35}, "tests": {"built": true, "key": "16aa95e44b15268ed8f0e9ce869b4a3f2b4b33720c9abababc19e58f716519a8", "seconds": 0.02}}, "seconds": 1.2, "status": "DONE"}

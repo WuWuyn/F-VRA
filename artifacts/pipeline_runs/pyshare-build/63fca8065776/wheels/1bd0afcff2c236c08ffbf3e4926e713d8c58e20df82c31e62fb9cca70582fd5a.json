@@ -1,0 +1,1 @@
+{"label": "testcontainers-postgres 1bd0afcf", "peak_gib": 0.05, "roots": {"testcontainers": {"built": true, "key": "fb05e2394e05c5e729a2d786450e72cb30c97a822ffec8e16ebc6585127222ef", "seconds": 0.03}, "tests": {"built": true, "key": "3ad33be2e93ea4886e45fc754d4d61161003ea1d5892cad07980b4e0ad866abf", "seconds": 0.02}}, "seconds": 0.8, "status": "DONE"}

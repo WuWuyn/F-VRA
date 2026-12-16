@@ -1,0 +1,1 @@
+{"label": "django-tempus-dominus f449e0e4", "peak_gib": 0.05, "roots": {"tempus_dominus": {"built": true, "key": "58ca4f4b8a4ac8580472d39501c90a071d3fcfa4ca1d0b652c3f92c985dae3b8", "seconds": 0.04}, "tests": {"built": true, "key": "711e3d27d08b1e3c76015b584f8c3e4e277789dbb52fd22b59bee0b3fd32015d", "seconds": 0.03}}, "seconds": 0.6, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-lancedb 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "5227a59fbd87e2219569f0b251121be6a4427054abcc3fcdd255e69c208215bb", "seconds": 0.07}}, "seconds": 1.3, "status": "DONE"}

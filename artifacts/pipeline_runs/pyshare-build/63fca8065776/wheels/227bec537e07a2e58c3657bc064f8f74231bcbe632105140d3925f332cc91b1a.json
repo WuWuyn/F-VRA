@@ -1,0 +1,1 @@
+{"label": "dagster-dbt 227bec53", "peak_gib": 0.06, "roots": {"dagster_dbt": {"built": true, "key": "4c87371a7e71966fa7f3b3a96e23c5bb503cb3daaa877ea5ae0d9d1830b57bba", "seconds": 1.77}}, "seconds": 3.0, "status": "DONE"}

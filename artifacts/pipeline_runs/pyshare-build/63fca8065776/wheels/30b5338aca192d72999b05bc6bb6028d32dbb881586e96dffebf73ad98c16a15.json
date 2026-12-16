@@ -1,0 +1,1 @@
+{"label": "mssql-django 30b5338a", "peak_gib": 0.05, "roots": {"mssql": {"built": true, "key": "e15b5c975dbffd70d7000f678243f8194fb92936427f296032e093ec5699851f", "seconds": 0.99}, "testapp": {"built": true, "key": "b91da24dcbc8359cd7d70e0e4119bae78e74c98bdbe5a95e19b92b9fc34cdedb", "seconds": 0.1}}, "seconds": 2.9, "status": "DONE"}
