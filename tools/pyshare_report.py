@@ -140,7 +140,7 @@ def main() -> None:
     # A tool that fails on hard repositories looks better than it is, so compare on its own successes too.
     text += ["", "## Chỉ trên các repo mà từng baseline chạy xong", "", HEADER]
     result["common"] = {}
-    for name in ("pyflow", "pycg", "pycg-patched"):
+    for name in ("pyflow", "pycg"):
         if name not in tools:
             continue
         done = {key for value in ev.load_answers(tools[name]).values()
@@ -151,13 +151,18 @@ def main() -> None:
                 row = result["common"][name][other] = ev.score(tools[other], truth, done, bootstrap=False)
                 text.append(accuracy_row(f"{other} (repo {name} chạy xong, n={row['queries']})", row))
     result["baseline_runs"] = {}
-    for name in ("pyflow", "pycg", "pycg-patched"):
+    kinds = ("DONE", "ERROR", "TIMEOUT", "MEMORY_LIMIT", "NO_ENTRY_POINT")
+    text += ["", "## Baseline chạy ra sao (số repo)", "", "| Công cụ | " + " | ".join(kinds) + " |",
+             "|---|" + "---:|" * len(kinds)]
+    for name in ("pyflow", "pycg"):
         if name in tools:
             runs = list(ev.load_answers(tools[name]).values())
             result["baseline_runs"][name] = {
                 "repos": len(runs), "status": dict(Counter(row["status"] for row in runs)),
                 "seconds": quantiles([row.get("total_seconds", 0) for row in runs]),
                 "peak_gib": quantiles([row.get("peak_gib", 0) for row in runs])}
+            counts = result["baseline_runs"][name]["status"]
+            text.append(f"| {name} | " + " | ".join(str(counts.get(kind, 0)) for kind in kinds) + " |")
 
     cost = costs(store, tools[main_name], cases)
     cold = cost.pop("cold")

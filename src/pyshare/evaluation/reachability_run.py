@@ -75,7 +75,8 @@ def _archive_sources(data: bytes, prefix: str = "", *, wheel: bool = False) -> t
     return sources, native
 
 
-def _stage(scope: dict, capture_root: Path, destination: Path) -> tuple[dict, dict[str, str]]:
+def _stage(scope: dict, capture_root: Path, destination: Path, *, first_wins: bool = False) -> tuple[dict, dict[str, str]]:
+    """first_wins: of two wheels that ship different content under one path, the first listed keeps it."""
     application, native = _archive_sources(
         _artifact_bytes(capture_root, Artifact.model_validate(scope["project_archive"])), scope["application_prefix"],
     )
@@ -89,7 +90,7 @@ def _stage(scope: dict, capture_root: Path, destination: Path) -> tuple[dict, di
             if key in occupied:
                 continue  # the application shadows a package file, as on sys.path
             if key in contents:
-                if contents[key] != data:
+                if contents[key] != data and not first_wins:
                     raise ValueError(f"overlapping source paths in scope {scope['scope_id']}")
                 continue  # the same file from two packages, such as a namespace __init__.py
             contents[key] = data

@@ -16,7 +16,7 @@ from packaging.utils import canonicalize_name, canonicalize_version
 
 import build_reachability as build
 
-OUT = build.RUNS / "evaluation-v15-20261214"
+OUT = build.DATA["out"]
 SCAN = build.RUNS / "sca-four-v15-20261213"
 
 

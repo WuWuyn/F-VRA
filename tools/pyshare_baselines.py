@@ -1,8 +1,7 @@
 """Run PyCG and PyFlow once per repository and answer all its queries from that graph.
 
-  python tools/pyshare_baselines.py pyflow --jobs 3 --timeout 900
+  python tools/pyshare_baselines.py pyflow --jobs 3
   python tools/pyshare_baselines.py pycg
-  python tools/pyshare_baselines.py pycg-patched
 
 Both tools get the application and the sliced package set (packages that hold a
 vulnerable function, and their dependents), the same entry points and the same
@@ -23,8 +22,8 @@ import time
 
 import build_reachability as build
 
-OUT = build.RUNS / "evaluation-v15-20261214"
-PYTHON = OUT / "baseline-env/Scripts/python.exe"
+OUT = build.DATA["out"]
+PYTHON = build.DATASETS["v15"]["out"] / "baseline-env/Scripts/python.exe"  # one environment for every data set
 ITERATIONS = {"pyflow_iterations": 50_000, "pycg_iterations": 256}
 
 
@@ -33,7 +32,7 @@ def worker() -> None:
     from pyshare.evaluation import reachability_worker
 
     backend, source, request = sys.argv[2:]
-    if backend.startswith("pycg"):
+    if backend == "pycg":
         # The repository's own wrapper finds modules by path, so it takes the name "app."
         # that PyCG tries last for "from . import x" as a new module and analyses the
         # package again without end. Python's import refuses that name, and so do we.
@@ -41,57 +40,14 @@ def worker() -> None:
         sys.modules["pycg"] = PyCG
         from pycg.machinery import imports
 
-        patched = backend == "pycg-patched"
-
         def install(manager, load):
             def checked(mod_name, package):
                 if mod_name.strip(".") and mod_name.endswith("."):
-                    if not patched:
-                        raise ImportError(f"No module named {mod_name!r}")
-                    mod_name = mod_name.rstrip(".")
+                    raise ImportError(f"No module named {mod_name!r}")
                 return load(mod_name, package)
             manager.__dict__["_load"] = checked
 
         imports.ImportManager._do_import = property(lambda manager: manager.__dict__["_load"], install)
-    if backend == "pycg-patched":
-        # PyCG 0.0.8 itself stops on ordinary code in three ways: it forgets positional-only
-        # parameters when it pairs defaults with names, it needs deep recursion, and one
-        # file that Python 3 cannot parse (or that starts with a byte order mark) ends the run.
-        sys.setrecursionlimit(20_000)
-        import ast
-        import symtable
-
-        parse, table = ast.parse, symtable.symtable
-
-        def lenient_table(code, filename, compile_type):
-            try:
-                return table(code.removeprefix("\ufeff"), filename, compile_type)
-            except (SyntaxError, ValueError):
-                return table("", filename, compile_type)
-
-        symtable.symtable = lenient_table
-
-        def lenient(source, *rest, **options):
-            try:
-                return parse(source.removeprefix("\ufeff") if isinstance(source, str) else source, *rest, **options)
-            except (SyntaxError, ValueError):
-                return ast.Module(body=[], type_ignores=[])
-
-        ast.parse = lenient
-        from pycg.processing import preprocessor
-
-        pair = preprocessor.PreProcessor._get_fun_defaults
-
-        def complete(self, node):
-            held = node.args.args
-            node.args.args = [*node.args.posonlyargs, *held]
-            try:
-                return pair(self, node)
-            finally:
-                node.args.args = held
-
-        preprocessor.PreProcessor._get_fun_defaults = complete
-        backend = "pycg"
     if backend == "pyflow":
         # The shared entry points also name functions of packages outside this repository's
         # slice. PyFlow rejects the whole run for one unknown name, so keep the known ones.
@@ -123,7 +79,7 @@ def one(project: dict, queries: list[dict], backend: str, args) -> dict:
     with TemporaryDirectory(prefix="psl-", ignore_cleanup_errors=True) as folder:
         source, started = Path(folder) / "s", time.perf_counter()
         try:
-            _stage(scope, args.workspace, source)
+            _stage(scope, args.workspace, source, first_wins=True)  # as the sources the labels were drafted on
         except ValueError as error:
             if (not str(error).startswith("more than one application source for module ")
                     or not resolve_package_shadows(source, scope.get("root_files", {}))):
@@ -160,7 +116,7 @@ def one(project: dict, queries: list[dict], backend: str, args) -> dict:
                 peak, used = max(peak, total), max(used, spent)
                 if total > args.memory_gib * 2**30:
                     status = "MEMORY_LIMIT"
-                elif used > args.timeout or time.perf_counter() - started > 4 * args.timeout:
+                elif used > args.timeout or time.perf_counter() - started > 3 * args.timeout:
                     status = "TIMEOUT"
                 if status:
                     for each in (*process.children(recursive=True), process):
@@ -209,16 +165,16 @@ def main() -> None:
     import pyshare_eval
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("backend", choices=("pycg", "pycg-patched", "pyflow"))
+    parser.add_argument("backend", choices=("pycg", "pyflow"))
     parser.add_argument("--jobs", type=int, default=3)
-    parser.add_argument("--timeout", type=float, default=900)
+    parser.add_argument("--timeout", type=float, default=600, help="processor seconds per repository")
     parser.add_argument("--memory-gib", type=float, default=10)
     parser.add_argument("--repo", nargs="*")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--retry-errors", action="store_true")
     args = parser.parse_args()
-    options = argparse.Namespace(inputs=build.INPUTS, workspace=build.RUNS / "reachability-v15", slice=True,
-                                 entry_points=build.RUNS / "path-review-v15/entrypoints-2026-12-14b.jsonl")
+    options = argparse.Namespace(inputs=build.INPUTS, workspace=build.DATA["workspace"], slice=True,
+                                 entry_points=build.DATA["entry_points"])
     args.workspace = options.workspace
     projects, wheels = build.load(options)
     starts = {row["repo_id"]: row for row in build.lines(options.entry_points)}
@@ -231,11 +187,6 @@ def main() -> None:
         output = folder / f"{project['repo'].replace('/', '__')}.json"
         if output.is_file() and args.retry_errors and build.read_json(output)["status"] == "ERROR":
             output.unlink()
-        if args.backend == "pycg-patched" and not output.is_file():
-            # The patches only matter where the released version stops with an error.
-            first = folder.with_name("pycg") / output.name
-            if first.is_file() and build.read_json(first)["status"] != "ERROR":
-                build.write_json(output, build.read_json(first) | {"copied_from": "pycg"})
         if not output.is_file() and (not args.repo or project["repo"] in args.repo):
             work.append((sum(wheels[sha]["bytes"] for sha in project["wheels"]), project, output))
     work.sort(key=lambda item: item[0])  # small repositories first

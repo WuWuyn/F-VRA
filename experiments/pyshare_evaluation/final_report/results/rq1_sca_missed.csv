@@ -1,0 +1,5 @@
+tool,reachable_without_alert,not_scanned
+OSV-Scanner,4,4
+pip-audit,9,4
+Semgrep SC,13,4
+Snyk,6,4

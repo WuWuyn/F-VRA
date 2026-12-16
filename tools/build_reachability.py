@@ -13,6 +13,9 @@ workspace with the same package sources reuses them.
 Every installed package is built. --slice keeps only packages that hold a
 vulnerable function and the packages that depend on them; a callback can pass
 through a package outside that slice, so it is a comparison, not the default.
+--merge keeps that slice and every package with an entry point at their exact
+versions, and lets the releases X.Y.* of any other package share one build.
+The choice is stored once in merged.json, so later runs use the same wheels.
 
 A graph holds direct calls, not the transitive closure, and every call PyShare
 could not resolve. Linking and queries read it; they never rebuild it.
@@ -42,7 +45,18 @@ from zipfile import ZipFile
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "src")]
 RUNS = REPO / "artifacts/pipeline_runs"
-INPUTS = RUNS / "measurement-v15-20261213/aggregate-1240/inputs"
+# The data set of every evaluation tool; PYSHARE_DATASET=v16 selects the full environments.
+DATASETS = {
+    "v15": {"workspace": RUNS / "reachability-v15", "inputs": RUNS / "measurement-v15-20261213/aggregate-1240/inputs",
+            "entry_points": RUNS / "path-review-v15/entrypoints-2026-12-14b.jsonl",
+            "out": RUNS / "evaluation-v15-20261214"},
+    "v16": {"workspace": RUNS / "reachability-v16", "inputs": RUNS / "evaluation-v16-20261214/inputs",
+            "entry_points": RUNS / "evaluation-v16-20261214/inputs/entrypoints.jsonl",
+            "out": RUNS / "evaluation-v16-20261214"},
+}
+DATASET = os.environ.get("PYSHARE_DATASET", "v15")
+DATA = DATASETS[DATASET]
+INPUTS = DATA["inputs"]
 # Sources whose code decides what a summary or an application graph contains.
 ENGINE = ("analysis/callgraph", "core/models.py", "core/config.py")
 FORMAT = "direct-graph-1"  # change when graph_of() or install_speedups() changes
@@ -101,6 +115,50 @@ def wheel_facts(path: Path) -> tuple[set[str], int]:
     return needs, size
 
 
+def release_line(name: str, path: Path) -> tuple:
+    """Package and X.Y of its version; an unusual version stays alone."""
+    from packaging.version import InvalidVersion, Version
+
+    with ZipFile(path) as archive:
+        metadata = [item for item in archive.namelist() if item.endswith(".dist-info/METADATA") and item.count("/") == 1]
+        text = BytesHeaderParser().parsebytes(archive.read(metadata[0])).get("Version", "") if metadata else ""
+    try:
+        version = Version(text)
+    except InvalidVersion:
+        return (name, path.name), None
+    return (name, version.epoch, (*version.release, 0)[:2]), version
+
+
+def merge_releases(args, projects: list[dict], refs: dict[str, str], exact: dict[str, set[str]]) -> None:
+    """Replace wheels outside the exact ones by one wheel of the same package and X.Y."""
+    stored = DATA["out"] / "merged.json"
+    if not stored.is_file():
+        names = {ref["sha256"]: canonical(name) for project in projects
+                 for name, ref in project["scope"]["package_wheels"].items()}
+        with ThreadPoolExecutor(8) as pool:
+            line = dict(zip(names, pool.map(lambda sha: release_line(names[sha], args.workspace / refs[sha]), names)))
+        kept = set().union(*exact.values())
+        ledger = args.store / engine_id() / "wheels"
+        built = {sha for sha in names if (ledger / f"{sha}.json").is_file()
+                 and read_json(ledger / f"{sha}.json")["status"] == "DONE"}
+        groups = defaultdict(list)
+        for sha in names:
+            groups[line[sha][0]].append(sha)
+        # Needed anyway, then built already, then the newest release.
+        chosen = {key: max(group, key=lambda sha: (sha in kept, sha in built, line[sha][1] is not None and line[sha][1], sha))
+                  for key, group in groups.items()}
+        write_json(stored, {"rule": "X.Y", "projects": {project["repo"]: {
+            sha: chosen[line[sha][0]] for sha in project["wheels"]
+            if sha in line and sha not in exact[project["repo"]] and chosen[line[sha][0]] != sha} for project in projects}})
+    moves = read_json(stored)["projects"]
+    for project in projects:
+        move = moves[project["repo"]]
+        project["wheels"] = sorted({move.get(sha, sha) for sha in project["wheels"]})
+        project["scope"] = project["scope"] | {"wheels": [
+            ref | {"sha256": move[ref["sha256"]], "path": refs[move[ref["sha256"]]]} if ref["sha256"] in move else ref
+            for ref in project["scope"]["wheels"]]}
+
+
 def load(args) -> tuple[list[dict], dict[str, dict]]:
     """Scopes with ready queries and their selected wheels; every selected wheel once."""
     scopes = {row["scope_id"]: row for row in lines(args.inputs / "source_scopes.jsonl")}
@@ -112,7 +170,7 @@ def load(args) -> tuple[list[dict], dict[str, dict]]:
     refs = {ref["sha256"]: ref["path"] for key in queries for ref in scopes[key]["wheels"]}
     with ThreadPoolExecutor(8) as pool:
         facts = dict(zip(refs, pool.map(lambda path: wheel_facts(args.workspace / path), refs.values())))
-    projects, wheels = [], {}
+    projects, wheels, exact, vulnerable_wheels = [], {}, {}, set()
     for key, rows in sorted(queries.items()):
         scope = scopes[key]
         installed = {canonical(name): ref["sha256"] for name, ref in scope["package_wheels"].items()}
@@ -126,17 +184,21 @@ def load(args) -> tuple[list[dict], dict[str, dict]]:
             selected |= more
         chosen = ({installed[name] for name in selected} if args.slice
                   else {ref["sha256"] for ref in scope["wheels"]})
-        for sha in chosen:
-            row = wheels.setdefault(sha, {"sha256": sha, "path": refs[sha], "bytes": facts[sha][1],
-                                          "has_vf": False, "repos": 0})
-            row["repos"] += 1
-        for name in vulnerable:
-            wheels[installed[name]]["has_vf"] = True
+        vulnerable_wheels |= {installed[name] for name in vulnerable}
         starts = roots[rows[0]["repo_id"]]
+        hosts = {canonical(row["distribution"]) for row in scope.get("package_roots", {}).values()}
+        exact[rows[0]["repo"]] = {installed[name] for name in selected | hosts if name in installed}
         projects.append({"scope": scope, "repo": rows[0]["repo"], "repo_id": rows[0]["repo_id"],
                          "wheels": sorted(chosen), "queries": len(rows),
                          "entry_points": starts["entry_points"],
                          "package_roots": sorted(starts["package_roots"])})
+    if getattr(args, "merge", False):
+        merge_releases(args, projects, refs, exact)
+    for project in projects:
+        for sha in project["wheels"]:
+            row = wheels.setdefault(sha, {"sha256": sha, "path": refs[sha], "bytes": facts[sha][1],
+                                          "has_vf": sha in vulnerable_wheels, "repos": 0})
+            row["repos"] += 1
     for name, sha in ((n, r["sha256"]) for p in projects for n, r in p["scope"]["package_wheels"].items()):
         if sha in wheels:
             wheels[sha]["name"] = canonical(name)
@@ -237,12 +299,31 @@ def graph_of(path: Path, folder: Path) -> dict:
 
 
 def write_facts(store: Path, key: str, path: Path, folder: Path) -> None:
-    """Syntax facts of one import root, next to its graph; they need no engine."""
+    """Syntax facts of one import root, next to its graph; they need no engine. T1 reads only these."""
     from pyshare_facts import FACTS_FORMAT, facts_below
 
     target = store.parent / FACTS_FORMAT / f"{key}.json.gz"
     if not target.is_file():
         write_json(target, facts_below(path, folder))
+
+
+def root_groups(files: dict[str, bytes]) -> dict[str, dict[str, bytes]]:
+    """The sources of a wheel by import root, in the order and choice of import_roots()."""
+    folders = {name.partition("/")[0] for name in files if "/" in name}
+    groups = defaultdict(dict)
+    for name in sorted(files, key=lambda name: name.lower().split("/")):
+        top = name.partition("/")[0]
+        if top in folders or top.removesuffix(".py") not in folders:
+            groups[top][name] = files[name]
+    return groups
+
+
+def group_key(top: str, held: dict[str, bytes]) -> str:
+    """root_key() of a group that root_groups() made."""
+    digest = hashlib.sha256(Path(top).stem.encode() + b"\0")
+    for name, data in held.items():
+        digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
+    return digest.hexdigest()
 
 
 def facts_of_source(task: tuple[str, str]) -> tuple[str, str]:
@@ -260,18 +341,8 @@ def facts_of_source(task: tuple[str, str]) -> tuple[str, str]:
             files = _archive_sources(path.read_bytes(), wheel=True)[0]
         else:
             files = {file.relative_to(path).as_posix(): file.read_bytes() for file in path.rglob("*.py")}
-        # The order and the choice of import roots are those of import_roots() and root_key().
-        folders = {name.partition("/")[0] for name in files if "/" in name}
-        groups = defaultdict(dict)
-        for name in sorted(files, key=lambda name: name.lower().split("/")):
-            top = name.partition("/")[0]
-            if top in folders or top.removesuffix(".py") not in folders:
-                groups[top][name] = files[name]
-        for top, held in groups.items():
-            digest = hashlib.sha256(Path(top).stem.encode() + b"\0")
-            for name, data in held.items():
-                digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
-            target = Path(store).parent / FACTS_FORMAT / f"{digest.hexdigest()}.json.gz"
+        for top, held in root_groups(files).items():
+            target = Path(store).parent / FACTS_FORMAT / f"{group_key(top, held)}.json.gz"
             if not target.is_file():
                 write_json(target, facts_of(held))
         return source, ""
@@ -334,18 +405,25 @@ def _wheel_names(path: Path) -> list[str]:
 
 
 def build_graphs(folder: Path, store: Path, skipped: set[str] = frozenset()) -> dict[str, dict]:
-    """Build or reuse the graph of every import root below folder."""
+    """Build or reuse the syntax facts and the graph of every import root below folder.
+
+    Facts come first: a root in skipped, whose graph went over its limits, keeps its facts,
+    which are all that T1 reads, and stays without a graph."""
     rows = {}
     for name, path in import_roots(folder).items():
-        if name in skipped:
-            continue
         key = root_key(name, path)
+        started = time.perf_counter()
+        write_facts(store, key, path, folder)
+        facts = round(time.perf_counter() - started, 2)
+        if name in skipped:
+            rows[name] = {"key": key, "built": False, "graph": False, "facts_seconds": facts, "seconds": facts}
+            continue
         target = store / "graphs" / f"{key}.json.gz"
-        started, built = time.perf_counter(), not target.is_file()
+        built = not target.is_file()
         if built:
             write_json(target, graph_of(path, folder))
-        write_facts(store, key, path, folder)
-        rows[name] = {"key": key, "built": built, "seconds": round(time.perf_counter() - started, 2)}
+        rows[name] = {"key": key, "built": built, "graph": True, "facts_seconds": facts,
+                      "seconds": round(time.perf_counter() - started, 2)}
     return rows
 
 
@@ -377,7 +455,8 @@ def build_project(request: dict, scratch: Path) -> dict:
     scope = project["scope"]
     scope = scope | {"wheels": [ref for ref in scope["wheels"] if ref["sha256"] in selected]}
     try:
-        _stage(scope, Path(request["workspace"]), source)
+        # The labels were drafted on sources where the first listed wheel keeps a contested path.
+        _stage(scope, Path(request["workspace"]), source, first_wins=True)
     except ValueError as error:
         # Raised after staging; a module next to a package of the same name is resolvable.
         if (not str(error).startswith("more than one application source for module ")
@@ -402,6 +481,7 @@ def build_project(request: dict, scratch: Path) -> dict:
         "scope_id": scope["scope_id"], "repo": project["repo"], "repo_id": project["repo_id"],
         "wheels": project["wheels"], "application": key,
         "packages": {name: row["key"] for name, row in packages.items()},
+        "packages_without_graph": sorted(name for name, row in packages.items() if not row["graph"]),
         "entry_points": sorted(starts), "package_roots": project["package_roots"],
         "unmatched_entry_points": sorted(starts - set(project["package_roots"]) - known),
     })
@@ -456,6 +536,11 @@ def worker(request_path: Path) -> None:
     install_speedups()
     scratch = request_path.parent
     install_source_guard(scratch / "source")
+    if os.name == "nt":
+        # Some packages, such as msgraph-sdk, hold files whose full path passes the 260 characters
+        # Windows allows without long paths turned on; the \\?\ form has no such limit.
+        scratch = Path("\\\\?\\" + str(scratch.resolve()))
+        install_source_guard(scratch / "source")
     with open(os.devnull, "w") as quiet, redirect_stdout(quiet):
         build = {"wheel": build_wheel, "project": build_project,
                  "folder": build_folder, "dev": build_dev}[request["kind"]]
@@ -529,7 +614,7 @@ def clock(seconds: float) -> str:
 
 
 def run_units(units: list[dict], args) -> None:
-    """units: label, weight, big, ledger and request. Big ones share a single lane."""
+    """units: label, weight, big, ledger and request. Big ones start in --big-jobs lanes."""
     import psutil
 
     waiting, finished, broken = [], 0, 0
@@ -592,7 +677,7 @@ def run_units(units: list[dict], args) -> None:
                       f"left ~{clock(elapsed * (total - spent) / spent)}"
                       + (f"\n    {row['error']}" if "error" in row else ""), flush=True)
 
-    threads = [threading.Thread(target=lane, args=(number == 0,)) for number in range(args.jobs)]
+    threads = [threading.Thread(target=lane, args=(number < args.big_jobs,)) for number in range(args.jobs)]
     for thread in threads:
         thread.start()
     try:
@@ -644,17 +729,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=("plan", "wheels", "facts", "projects", "status"))
     parser.add_argument("--slice", action="store_true", help="only vulnerable packages and their dependents")
+    parser.add_argument("--merge", action="store_true", help="one build for the releases X.Y.* of a package outside the slice")
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--big-jobs", type=int, default=1, help="how many of the jobs take big wheels first")
     parser.add_argument("--timeout", type=float, default=900, help="seconds per wheel or project")
     parser.add_argument("--memory-gib", type=float, default=10, help="memory per wheel or project")
     parser.add_argument("--free-gib", type=float, default=4, help="wait to start another unit below this free memory")
     parser.add_argument("--retry", action="store_true", help="build failed units again")
     parser.add_argument("--limit", type=int, help="build at most this many units now")
     parser.add_argument("--repo", nargs="*", help="only these owner/name repositories")
-    parser.add_argument("--workspace", type=Path, default=RUNS / "reachability-v15")
+    parser.add_argument("--workspace", type=Path, default=DATA["workspace"])
     parser.add_argument("--inputs", type=Path, default=INPUTS, help="folder with queries and source_scopes")
-    parser.add_argument("--entry-points", type=Path,
-                        default=RUNS / "path-review-v15/entrypoints-2026-12-14b.jsonl")
+    parser.add_argument("--entry-points", type=Path, default=DATA["entry_points"])
     parser.add_argument("--store", type=Path, default=RUNS / "pyshare-build")
     args = parser.parse_args()
     for name in ("workspace", "inputs", "entry_points", "store"):

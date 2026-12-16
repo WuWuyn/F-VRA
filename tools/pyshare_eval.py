@@ -26,17 +26,23 @@ import time
 
 import build_reachability as build
 from pyshare_facts import FACTS_FORMAT
+import pyshare_ablation
+import pyshare_context
 import pyshare_dev as dev
 import pyshare_link as link
 
-OUT = build.RUNS / "evaluation-v15-20261214"
+OUT = build.DATA["out"]
 LABELS = build.RUNS / "path-review-all/queries"
 OLD_LABELS = dev.OLD / "artifacts/research/reachability/receiver_fallback_50000_v1/accounting_873.csv"
 POSITIVE, NEGATIVE = "REACHABLE", "UNREACHABLE_IN_SCOPE"
 
 
-def cases(name: str, store: Path) -> dict[str, dict]:
-    """Repository -> project file and queries with their target functions."""
+def cases(name: str, store: Path, only_slice: bool = False, merged: bool = False) -> dict[str, dict]:
+    """Repository -> project file and queries with their target functions.
+
+    only_slice takes the project files built with build_reachability.py projects --slice,
+    merged those built with --merge.
+    """
     found: dict[str, dict] = {}
     if name == "dev":
         for row in build.lines(dev.TARGETS):
@@ -49,8 +55,8 @@ def cases(name: str, store: Path) -> dict[str, dict]:
                                               "distribution": row["distribution"]})
         kept = dev.scopes()
         return {project: row for project, row in found.items() if project in kept}
-    args = argparse.Namespace(inputs=build.INPUTS, workspace=build.RUNS / "reachability-v15", slice=False,
-                              entry_points=build.RUNS / "path-review-v15/entrypoints-2026-12-14b.jsonl")
+    args = argparse.Namespace(inputs=build.INPUTS, workspace=build.DATA["workspace"], slice=False,
+                              entry_points=build.DATA["entry_points"])
     by_scope = defaultdict(list)
     for row in build.lines(args.inputs / "queries.jsonl"):
         if row["status"] == "READY_FOR_REVIEW":
@@ -58,16 +64,25 @@ def cases(name: str, store: Path) -> dict[str, dict]:
                 "id": row["query_id"], "targets": sorted({item["qualified_name"] for item in row["vf_anchors"]}),
                 "distribution": build.canonical(row["distribution"]), "cve": row["cve_id"],
                 "direct": row["dependency_type"]})
-    files = {}
-    for path in (store / "projects").glob("*.json.gz"):
-        row = build.read_json(path)
-        files[row["scope_id"]] = path
     repos = {row["scope_id"]: row["repo"] for row in build.lines(args.inputs / "queries.jsonl")}
     chosen = OUT / "slice.json"
     if not chosen.is_file():
         projects, _wheels = build.load(argparse.Namespace(**vars(args) | {"slice": True}))
         build.write_json(chosen, {project["repo"]: project["wheels"] for project in projects})
     chosen = build.read_json(chosen)
+    # One scope can have a project file for the slice and one for the whole environment.
+    wanted = {row["scope_id"]: sorted({ref["sha256"] for ref in row["wheels"]})
+              for row in build.lines(args.inputs / "source_scopes.jsonl") if row["scope_id"] in by_scope}
+    if only_slice:
+        wanted = {scope: sorted(chosen[repos[scope]]) for scope in wanted}
+    if merged:
+        moves = build.read_json(OUT / "merged.json")["projects"]
+        wanted = {scope: sorted({moves[repos[scope]].get(sha, sha) for sha in shas}) for scope, shas in wanted.items()}
+    files = {}
+    for path in (store / "projects").glob("*.json.gz"):
+        row = build.read_json(path)
+        if row["wheels"] == wanted.get(row["scope_id"]):
+            files[row["scope_id"]] = path
     for scope, queries in by_scope.items():
         found[repos[scope]] = {"project": files.get(scope, store / "projects" / "missing"), "queries": queries,
                                "slice": chosen[repos[scope]]}
@@ -118,8 +133,15 @@ def answer(request: dict) -> dict:
         for target in targets:
             program.ensure(target)
         loaded = time.perf_counter()
-        result = link.analyse(program, [*project["entry_points"], *project["package_roots"]], targets, name,
-                              cap=int(cap or 5), seconds=request["seconds"], wide=request["wide"])
+        starts = [*project["entry_points"], *project["package_roots"]]
+        if name == "C1":  # T1 with the application context; the number is the limit of contexts per function
+            result = pyshare_context.analyse(program, starts, targets, seconds=request["seconds"], wide=request["wide"],
+                                             contexts=int(cap or pyshare_context.CONTEXTS))
+        elif name in pyshare_ablation.PARTS:
+            result = pyshare_ablation.analyse(program, starts, targets, name, seconds=request["seconds"], wide=request["wide"])
+        else:
+            result = link.analyse(program, starts, targets, name,
+                                  cap=int(cap or 5), seconds=request["seconds"], wide=request["wide"])
         paths, answers = result.pop("paths"), {}
         absent = sorted(target for target in targets if target not in program.functions)
         for query in request["queries"]:
@@ -148,7 +170,7 @@ def run(args, store: Path, folder: Path) -> None:
 
     (folder / "requests").mkdir(parents=True, exist_ok=True)
     work = []
-    for repo, row in cases(args.set, store).items():
+    for repo, row in cases(args.set, store, args.slice, args.merge).items():
         if args.repo and repo not in args.repo:
             continue
         key = repo.replace("/", "__")
@@ -320,6 +342,8 @@ def main() -> None:
     parser.add_argument("--heirs", type=int, default=link.HEIRS, help="subclasses tried for a declared type")
     parser.add_argument("--memory-gib", type=float, default=4)
     parser.add_argument("--repo", nargs="*")
+    parser.add_argument("--slice", action="store_true", help="use the projects built with --slice; give the run its own --tag")
+    parser.add_argument("--merge", action="store_true", help="use the projects built with --merge; give the run its own --tag")
     parser.add_argument("--tag", help="name of the run folder; default is the hash of the linker")
     parser.add_argument("--store", type=Path, default=build.RUNS / "pyshare-build")
     args = parser.parse_args()

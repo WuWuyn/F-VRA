@@ -1,0 +1,100 @@
+{
+ "D1": {
+  "Random order": {
+   "found_after_path_alerts": 95.3,
+   "share": 0.2,
+   "alerts_for_half": 633
+  },
+  "Severity order": {
+   "found_after_path_alerts": 101.7,
+   "share": 0.214,
+   "alerts_for_half": 601
+  },
+  "F-VRA path first, then severity": {
+   "found_after_path_alerts": 237.0,
+   "share": 0.498,
+   "alerts_for_half": 257
+  },
+  "alerts": 1264,
+  "reachable": 476
+ },
+ "D2": [
+  {
+   "name": "F-VRA, facts stored",
+   "seconds": 0.25,
+   "f1": 64.9
+  },
+  {
+   "name": "F-VRA, from scratch",
+   "seconds": 1.4340000000000002,
+   "f1": 64.9
+  },
+  {
+   "name": "F-VRA, whole environment",
+   "seconds": 2.265,
+   "f1": 65.5
+  },
+  {
+   "name": "PyFlow",
+   "seconds": 106.45,
+   "f1": 31.9
+  },
+  {
+   "name": "PyFlow, completed apps",
+   "seconds": 90.2,
+   "f1": 38.7
+  },
+  {
+   "name": "PyCG",
+   "seconds": 199.1,
+   "f1": 13.2
+  },
+  {
+   "name": "PyCG, completed apps",
+   "seconds": 58.1,
+   "f1": 54.4
+  }
+ ],
+ "D3": {
+  "Reference functions": [
+   0.9346938775510204,
+   0.5010940919037199,
+   0.6524216524216523
+  ],
+  "Changed by the fix": [
+   0.8309859154929577,
+   0.5164113785557987,
+   0.6369770580296895
+  ],
+  "Patch present, top 1": [
+   0.9336734693877551,
+   0.40043763676148797,
+   0.5604900459418071
+  ],
+  "Patch present, top 3": [
+   0.7887323943661971,
+   0.49015317286652077,
+   0.6045883940620782
+  ],
+  "Patch present, top 5": [
+   0.7192982456140351,
+   0.5382932166301969,
+   0.6157697121401752
+  ],
+  "Patch hidden, top 1": [
+   0.9319371727748691,
+   0.38949671772428884,
+   0.5493827160493827
+  ],
+  "Patch hidden, top 3": [
+   0.833922261484099,
+   0.5164113785557987,
+   0.6378378378378379
+  ],
+  "Patch hidden, top 5": [
+   0.7418397626112759,
+   0.5470459518599562,
+   0.6297229219143577
+  ]
+ }
+}

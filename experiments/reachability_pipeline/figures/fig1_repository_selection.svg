@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1252 372" width="1252" height="372" font-family="'Segoe UI', 'Open Sans', Arial, sans-serif"><title>Repository selection</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs><rect width="1252" height="372" fill="#fff"/><text x="128" y="24" font-size="19" font-weight="700" text-anchor="middle" fill="#111">Repository filters</text>
+<text x="128" y="44" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">14 rules · 5.7% retained</text>
+<g transform="translate(12.0 64.0) scale(0.5833333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="21" fill="#111" stroke="none"/><path d="M19 43v-7c-6 1.500-8-2-9-4M29 43v-8c0-2-.6-3-1.500-4 6-.8 9-3.500 9-9.500 0-2.500-.8-4.500-2.300-6 .3-1.500.2-3.500-.5-5.500-2.200 0-4.200 1.200-5.700 2.200a19 19 0 0 0-8 0c-1.500-1-3.500-2.200-5.700-2.200-.7 2-.8 4-.5 5.500-1.500 1.500-2.300 3.500-2.300 6 0 6 3 8.700 9 9.500-.9 1-1.500 2-1.500 4" stroke="#fff" stroke-width="2.600"/></g>
+<text x="50" y="79" font-size="15" font-weight="400" text-anchor="start" fill="#111">GitHub repos</text>
+<text x="236" y="79" font-size="16" font-weight="700" text-anchor="end" fill="#111">62,749</text>
+<rect x="50" y="86" width="186" height="6" fill="#e3e3e3" stroke="none"/>
+<rect x="50" y="86" width="186.0" height="6" fill="#111" stroke="none"/>
+<g transform="translate(12.0 127.0) scale(0.5833333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38V9a5 5 0 0 1 5-5h23v30H15a5 5 0 0 0 0 10h3M30 44h8V34M18 39v7l4-3 4 3v-7z"/></g>
+<text x="50" y="142" font-size="15" font-weight="400" text-anchor="start" fill="#111">Metadata &amp; status</text>
+<text x="236" y="142" font-size="16" font-weight="700" text-anchor="end" fill="#111">45,196</text>
+<rect x="50" y="149" width="186" height="6" fill="#e3e3e3" stroke="none"/>
+<rect x="50" y="149" width="134.0" height="6" fill="#111" stroke="none"/>
+<text x="236" y="170" font-size="13" font-weight="400" text-anchor="end" fill="#595959">−17,553</text>
+<path d="M26 97L26 123" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<g transform="translate(12.0 190.0) scale(0.5833333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M6 18h36M6 30h36"/></g>
+<text x="50" y="205" font-size="15" font-weight="400" text-anchor="start" fill="#111">Web app scope</text>
+<text x="236" y="205" font-size="16" font-weight="700" text-anchor="end" fill="#111">9,866</text>
+<rect x="50" y="212" width="186" height="6" fill="#e3e3e3" stroke="none"/>
+<rect x="50" y="212" width="29.2" height="6" fill="#111" stroke="none"/>
+<text x="236" y="233" font-size="13" font-weight="400" text-anchor="end" fill="#595959">−35,330</text>
+<path d="M26 160L26 186" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<g transform="translate(12.0 253.0) scale(0.5833333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13 4 24l10 11M34 13l10 11-10 11M28 8l-8 32"/></g>
+<text x="50" y="268" font-size="15" font-weight="400" text-anchor="start" fill="#111">Python &amp; size</text>
+<text x="236" y="268" font-size="16" font-weight="700" text-anchor="end" fill="#111">6,359</text>
+<rect x="50" y="275" width="186" height="6" fill="#e3e3e3" stroke="none"/>
+<rect x="50" y="275" width="18.8" height="6" fill="#111" stroke="none"/>
+<text x="236" y="296" font-size="13" font-weight="400" text-anchor="end" fill="#595959">−3,507</text>
+<path d="M26 223L26 249" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<g transform="translate(12.0 316.0) scale(0.5833333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="33" rx="3"/><path d="M6 19h36M15 4v9M33 4v9"/></g>
+<text x="50" y="331" font-size="15" font-weight="400" text-anchor="start" fill="#111">Commit activity</text>
+<text x="236" y="331" font-size="16" font-weight="700" text-anchor="end" fill="#111">3,546</text>
+<rect x="50" y="338" width="186" height="6" fill="#e3e3e3" stroke="none"/>
+<rect x="50" y="338" width="10.5" height="6" fill="#111" stroke="none"/>
+<text x="236" y="359" font-size="13" font-weight="400" text-anchor="end" fill="#595959">−2,813</text>
+<path d="M26 286L26 312" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M242 325L262 325L262 78L284 78" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="286" y="14" width="224" height="150" fill="none" stroke="#bdbdbd"/>
+<text x="398" y="38" font-size="17" font-weight="700" text-anchor="middle" fill="#111">3,546 candidates</text>
+<g transform="translate(325.0 61.0) scale(0.7916666666666666)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38V9a5 5 0 0 1 5-5h23v30H15a5 5 0 0 0 0 10h3M30 44h8V34M18 39v7l4-3 4 3v-7z"/></g>
+<g transform="translate(433.0 61.0) scale(0.7916666666666666)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38V9a5 5 0 0 1 5-5h23v30H15a5 5 0 0 0 0 10h3M30 44h8V34M18 39v7l4-3 4 3v-7z"/></g>
+<text x="344" y="126" font-size="15" font-weight="700" text-anchor="middle" fill="#111">With SBOM</text>
+<text x="344" y="146" font-size="15" font-weight="400" text-anchor="middle" fill="#111">2,280</text>
+<text x="452" y="126" font-size="15" font-weight="700" text-anchor="middle" fill="#111">No SBOM</text>
+<text x="452" y="146" font-size="15" font-weight="400" text-anchor="middle" fill="#111">1,266</text>
+<path d="M474 78L548 78" fill="none" stroke="#111" stroke-width="1.5"/>
+<text x="528" y="68" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">direct</text>
+<path d="M344 164L344 214" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="352" y="193" font-size="14" font-weight="700" text-anchor="start" fill="#111">SBOM screening</text>
+<g transform="translate(327.0 219.0) scale(0.7083333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M6 18h36M6 30h36"/></g>
+<g transform="translate(451.0 219.0) scale(0.7083333333333334)" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m28 5 15 15-5 1-8 8-1 9L10 19l9-1 8-8zM18 30 5 43"/></g>
+<path d="M366 236L446 236" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="344" y="272" font-size="14" font-weight="700" text-anchor="middle" fill="#111">Web framework</text>
+<text x="344" y="290" font-size="14" font-weight="400" text-anchor="middle" fill="#111">1,898 pass</text>
+<text x="468" y="272" font-size="14" font-weight="700" text-anchor="middle" fill="#111">Affected version</text>
+<text x="468" y="289" font-size="14" font-weight="700" text-anchor="middle" fill="#111">pinned</text>
+<text x="468" y="308" font-size="14" font-weight="400" text-anchor="middle" fill="#111">357 pass</text>
+<path d="M490 236L548 236L548 78" fill="none" stroke="#111" stroke-width="1.5"/>
+<circle cx="548" cy="78" r="3.500" fill="#111"/>
+<path d="M548 78L650 78" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="596.0" y="68" font-size="15" font-weight="700" text-anchor="middle" fill="#111">1,623 repos</text>
+<text x="596.0" y="98" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">15,573 pairs</text>
+<g transform="translate(656.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h19l10 10v30H10zM29 4v10h10M17 29l5 5 10-11"/></g>
+<text x="680" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Check files</text>
+<text x="680" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">at last commit</text>
+<text x="680" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">before cutoff</text>
+<path d="M680 176L680 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text x="680" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−1,157 repos</text>
+<text x="680" y="246" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">974 no eligible pair</text>
+<text x="680" y="263" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">182 no web framework</text>
+<text x="680" y="280" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1 unreadable</text>
+<path d="M706 78L800 78" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="750.0" y="68" font-size="15" font-weight="700" text-anchor="middle" fill="#111">466 repos</text>
+<text x="750.0" y="98" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1,899 pairs</text>
+<g transform="translate(808.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14V4h10M34 4h10v10M44 34v10H34M14 44H4V34M19 17l-7 7 7 7M29 17l7 7-7 7"/></g>
+<text x="832" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Source screen</text>
+<text x="832" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">app code present?</text>
+<path d="M832 176L832 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text x="832" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−57 repos</text>
+<text x="832" y="246" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">no web, API or</text>
+<text x="832" y="263" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">MCP app code</text>
+<path d="M860 78L954 78" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="904.0" y="68" font-size="15" font-weight="700" text-anchor="middle" fill="#111">409 repos</text>
+<text x="904.0" y="98" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1,574 pairs</text>
+<g transform="translate(960.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="9"/><path d="M7 43c0-10 7-16 17-16s17 6 17 16z"/></g>
+<text x="984" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Library check</text>
+<text x="984" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">76 of 409 flagged;</text>
+<text x="984" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">agent label + human check</text>
+<path d="M984 176L984 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text x="984" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−33 repos</text>
+<text x="984" y="246" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">32 libraries</text>
+<text x="984" y="263" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1 other</text>
+<path d="M1010 78L1104 78" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="1054.0" y="68" font-size="15" font-weight="700" text-anchor="middle" fill="#111">376 repos</text>
+<text x="1054.0" y="98" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1,368 pairs</text>
+<g transform="translate(1112.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 40V9h14l5 6h21v25z"/><circle cx="39" cy="37" r="9" fill="#111" stroke="#fff" stroke-width="2"/><path d="m35 37 3 3 5-6" stroke="#fff" stroke-width="2.200"/></g>
+<text x="1136" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">376 retained</text>
+<path d="M1136 140L1136 222" fill="none" stroke="#111" stroke-width="1.5"/>
+<circle cx="1136" cy="222" r="3.500" fill="#111"/>
+<path d="M1136 222L1086 222L1086 246" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<g transform="translate(1068.0 250.0) scale(0.75)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 40V9h14l5 6h21v25z"/></g>
+<text x="1086" y="306" font-size="15" font-weight="700" text-anchor="middle" fill="#111">Main</text>
+<text x="1086" y="325" font-size="14" font-weight="400" text-anchor="middle" fill="#111">371 repos</text>
+<text x="1086" y="343" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">1,363 pairs</text>
+<path d="M1136 222L1186 222L1186 246" fill="none" stroke="#111" stroke-width="1.5" marker-end="url(#a)"/>
+<g transform="translate(1168.0 250.0) scale(0.75)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 40V9h14l5 6h21v25z"/></g>
+<text x="1186" y="306" font-size="15" font-weight="700" text-anchor="middle" fill="#111">Development</text>
+<text x="1186" y="325" font-size="14" font-weight="400" text-anchor="middle" fill="#111">5 repos</text>
+<text x="1186" y="343" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">5 pairs</text></svg>

@@ -72,6 +72,8 @@ artifacts/patch_diffs/**
 docs/output_file/**
 
 # Experiment outputs
+# Raw CVE-to-VF run archives (about 0.7-0.95 GB each); kept outside git
+output-rq3/
 experiments/vf/source_cache/**
 experiments/vf/inventory_cache/**
 experiments/vf/inputs/**/catalogs/**

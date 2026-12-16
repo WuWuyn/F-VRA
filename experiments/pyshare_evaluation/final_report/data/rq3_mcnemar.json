@@ -1,0 +1,178 @@
+{
+ "localization": {
+  "D_LEX": {
+   "cases": 1672,
+   "hit1": 20.9,
+   "hit5": 38.5,
+   "hit10": 48.1,
+   "hit20": 57.5,
+   "recall5": 32.5,
+   "recall20": 50.8,
+   "mrr20": 0.293
+  },
+  "D_SEM": {
+   "cases": 1672,
+   "hit1": 17.6,
+   "hit5": 37.6,
+   "hit10": 46.3,
+   "hit20": 55.6,
+   "recall5": 31.2,
+   "recall20": 48.3,
+   "mrr20": 0.268
+  },
+  "P_DUAL_HIDDEN": {
+   "cases": 1672,
+   "hit1": 43.6,
+   "hit5": 63.0,
+   "hit10": 67.7,
+   "hit20": 71.0,
+   "recall5": 53.5,
+   "recall20": 62.1,
+   "mrr20": 0.52
+  },
+  "P_DUAL_PRESENT": {
+   "cases": 1672,
+   "hit1": 54.4,
+   "hit5": 77.3,
+   "hit10": 83.4,
+   "hit20": 86.8,
+   "recall5": 67.4,
+   "recall20": 79.7,
+   "mrr20": 0.644
+  }
+ },
+ "localization_tests": {
+  "present vs hidden @1": {
+   "only_first": 242,
+   "only_second": 62,
+   "p": 2.821168726657615e-26,
+   "first": 54.4,
+   "second": 43.6
+  },
+  "present vs hidden @5": {
+   "only_first": 285,
+   "only_second": 45,
+   "p": 8.407483898855327e-44,
+   "first": 77.3,
+   "second": 63.0
+  },
+  "hidden vs lexical @1": {
+   "only_first": 469,
+   "only_second": 89,
+   "p": 2.6717022719653043e-63,
+   "first": 43.6,
+   "second": 20.9
+  },
+  "hidden vs lexical @5": {
+   "only_first": 472,
+   "only_second": 62,
+   "p": 4.1773162845323095e-79,
+   "first": 63.0,
+   "second": 38.5
+  },
+  "hidden vs semantic @1": {
+   "only_first": 505,
+   "only_second": 70,
+   "p": 2.9463989525193105e-82,
+   "first": 43.6,
+   "second": 17.6
+  },
+  "hidden vs semantic @5": {
+   "only_first": 482,
+   "only_second": 58,
+   "p": 3.3775930717734627e-84,
+   "first": 63.0,
+   "second": 37.6
+  },
+  "semantic vs lexical @1": {
+   "only_first": 142,
+   "only_second": 197,
+   "p": 0.0032990286757399218,
+   "first": 17.6,
+   "second": 20.9
+  },
+  "semantic vs lexical @5": {
+   "only_first": 200,
+   "only_second": 214,
+   "p": 0.5229279461237973,
+   "first": 37.6,
+   "second": 38.5
+  },
+  "hidden: ranked vs pool order @1": {
+   "only_first": 475,
+   "only_second": 77,
+   "p": 5.751645913449998e-71,
+   "first": 43.6,
+   "second": 19.8
+  },
+  "hidden: ranked vs pool order @5": {
+   "only_first": 430,
+   "only_second": 65,
+   "p": 4.843526813490162e-67,
+   "first": 63.0,
+   "second": 41.1
+  },
+  "present: ranked vs pool order @1": {
+   "only_first": 291,
+   "only_second": 431,
+   "p": 2.1184109253944398e-07,
+   "first": 54.4,
+   "second": 62.7
+  },
+  "present: ranked vs pool order @5": {
+   "only_first": 121,
+   "only_second": 238,
+   "p": 6.568109369211693e-10,
+   "first": 77.3,
+   "second": 84.3
+  }
+ },
+ "reachability_tests": {
+  "Changed by the fix vs Reference functions": {
+   "only_first": 16,
+   "only_second": 41,
+   "p": 0.0012635594724354632
+  },
+  "Patch present, top 1 vs Reference functions": {
+   "only_first": 11,
+   "only_second": 54,
+   "p": 6.027539034309404e-08
+  },
+  "Patch present, top 3 vs Reference functions": {
+   "only_first": 15,
+   "only_second": 64,
+   "p": 2.3034395557043565e-08
+  },
+  "Patch present, top 5 vs Reference functions": {
+   "only_first": 31,
+   "only_second": 94,
+   "p": 1.4560516882128628e-08
+  },
+  "Patch hidden, top 1 vs Reference functions": {
+   "only_first": 11,
+   "only_second": 59,
+   "p": 4.466174729063311e-09
+  },
+  "Patch hidden, top 3 vs Reference functions": {
+   "only_first": 24,
+   "only_second": 48,
+   "p": 0.006309827313666047
+  },
+  "Patch hidden, top 5 vs Reference functions": {
+   "only_first": 35,
+   "only_second": 85,
+   "p": 5.732969902850976e-06
+  },
+  "Patch hidden, top 3 vs Patch present, top 3": {
+   "only_first": 43,
+   "only_second": 18,
+   "p": 0.0018681010309752506
+  },
+  "Patch hidden, top 5 vs Patch present, top 5": {
+   "only_first": 46,
+   "only_second": 33,
+   "p": 0.17661055306016413
+  }
+ },
+ "reachability_queries": 1236
+}
