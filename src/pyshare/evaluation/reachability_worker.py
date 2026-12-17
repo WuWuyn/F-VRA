@@ -170,11 +170,52 @@ def _pycg(source: Path, entry_files, roots, targets, options) -> dict:
     return telemetry
 
 
+def _jarvis(source: Path, entry_files, roots, targets, options) -> dict:
+    """JARVIS (vendored upstream, unchanged) in its application-centred mode.
+
+    It reads every module of the source tree that PyCG reads (the
+    application and the package slice) and starts from the shared entry
+    functions; the tree is its package, so package code counts as its own.
+    Two adjustments concern only the process, not the analysis:
+    ``importlib.metadata`` is loaded before JARVIS installs its import hook,
+    which on Python >= 3.9 would otherwise intercept the standard library;
+    and JARVIS's own top-level modules (``utils``, ``formats``, ...) leave
+    ``sys.modules`` once loaded, since its import manager answers a module
+    name from ``sys.modules`` first and would take them for the
+    application's modules of the same name. As for PyCG, module names are
+    made from paths with either separator, so that JARVIS, written for
+    POSIX paths, names ``a\\b.py`` ``a.b`` on Windows too.
+    """
+    import importlib.metadata  # noqa: F401
+
+    tool = (Path(options["jarvis_root"]) / "tool" / "Jarvis").resolve()
+    sys.path.insert(0, str(tool))
+    from jarvis import CallGraphGenerator
+
+    sys.path.remove(str(tool))
+    utils = sys.modules["utils"]
+    normalize = utils.to_mod_name
+    utils.to_mod_name = lambda name, *args: normalize(name.replace("\\", "/"), *args)
+    for name in [name for name, module in sys.modules.items()
+                 if str(getattr(module, "__file__", "") or "").startswith(str(tool))]:
+        del sys.modules[name]
+    tree = source / "tree"
+    modules = sorted(str(path) for path in tree.rglob("*.py"))
+    generator = CallGraphGenerator(modules, str(tree), decy=False, precision=False, moduleEntry=sorted(roots))
+    generator.analyze()
+    adjacency = {caller: set(callees) for caller, callees in generator.output().items()}
+    return _graph_observations(adjacency, roots, targets) | {
+        "solver_converged": True, "indexed_files": len(modules),
+    }
+
+
 def install_source_guard(source: Path) -> None:
     source = source.resolve()
 
     def guard(event, args):
         if event == "exec" and args and hasattr(args[0], "co_filename"):
+            if not args[0].co_names and set(args[0].co_consts) <= {None}:
+                return  # an empty module body: JARVIS's import loader reads every module as ""
             filename = args[0].co_filename
             if filename and not filename.startswith("<") and Path(filename).resolve().is_relative_to(source):
                 raise RuntimeError("analysis input must not execute")
@@ -190,7 +231,7 @@ def main() -> None:
     source = Path(source_path).resolve()
     request = json.loads(Path(request_path).read_bytes())
     install_source_guard(source)
-    adapter = {"pyshare": _pyshare, "pyflow": _pyflow, "pycg": _pycg}[backend]
+    adapter = {"pyshare": _pyshare, "pyflow": _pyflow, "pycg": _pycg, "jarvis": _jarvis}[backend]
     result = adapter(source, request["entry_files"], set(request["entry_points"]),
                      set(request["vf_targets"]), request["options"])
     print("RESULT " + json.dumps(result, sort_keys=True))

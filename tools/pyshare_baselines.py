@@ -1,7 +1,11 @@
-"""Run PyCG and PyFlow once per repository and answer all its queries from that graph.
+"""Run PyCG, PyFlow and JARVIS once per repository and answer all its queries from that graph.
 
   python tools/pyshare_baselines.py pyflow --jobs 3
   python tools/pyshare_baselines.py pycg
+  python tools/pyshare_baselines.py jarvis
+
+JARVIS runs in its own environment (Python 3.12, networkx 3.1, setuptools<81), made with
+  uv venv -p 3.12 <run>/jarvis-env && uv pip install -p <run>/jarvis-env "networkx==3.1" "setuptools<81"
 
 Both tools get the application and the sliced package set (packages that hold a
 vulnerable function, and their dependents), the same entry points and the same
@@ -24,7 +28,14 @@ import build_reachability as build
 
 OUT = build.DATA["out"]
 PYTHON = build.DATASETS["v15"]["out"] / "baseline-env/Scripts/python.exe"  # one environment for every data set
-ITERATIONS = {"pyflow_iterations": 50_000, "pycg_iterations": 256}
+ITERATIONS = {"pyflow_iterations": 50_000, "pycg_iterations": 256,
+              "jarvis_root": str(build.REPO / "vendor/pythonJaRvis/Jarvis")}  # upstream commit 8871b864, unchanged
+
+
+def python_for(backend: str) -> Path:
+    if backend == "jarvis":
+        return build.DATASETS["v16"]["out"] / "jarvis-env/Scripts/python.exe"
+    return PYTHON
 
 
 def worker() -> None:
@@ -101,7 +112,7 @@ def one(project: dict, queries: list[dict], backend: str, args) -> dict:
         # The time limit counts processor time, so a busy machine does not cost a tool its result.
         peak, used, status, started = 0, 0.0, None, time.perf_counter()
         with (Path(folder) / "out").open("wb") as out, (Path(folder) / "err").open("wb") as err:
-            child = subprocess.Popen([str(PYTHON), __file__, "_worker", backend, str(source), str(request)],
+            child = subprocess.Popen([str(python_for(backend)), __file__, "_worker", backend, str(source), str(request)],
                                      cwd=folder, env=environment, stdout=out, stderr=err)
             process = psutil.Process(child.pid)
             while child.poll() is None:
@@ -165,7 +176,7 @@ def main() -> None:
     import pyshare_eval
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("backend", choices=("pycg", "pyflow"))
+    parser.add_argument("backend", choices=("pycg", "pyflow", "jarvis"))
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=600, help="processor seconds per repository")
     parser.add_argument("--memory-gib", type=float, default=10)
