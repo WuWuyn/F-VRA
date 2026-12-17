@@ -114,7 +114,7 @@ note(48, 30.3, r"$\hat{V}^{K}_{c}$ replaces $V^{*}_{g}$ (RQ3)", ha="center", va=
 frame(2, 7, 88, 22.5, "Phase 3: Evaluation (Section 3.5)")
 box(4, 10, 30, 18.5, "RQ3: Localization and impact\n" + r"Hit@$K$, MRR of $\hat{V}^{K}_{c}$ vs $V^{*}_{g}$"
     + "\n" + r"$\Delta F_1=F_1(\Phi\,|\,\hat{V}^{K})-F_1(\Phi\,|\,V^{*})$", size=9)
-box(36, 10, 58, 18.5, "RQ2: Cost and sharing\n" + r"CPU time $C$, reused facts," + "\nstability of results", size=9)
+box(36, 10, 58, 18.5, "RQ2: Cost and sharing\n" + r"Elapsed time $C$, reused facts," + "\nstability of results", size=9)
 box(63, 10, 87, 18.5, "RQ1: Effectiveness\n" + r"$P,\ R,\ F_1$ of $\hat{y}_q$ vs $y_q$," + "\n"
     + r"F-VRA vs $\mathcal{B}$", size=9)
 arrow([(25, 34), (25, 18.5)])

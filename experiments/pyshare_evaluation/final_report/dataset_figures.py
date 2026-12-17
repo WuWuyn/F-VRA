@@ -23,15 +23,21 @@ VF_SOURCE = REPO / "artifacts/pipeline_runs/reachability-v12/raw/seed/cve-to-vf.
 OUT = HERE / "figures/dataset"
 OUT.mkdir(parents=True, exist_ok=True)
 
-BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
-RAMP = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
-INK, MUTED, GRID, AXIS, REST = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#cfcfcf"
+# Springer style: black and white, Times New Roman, STIX for mathematics. Parts are told apart by grey level
+# and hatching, so the figures stay readable in print.
+INK, BAR, GRID = "black", "0.35", "0.88"
+FILLS = [("0.25", ""), ("white", "////"), ("0.75", ""), ("white", "....")]  # (face, hatch) of parts 1..4
+REST = ("0.85", "")
+RAMP = ["0.88", "0.62", "0.38", "0.12"]
 WIDTH = 6.3
 plt.rcParams.update({
-    "font.family": "Arial", "font.size": 8.5, "text.color": INK, "axes.edgecolor": AXIS, "axes.labelcolor": MUTED,
-    "xtick.color": MUTED, "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False,
-    "axes.axisbelow": True, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
-    "grid.color": GRID, "grid.linewidth": .8, "legend.frameon": False, "savefig.dpi": 300})
+    "font.family": "Times New Roman", "mathtext.fontset": "stix", "font.size": 9, "text.color": INK,
+    "axes.edgecolor": INK, "axes.labelcolor": INK, "axes.linewidth": .6, "xtick.color": INK, "ytick.color": INK,
+    "xtick.major.width": .6, "ytick.major.width": .6, "xtick.minor.width": .4, "ytick.minor.width": .4,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True, "axes.titlesize": 9,
+    "axes.titleweight": "normal", "axes.titlelocation": "left", "grid.color": GRID, "grid.linewidth": .5,
+    "legend.frameon": False, "hatch.linewidth": .5, "savefig.dpi": 400})
+MUTED = INK
 
 
 def rows(path):
@@ -53,17 +59,20 @@ def quantiles(values):
     return [a.min(), *np.percentile(a, [25, 50, 75, 95]), a.max()]
 
 
-def donut(axis, title, items, colors, total_label):
+def donut(axis, title, items, fills, total_label):
     """Ring chart for a composition of at most four parts, labelled with counts and shares."""
     values = [v for _, v in items]
     total = sum(values)
-    wedges, _ = axis.pie(values, colors=colors, startangle=90, counterclock=False,
-                         wedgeprops={"width": .36, "edgecolor": "white", "linewidth": 1.5})
-    axis.text(0, 0, f"{total:,}\n{total_label}", ha="center", va="center", fontsize=7.5, color=MUTED)
-    axis.set_title(title, loc="center", fontsize=8)
+    wedges, _ = axis.pie(values, startangle=90, counterclock=False,
+                         wedgeprops={"width": .36, "edgecolor": INK, "linewidth": .6})
+    for wedge, (face, hatch) in zip(wedges, fills):
+        wedge.set_facecolor(face)
+        wedge.set_hatch(hatch)
+    axis.text(0, 0, f"{total:,}\n{total_label}", ha="center", va="center", fontsize=8)
+    axis.set_title(title, loc="center", fontsize=9)
     lines = [f"{name}  {v:,} ({100 * v / total:.1f}%)" for name, v in items]
-    axis.legend(wedges, lines, loc="upper center", bbox_to_anchor=(.5, .02), fontsize=6.8, handlelength=1,
-                handleheight=1, borderaxespad=0)
+    axis.legend(wedges, lines, loc="upper center", bbox_to_anchor=(.5, .02), fontsize=7.5, handlelength=1.4,
+                handleheight=1.2, borderaxespad=0)
     axis.set(aspect="equal")
 
 
@@ -93,42 +102,45 @@ packages_vf = Counter(key.split("::", 1)[1] for key in truth)
 n_cases, n_fn = len(cases), sum(per_case)
 
 # ------------------------------------------------------------------ Figure D1: CVE-to-VF dataset
-figure = plt.figure(figsize=(WIDTH, 5.0))
-grid = figure.add_gridspec(2, 6, height_ratios=[1, 1.05], hspace=.55, wspace=1.2)
-
-axis = figure.add_subplot(grid[0, :3])
+# D1a: publication year and number of vulnerable functions per group.
+figure, (axis, right) = plt.subplots(1, 2, figsize=(WIDTH, 2.4), gridspec_kw={"wspace": .3})
 span = [str(y) for y in range(2007, 2027)]
-axis.bar(range(len(span)), [years.get(y, 0) for y in span], color=BLUE, width=.78)
+axis.bar(range(len(span)), [years.get(y, 0) for y in span], color=BAR, width=.78)
 axis.set_xticks(range(0, len(span), 3), span[::3])
 axis.yaxis.grid(True)
-axis.set(ylabel="CVE groups")
+axis.set(ylabel="CVE groups", xlabel="Year of publication")
 axis.set_title("(a) Publication year")
-axis.text(.03, .97, f"{years['unknown']} groups without a date not shown", transform=axis.transAxes, color=MUTED,
-          fontsize=7.5, va="top")
+axis.text(.03, .97, f"{years['unknown']} groups without a date not shown", transform=axis.transAxes,
+          fontsize=8, va="top")
 
-axis = figure.add_subplot(grid[0, 3:])
+axis = right
 bins = ["1", "2", "3", "4", "5", "6–10", ">10"]
 counted = Counter(str(n) if n <= 5 else "6–10" if n <= 10 else ">10" for n in per_case)
 values = [counted[b] for b in bins]
-axis.bar(bins, values, color=BLUE, width=.78)
+axis.bar(bins, values, color=BAR, width=.78)
 for x, v in enumerate(values):
-    axis.text(x, v + 15, f"{v:,}", ha="center", fontsize=7.5)
+    axis.text(x, v + 15, f"{v:,}", ha="center", fontsize=8)
 axis.yaxis.grid(True)
-axis.set(ylabel="CVE groups", xlabel="Vulnerable functions per group")
+axis.set(ylabel="CVE groups", xlabel="Vulnerable functions per group", ylim=(0, max(values) * 1.1))
 axis.set_title("(b) Vulnerable functions per group")
+save(figure, "d1a-cve-to-vf-groups")
+
+# D1b: composition of the groups and of the functions.
+figure = plt.figure(figsize=(WIDTH, 2.6))
+grid = figure.add_gridspec(1, 3, wspace=.6)
 
 parts = [
-    ("(c) Mapping type", [("Single VF", mapping["single_vf"] + mapping["patch_variant_duplicate"]),
+    ("(a) Mapping type", [("Single VF", mapping["single_vf"] + mapping["patch_variant_duplicate"]),
                           ("Independent VFs", mapping["multiple_independent_vfs"]),
                           ("Multi-function behaviour", mapping["multi_function_behavior"])], "groups"),
-    ("(d) Ground-truth evidence", [("Patch verified", evidence["patch_verified"]),
-                                   ("Advisory, PoC or maintainer", n_cases - evidence["patch_verified"])], "groups"),
-    ("(e) VF role", [("Root-cause VF", roles["root_cause_vf"]),
+    ("(b) Ground-truth evidence", [("Patch verified", evidence["patch_verified"]),
+                                   ("Advisory, PoC, maintainer", n_cases - evidence["patch_verified"])], "groups"),
+    ("(c) VF role", [("Root-cause VF", roles["root_cause_vf"]),
                      ("Vulnerable usage site", roles["vulnerable_usage_site"])], "functions"),
 ]
 for col, (title, items, unit) in enumerate(parts):
-    donut(figure.add_subplot(grid[1, 2 * col:2 * col + 2]), title, items, [BLUE, ORANGE, AQUA], unit)
-save(figure, "d1-cve-to-vf")
+    donut(figure.add_subplot(grid[0, col]), title, items, FILLS, unit)
+save(figure, "d1b-cve-to-vf-composition")
 
 # ------------------------------------------------------------------ Figure D2: labels by stratum
 by = stats["by"]
@@ -144,33 +156,37 @@ groups = [
     ("Application", [("MCP server", by["mcp_server"]["True"]), ("Other application", by["mcp_server"]["False"])]),
 ]
 top = sorted(by["package"].items(), key=lambda kv: -kv[1]["queries"])[:10]
-figure = plt.figure(figsize=(WIDTH, 5.2))
-grid = figure.add_gridspec(2, 3, height_ratios=[1, 1.05], hspace=.55, wspace=.35)
+# D2a: labels, entry points and installed environments.
+figure = plt.figure(figsize=(WIDTH, 2.6))
+grid = figure.add_gridspec(1, 3, wspace=.45)
 install = stats["repositories"]["install_status"]
 kinds = entry["types"]
 donut(figure.add_subplot(grid[0, 0]), "(a) Labels",
       [("Reachable", stats["labels"]["REACHABLE"]), ("Unreachable in scope", stats["labels"]["UNREACHABLE_IN_SCOPE"])],
-      [BLUE, REST], "queries")
+      [FILLS[0], REST], "queries")
 donut(figure.add_subplot(grid[0, 1]), "(b) Entry-point kind",
       [("Web route or view", kinds["web"]), ("Framework hook", kinds["hook"]), ("Main / script", kinds["main"]),
-       ("MCP tool or CLI", kinds["mcp"] + kinds["cli"])], [BLUE, ORANGE, AQUA, YELLOW], "entry points")
+       ("MCP tool or CLI", kinds["mcp"] + kinds["cli"])], FILLS, "entry points")
 donut(figure.add_subplot(grid[0, 2]), "(c) Installed environment",
-      [("Complete", install["INSTALLED"]), ("Partial", install["INSTALLED_PARTIAL"])], [BLUE, ORANGE], "applications")
-axis = figure.add_subplot(grid[1, :])
+      [("Complete", install["INSTALLED"]), ("Partial", install["INSTALLED_PARTIAL"])], FILLS, "applications")
+save(figure, "d2a-downstream-composition")
+
+# D2b: the ten packages with the most queries.
+figure, axis = plt.subplots(figsize=(WIDTH, 2.6))
 names = [k for k, _ in top][::-1]
 r = [v["REACHABLE"] for _, v in top][::-1]
 u = [v["UNREACHABLE_IN_SCOPE"] for _, v in top][::-1]
-axis.barh(names, r, color=BLUE, height=.7, edgecolor="white", linewidth=1, label="Reachable")
-axis.barh(names, u, left=r, color=REST, height=.7, edgecolor="white", linewidth=1, label="Unreachable in scope")
+axis.barh(names, r, color=FILLS[0][0], height=.7, edgecolor=INK, linewidth=.5, label="Reachable")
+axis.barh(names, u, left=r, color=REST[0], height=.7, edgecolor=INK, linewidth=.5, label="Unreachable in scope")
 for y, (a, b) in enumerate(zip(r, u)):
-    axis.text(a + b + 2, y, f"{a + b}  ({100 * a / (a + b):.0f}% reachable)", va="center", fontsize=7)
+    axis.text(a + b + 2, y, f"{a + b}  ({100 * a / (a + b):.0f}% reachable)", va="center", fontsize=8)
 share = sum(v["queries"] for _, v in top) / c_queries
-axis.set_title(f"(d) Ten packages with the most queries ({100 * share:.0f}% of all queries)")
+axis.set_title(f"Ten packages with the most queries ({100 * share:.0f}% of all queries)")
 axis.xaxis.grid(True)
 axis.set(xlabel="Queries", xlim=(0, 235))
 axis.tick_params(axis="y", length=0)
-axis.legend(loc="lower right", fontsize=7)
-save(figure, "d2-downstream-composition")
+axis.legend(loc="lower right", fontsize=8)
+save(figure, "d2b-top-packages")
 
 # ------------------------------------------------------------------ Figure D3: concentration and applications
 per_repo = sorted(Counter(q["repo"] for q in queries).values(), reverse=True)
@@ -179,12 +195,13 @@ per_pkg = sorted(Counter(q["package"] for q in queries).values(), reverse=True)
 figure = plt.figure(figsize=(WIDTH, 4.4))
 grid = figure.add_gridspec(2, 3, hspace=.7, wspace=.42)
 axis = figure.add_subplot(grid[:, 0])
-for counts, label, color in ((per_pkg, "Packages", ORANGE), (per_cve, "CVEs", AQUA), (per_repo, "Applications", BLUE)):
+for counts, label, style in ((per_pkg, "Packages", "-"), (per_cve, "CVEs", (0, (5, 2))),
+                             (per_repo, "Applications", (0, (1, 1.2)))):
     x = np.arange(0, len(counts) + 1) / len(counts) * 100
     yv = np.concatenate([[0], np.cumsum(counts)]) / sum(counts) * 100
-    axis.plot(x, yv, color=color, lw=2, label=f"{label} ({len(counts)})")
-axis.plot([0, 100], [0, 100], color=AXIS, lw=1, ls="--")
-axis.text(62, 55, "equal share", color=MUTED, fontsize=7, rotation=38)
+    axis.plot(x, yv, color=INK, lw=1.2, ls=style, label=f"{label} ({len(counts)})")
+axis.plot([0, 100], [0, 100], color="0.6", lw=.7)
+axis.text(62, 55, "equal share", color="0.4", fontsize=8, rotation=38)
 axis.set(xlim=(0, 100), ylim=(0, 100), xlabel="Units, largest first (%)", ylabel="Cumulative share of queries (%)")
 axis.grid(True)
 axis.legend(loc="lower right", fontsize=7)
@@ -204,11 +221,11 @@ for (row, col), (key, name, scale), letter in zip(cells, panels, letters):
     values = np.array(entry_total if key == "entry" else [float(r[key]) * scale for r in repos])
     values = np.maximum(values, 1)
     edges = np.logspace(np.log10(values.min()), np.log10(values.max()), 18)
-    axis.hist(values, bins=edges, color=BLUE, edgecolor="white", linewidth=.8)
+    axis.hist(values, bins=edges, color=BAR, edgecolor="white", linewidth=.6)
     axis.set_xscale("log")
     m = median(values)
-    axis.axvline(m, color=INK, lw=1, ls="--")
-    axis.text(m, axis.get_ylim()[1] * .98, f" median {m:,.0f}", fontsize=7, va="top")
+    axis.axvline(m, color=INK, lw=.9, ls=(0, (4, 2)))
+    axis.text(m, axis.get_ylim()[1] * .98, f" median {m:,.0f}", fontsize=8, va="top")
     axis.yaxis.grid(True)
     axis.set(xlabel=name, ylabel="Applications" if col == 1 else None)
     axis.set_title(f"({letter})")
@@ -222,24 +239,24 @@ figure, (left, right) = plt.subplots(1, 2, figsize=(WIDTH, 2.7), gridspec_kw={"w
 edges = list(range(0, 32, 2)) + [41]
 levels = [(0, 0, "0"), (1, 1, "1"), (2, 2, "2"), (3, 99, "≥3")]
 bottom = np.zeros(len(edges) - 1)
-for (lo, hi, name), color in zip(levels, RAMP[1:]):
+for (lo, hi, name), color in zip(levels, RAMP):
     pick = length[(implicit >= lo) & (implicit <= hi)]
     counts, _ = np.histogram(pick, bins=edges)
-    left.bar(range(len(counts)), counts, bottom=bottom, color=color, width=.82, edgecolor="white", linewidth=.6,
+    left.bar(range(len(counts)), counts, bottom=bottom, color=color, width=.82, edgecolor=INK, linewidth=.4,
              label=name)
     bottom += counts
 left.set_xticks(range(len(edges) - 1), [f"{a}–{b - 1}" if b != 41 else f"≥{a}" for a, b in zip(edges, edges[1:])],
                 rotation=45, ha="right", fontsize=7)
 left.yaxis.grid(True)
-left.set(xlabel="Calls on the reference path", ylabel="Reachable queries")
+left.set(xlabel="Calls on the reference path", ylabel="Reachable queries", ylim=(0, bottom.max() * 1.06))
 left.legend(title="Implicit steps", fontsize=7, title_fontsize=7, loc="upper right")
 left.set_title(f"(a) Path length (median {median(length):.0f})")
 crossed = stats["paths"]["package_folders_crossed"]
 keys = ["0", "1", "2", "3", "4", "≥5"]
 vals = [crossed.get(k, 0) for k in keys[:-1]] + [sum(v for k, v in crossed.items() if int(k) >= 5)]
-right.bar(keys, vals, color=BLUE, width=.78)
+right.bar(keys, vals, color=BAR, width=.78)
 for x, v in enumerate(vals):
-    right.text(x, v + 4, str(v), ha="center", fontsize=7.5)
+    right.text(x, v + 4, str(v), ha="center", fontsize=8)
 right.yaxis.grid(True)
 right.set(xlabel="Package boundaries crossed", ylabel="Reachable queries")
 right.set_title("(b) Packages traversed")

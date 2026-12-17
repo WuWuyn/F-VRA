@@ -61,7 +61,7 @@ Table 3 removes the failures by scoring each baseline only on the applications i
 
 ### 1.3 What Makes a Path Hard to Find
 
-Table 4 and Fig. 7 break recall down by properties of the reference path. Besides F-VRA (T1), the table includes two variants from Section 1.7: S1, which adds precomputed package call graphs, and N, which resolves calls by their names only.
+Table 4 and Fig. 7 break recall down by properties of the reference path. Besides F-VRA (T1), the table includes two variants from Section 1.7: S1, which adds precomputed package call graphs, and N, which follows only the calls the package graphs resolve by name and, when a name cannot be resolved, takes the functions of the named package whose names end in the same way.
 
 **Table 4.** Recall by property of the reference path.
 
@@ -118,7 +118,7 @@ Two properties of the dataset do not change these results. Queries whose environ
 
 ### 1.4 Missed Paths and False Positives
 
-The previous section showed where recall falls; this section looks at the individual queries. For each reachable query that T1 misses, we followed the reference path from the entry point and recorded the first call that T1 does not take (Table 6). The right-hand column of Fig. 8 places these misses in the flow of all 1,270 queries, and Fig. 9(b) groups the implicit calls by mechanism.
+The previous section showed where recall falls; this section looks at the individual queries. For each reachable query that T1 misses, we followed the reference path from the entry point and recorded the first call that T1 does not take (Table 6). To locate this call, T1 was run again on the application with a limit of 400 seconds instead of 120, and the last function of the reference path that it reaches marks the break. The right-hand column of Fig. 8 places these misses in the flow of all 1,270 queries, and Fig. 9(b) groups the implicit calls by mechanism.
 
 **Table 6.** Where T1 loses the 242 reachable queries it misses.
 
@@ -132,7 +132,7 @@ The previous section showed where recall falls; this section looks at the indivi
 
 A third of the misses are a matter of scope rather than of the analysis: the reference path passes through an installed package that the analysed slice leaves out. Of the remaining 156 misses, 82 break at an implicit call and 74 at an explicit one. Package code accounts for more of the breaks (91) than application code (65), which is where frameworks place their dispatch logic.
 
-The labeller's notes on the missing call point to a few recurring mechanisms (Fig. 9(b)). The most frequent is the middleware chain of ASGI frameworks (23 queries), in which each layer stores the next one in `self.app` and calls it. For example, in an application that adds `CORSMiddleware` to a Starlette application, Starlette builds the middleware stack at startup and makes `ExceptionMiddleware` the `self.app` of the CORS layer; T1 does not follow this assignment and loses the path at `CORSMiddleware.__call__`. Other mechanisms are handlers or classes looked up in a registry or a settings table (20 implicit and 16 explicit calls), callbacks run by threads, schedulers or event loops (14), and the `__await__` and `__aenter__` protocols of asynchronous objects (10). For 52 of the explicit calls that break, the note names no recurring mechanism. These are the cases that the framework rules of F-VRA do not yet cover, and they indicate where further rules would add most recall.
+The labeller's notes on the missing call point to a few recurring mechanisms (Fig. 9(b)). We grouped the notes by keywords, such as "middleware" or "self.app", "registry" or "settings", and "thread" or "callback", taking the first group whose keywords appear in a note; the groups are therefore approximate. The most frequent is the middleware chain of ASGI frameworks (23 queries), in which each layer stores the next one in `self.app` and calls it. For example, in an application that adds `CORSMiddleware` to a Starlette application, Starlette builds the middleware stack at startup and makes `ExceptionMiddleware` the `self.app` of the CORS layer; T1 does not follow this assignment and loses the path at `CORSMiddleware.__call__`. Other mechanisms are handlers or classes looked up in a registry or a settings table (20 implicit and 16 explicit calls), callbacks run by threads, schedulers or event loops (14), and the `__await__` and `__aenter__` protocols of asynchronous objects (10). For 52 of the explicit calls that break, the note names no recurring mechanism. These are the cases that the framework rules of F-VRA do not yet cover, and they indicate where further rules would add most recall.
 
 **False positives.** T1 reports 16 false paths in 10 applications (Fig. 9(c)). Half of them (8) are near misses: queries whose labeller found a path that stops at a condition the application never meets. Since F-VRA ignores branch conditions, such paths are its expected failure mode. Near misses are 61 of the 790 unreachable queries, and T1 reports a path for 13% of them, against 1.1% of the other 729 unreachable queries. Two Gradio queries illustrate the pattern. F-VRA follows the launch of the Gradio interface into `App.create_app` and then into `attach_oauth`, which adds mocked OAuth routes. In both applications this call sits below a condition on whether the application uses OAuth, and the module it imports fails to load because a dependency is not installed, so the routes are never added. The other false paths are concentrated: six of them come from one application and concern urllib3. Its labeller found that no installed package calls `requests` below an entry point, whereas F-VRA reaches urllib3 through `requests`. These six paths share one decision about one application rather than being six independent errors.
 
@@ -218,9 +218,9 @@ Two mechanisms make no difference. Declared parameter types add two paths and se
 
 ### 2.1 Analysis Time
 
-Table 10 and Fig. 13 give the CPU time per application. For F-VRA, we distinguish two settings. With facts stored, the facts of every package are already in the store and only linking runs. From scratch, F-VRA also extracts the facts of the application and of every package in its scope. For the baselines, we report all runs and the completed runs only.
+Table 10 and Fig. 13 give the elapsed (wall-clock) time per application. For F-VRA, we distinguish two settings. With facts stored, the facts of every package are already in the store, and the time covers loading the application and linking. From scratch, the time also includes extracting the facts of the application and of every package in its scope, each package counted once per application that uses it. For PyCG and PyFlow, the time covers a whole run, including the preparation of the source tree, and we report all runs and the completed runs only.
 
-**Table 10.** CPU seconds per application.
+**Table 10.** Elapsed seconds per application.
 
 | Tool and setting | Median | p90 | p95 | Max | Total (h) |
 |---|---:|---:|---:|---:|---:|
@@ -231,13 +231,13 @@ Table 10 and Fig. 13 give the CPU time per application. For F-VRA, we distinguis
 | PyCG (all runs) | 199.1 | 620.2 | 669.3 | 1,717.4 | 32.3 |
 | PyCG (completed runs) | 58.1 | 455.8 | 567.0 | 1,186.4 | 4.7 |
 
-Even from scratch, F-VRA analyses a median application in 1.4 seconds, about 75 times less than PyFlow and 140 times less than PyCG. The difference holds across the distribution (Fig. 13): nine applications in ten take less than 10 seconds with F-VRA from scratch, against 403 seconds with PyFlow. Over all 358 applications, F-VRA needs 0.61 CPU hours, against 16.8 hours for PyFlow and 32.3 hours for PyCG. Restricting the baselines to their completed runs favours them, since it leaves out the applications on which they ran out of time, and F-VRA remains far faster even then.
+Even from scratch, F-VRA analyses a median application in 1.4 seconds, about 75 times less than PyFlow and 140 times less than PyCG. The difference holds across the distribution (Fig. 13): nine applications in ten take less than 10 seconds with F-VRA from scratch, against 403 seconds with PyFlow. Over all 358 applications, F-VRA needs 0.61 hours, against 16.8 hours for PyFlow and 32.3 hours for PyCG. Restricting the baselines to their completed runs favours them, since it leaves out the applications on which they ran out of time, and F-VRA remains far faster even then.
 
 Most of F-VRA's time goes into extracting package facts, which takes 0.45 of the 0.61 hours; linking all applications takes 0.11 hours. Linking time follows the amount of code that is reached. Across applications, it correlates more strongly with the number of functions reached (Spearman's ρ = 0.88) than with the number of packages loaded (ρ = 0.64). A median application reaches 233 functions; the largest reaches 10,406 and needs 37 seconds.
 
 ### 2.2 Reuse of Package Facts
 
-Package facts do not depend on the application, so the facts of a package release are extracted once, however many applications use it. Table 11 counts how often a release use is served from the store, that is, how often an application needs a release whose facts an earlier application already required.
+Package facts do not depend on the application, so the facts of a package release are extracted once, however many applications use it. Table 11 counts how often a release use is served from the store, that is, how often an application needs a release whose facts an earlier application already required. In the evaluation, a release is a wheel archive identified by its SHA-256 digest; in the simulation, it is a pair of distribution and version read from a lock file. F-VRA keys its store by the content of each import package, which can only merge more releases than either count, so both counts are lower bounds on reuse.
 
 **Table 11.** Reuse of package facts.
 
@@ -254,11 +254,11 @@ The simulation over 899 real lock files shows how reuse grows with the number of
 
 ### 2.3 Analysed Scope
 
-The 90 reachable paths that leave the analysed slice raise the question of whether F-VRA should analyse the whole installed environment instead. Table 12 compares the two scopes for T1 and for the two configurations closest to it.
+The 90 reachable paths that leave the analysed slice raise the question of whether F-VRA should analyse the whole installed environment instead. Table 12 compares the two scopes for T1 and for the two configurations closest to it. In the whole-environment run, the packages of the slice and the packages that hold an entry point keep their exact installed versions, while the releases of every other package that share a major and minor version (X.Y.\*) are analysed as one build. The release counts of the whole environment in Table 11 use the same builds.
 
 **Table 12.** Analysed slice against the whole installed environment.
 
-| Config. | Scope | TP | FP | No answer | F1 | Out-of-slice paths found | Packages loaded | CPU seconds |
+| Config. | Scope | TP | FP | No answer | F1 | Out-of-slice paths found | Packages loaded | Seconds |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | T1 | slice | 238 | 16 | 0 | 64.9 | 4 | 2 | 0.25 |
 | T1 | whole environment | 244 | 21 | 17 | 65.5 | 12 | 30 | 2.27 |
@@ -267,21 +267,23 @@ The 90 reachable paths that leave the analysed slice raise the question of wheth
 | T3-3 | slice | 258 | 33 | 0 | 66.9 | 6 | 2 | 0.24 |
 | T3-3 | whole environment | 261 | 28 | 40 | 67.9 | 11 | 34 | 2.59 |
 
-Packages loaded and CPU seconds are medians per application. For T1, the whole environment loads 15 times as many packages and takes nine times as long per application, but it changes F1 by only 0.6 points. It finds 8 more of the 90 paths that leave the slice and 6 more true paths in total, but it also adds 5 false paths, and 17 queries lose their answer because 3 applications hit the 4 GB memory limit. The other two configurations show the same pattern. Most of the 90 out-of-slice paths remain out of reach even with the whole environment, because they also cross the implicit calls discussed in Section 1.4. Restricting the scope is therefore a sound default, and the scope is not the main obstacle to recall.
+Packages loaded and elapsed seconds are medians per application. For T1, the whole environment loads 15 times as many packages and takes nine times as long per application, but it changes F1 by only 0.6 points. It finds 8 more of the 90 paths that leave the slice and 6 more true paths in total, but it also adds 5 false paths, and 17 queries lose their answer because 3 applications hit the 4 GB memory limit. The other two configurations show the same pattern. Most of the 90 out-of-slice paths remain out of reach even with the whole environment, because they also cross the implicit calls discussed in Section 1.4. Restricting the scope is therefore a sound default, and the scope is not the main obstacle to recall.
 
-> **Finding 2.** F-VRA analyses a median application in 1.4 CPU seconds from scratch and 0.25 seconds when package facts are stored, two orders of magnitude less than PyFlow and PyCG, and its linking time follows the amount of code reached. Package facts are reused across applications: three in four package uses in whole environments are served from the store, and the share grows with the number of applications. Analysing the whole environment instead of the vulnerable slice costs nine times more and adds less than one point of F1.
+> **Finding 2.** F-VRA analyses a median application in 1.4 seconds from scratch and 0.25 seconds when package facts are stored, two orders of magnitude less than PyFlow and PyCG, and its linking time follows the amount of code reached. Package facts are reused across applications: three in four package uses in whole environments are served from the store, and the share grows with the number of applications. Analysing the whole environment instead of the vulnerable slice costs nine times more and adds less than one point of F1.
 
 ## 3. RQ3: Localization and Its Effect on Reachability
 
 ### 3.1 Localization Accuracy
 
-Table 13 and Fig. 15(a) report how well each method ranks the vulnerable functions of 1,672 CVE–package cases, with 394 packages and 3,120 reference functions. Hit@K is the share of cases with a reference function among the top K; Recall@K is the share of the reference functions of a case found in the top K, averaged over cases. All four methods are scored on the same cases.
+Table 13 and Fig. 15(a) report how well each method ranks the vulnerable functions of 1,672 CVE–package cases, with 394 packages and 3,120 reference functions. Hit@K is the share of cases with a reference function among the top K; Recall@K is the share of the reference functions of a case found in the top K, averaged over cases. All four methods are scored on the same cases, and every method queries with the CVE description only; no CWE text is used. Lexical retrieval is D_LEX, which weights terms as in VFDetector's tVSM; semantic retrieval is D_SEM.
+
+The 1,672 cases are the 1,697 groups of D_VF less 25 that cannot be scored for every method. Three cannot be scored for any method: in two, the reference function belongs to a separate dependency rather than to the package's own repository (CVE-2023-27489 in kiwitcms, GHSA-63cx-g855-hvv4 in mitmproxy, whose function is in h2), and in one, the vulnerable revision cannot be identified from the fixing commit, so no source was retrieved (CVE-2026-42860 in edx-enterprise). The other 22 have no usable fixing patch: 12 have several candidate fixing commits and none is canonical, 9 have no fixing commit that could be found, and in 1 the fixing commit is a merge whose diff does not touch the file of the reference function, so the patch was judged unavailable on review (CVE-2022-23522 in mindsdb). The patch-present mode needs that patch, and the patch-hidden mode runs on the same cases so that the two modes are paired. The two retrieval baselines also ranked these 22 cases, but they are scored only on the shared 1,672 so that all four methods are compared on the same cases. The 25 removed groups hold 78 of the 3,198 reference functions, and four packages, nbconvert, papermerge, lemur and edx-enterprise, have no other group, which is why the evaluation covers 394 of the 398 packages.
 
 **Table 13.** Localization accuracy.
 
 | Method | Cases | Hit@1 | Hit@5 | Hit@10 | Hit@20 | Recall@5 | Recall@20 | MRR@20 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Lexical retrieval (BM25) | 1,672 | 20.9 | 38.5 | 48.1 | 57.5 | 32.5 | 50.8 | 0.293 |
+| Lexical retrieval (tVSM) | 1,672 | 20.9 | 38.5 | 48.1 | 57.5 | 32.5 | 50.8 | 0.293 |
 | Semantic retrieval (embedding) | 1,672 | 17.6 | 37.6 | 46.3 | 55.6 | 31.2 | 48.3 | 0.268 |
 | F-VRA, patch hidden | 1,672 | 43.6 | 63.0 | 67.7 | 71.0 | 53.5 | 62.1 | 0.520 |
 | F-VRA, patch present | 1,672 | **54.4** | **77.3** | **83.4** | **86.8** | **67.4** | **79.7** | **0.644** |
@@ -292,7 +294,7 @@ The two stages of F-VRA contribute differently in the two modes. Without the pat
 
 ### 3.2 Effect on Reachability
 
-RQ1 used the reference vulnerable functions as targets. To measure what localization changes for reachability, we replaced these targets by functions chosen without labels and ran T1 again with all other inputs unchanged (Table 14, Fig. 15(b)). The comparison covers the 1,236 queries, 457 of them reachable, whose CVE has a ranking.
+RQ1 used the reference vulnerable functions as targets. To measure what localization changes for reachability, we replaced these targets by functions chosen without labels and ran T1 again with all other inputs unchanged (Table 14, Fig. 15(b)). These runs allow 600 seconds per application; with the reference functions they give the same answers as the main run. The comparison covers the 1,236 queries, 457 of them reachable, whose CVE has a ranking. A target must match the name of a function in the installed code exactly; a query none of whose targets does is counted as not detected.
 
 **Table 14.** Reachability of T1 with each choice of targets.
 
@@ -350,4 +352,4 @@ Better localization does not translate directly into better reachability. The pa
 - Câu về cạnh Elasticsearch → aiohttp dựa vào tên lớp `AiohttpHttpNode` trên đường đi. Tôi chưa kiểm cấu hình transport của từng ứng dụng.
 - Fig. 16 (công sức duyệt cảnh báo) vẫn nằm ở Discussion. Số liệu của hình đã được viết vào Results 1.6.
 - Nhãn do agent gán và chưa có người duyệt. `environment_incomplete` cũng cần nhắc ở Threats; Discussion đã có nội dung này.
-- Thời gian là CPU time, đo khi máy đang chạy việc khác.
+- Thời gian là wall-clock (`perf_counter`; với PyCG/PyFlow là `total_seconds`, gồm cả bước dựng mã nguồn), đo khi máy đang chạy việc khác. Đã sửa ngày 17/12, trước đó bài ghi nhầm là CPU time. Xem `RESULTS_PROVENANCE_VI.md` mục 5.

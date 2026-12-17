@@ -1,0 +1,62 @@
+{
+ "P_DUAL_PRESENT": {
+  "queries": 70,
+  "groups": {
+   "root not installed": 49,
+   "function not there": 21
+  },
+  "distinct_names": 16,
+  "examples": {
+   "root not installed": {
+    "atproto_mcp._atproto._posts._build_facets": 18,
+    "examples.token_auth.verify_token": 9,
+    "benchmark.benchmark.FakeCurlCffiSession.get": 9,
+    "benchmark.bench.benchmarks": 5,
+    "noxfile.format": 3,
+    "benchmark.bench.get_markdown_parsers": 2,
+    "docs.api.conf.setup": 2,
+    "docs.source.conf.linkcode_resolve": 1
+   },
+   "function not there": {
+    "weasyprint.urls.URLFetcher.fetch": 11,
+    "aiohttp.compression_utils.ZLibBackendProtocol.decompress": 2,
+    "mcp.server.auth.handlers.register.RegistrationHandler.handle": 2,
+    "mcp.client.streamable_http.StreamableHTTPTransport._handle_json_response": 2,
+    "aiohttp.web_urldispatcher.StaticResource._resolve_path_to_response": 1,
+    "rest_framework.filters.OrderingFilter.to_html": 1,
+    "cairosvg.bounding_box.bounding_box_use": 1,
+    "urllib3.response.BaseHTTPResponse._init_decoder": 1
+   }
+  }
+ },
+ "P_DUAL_HIDDEN": {
+  "queries": 74,
+  "groups": {
+   "function not there": 40,
+   "root not installed": 34
+  },
+  "distinct_names": 19,
+  "examples": {
+   "function not there": {
+    "fastmcp.cli.apps_dev._fetch_app_bridge_bundle_sync": 18,
+    "weasyprint.urls.URLFetcher.fetch": 11,
+    "aiohttp.compression_utils.ZLibBackendProtocol.decompress": 2,
+    "mcp.server.auth.handlers.register.RegistrationHandler.handle": 2,
+    "mcp.client.streamable_http.StreamableHTTPTransport._handle_json_response": 2,
+    "aiohttp.web_urldispatcher.StaticResource._resolve_path_to_response": 1,
+    "aiohttp.http_writer._safe_header": 1,
+    "cairosvg.bounding_box.bounding_box_use": 1
+   },
+   "root not installed": {
+    "examples.token_auth.verify_token": 9,
+    "benchmark.benchmark.FakeCurlCffiSession.get": 9,
+    "benchmark.bench.get_markdown_parsers": 9,
+    "docs.api.conf.setup": 2,
+    "docs.source.conf.generate_apidocs": 1,
+    "enterprise.integrations.github.github_manager.GithubManager.start_job": 1,
+    "benchmarks.benchmark_prioritization.run_vllm": 1,
+    "examples.offline_inference.vision_language.main": 1
+   }
+  }
+ }
+}

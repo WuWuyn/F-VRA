@@ -62,15 +62,15 @@ LOW = (20, 28)           # lower lane: reachability
 
 # ---------------------------------------------------------------- input
 frame(1, 13, 14, 52, "Input")
-box(2.5, TOP[0], 12.5, TOP[1], "Advisories\n" + r"$(c,\ \Delta_c)$")
-box(2.5, 24, 12.5, 31, "Applications\n" + r"$(p,\ s_p)$")
-box(2.5, 14.5, 12.5, 21, "PyPI releases\n" + r"$x$")
+box(2.5, TOP[0], 12.5, TOP[1], "Advisories\n" + r"$(c,\ \mathit{fix}_c)$")
+box(2.5, 24, 12.5, 31, "Applications\n" + r"$(p,\ C_p)$")
+box(2.5, 14.5, 12.5, 21, "PyPI releases\n" + r"$r$")
 
 # ---------------------------------------------------------------- phase 1
 frame(17, 13, 49, 52, "Phase 1: Dataset construction")
-box(19, TOP[0], 31, TOP[1], "Patch analysis\n" + r"$\Delta_c\rightarrow\mathcal{F}_{\Delta}(x)$")
+box(19, TOP[0], 31, TOP[1], "Patch analysis\n" + r"$\mathit{fix}_c\rightarrow\mathit{Fun}_{\mathit{fix}}$")
 box(35, TOP[0], 47, TOP[1], "VF verification\n" + r"role $\rho$, evidence")
-box(19, LOW[0], 31, LOW[1], "Environment and\nentry points\n" + r"$D_p,\ E_p$")
+box(19, LOW[0], 31, LOW[1], "Environment and\nentry points\n" + r"$\mathit{Env}_p,\ E_p$")
 box(35, LOW[0], 47, LOW[1], "Labelling, QA\n" + r"$(y_q,\ e_q)$")
 arrow([(12.5, 42.5), (19, 42.5)])
 arrow([(12.5, 27.5), (15.5, 27.5), (15.5, 25.5), (19, 25.5)])
@@ -78,10 +78,10 @@ arrow([(12.5, 17.75), (15.5, 17.75), (15.5, 22.5), (19, 22.5)])
 arrow([(31, 42.5), (35, 42.5)])
 arrow([(31, 24), (35, 24)])
 arrow([(41, TOP[0]), (41, LOW[1])])
-note(41.6, 33.3, r"$V^{*}_{g}$", ha="left", va="center")
+note(41.6, 33.3, r"$V_c$", ha="left", va="center")
 
 # ---------------------------------------------------------------- datasets
-box(52, TOP[0], 65.5, TOP[1], "CVE-to-VF dataset\n" + r"$\mathcal{D}_{VF}=\{(g,\ V^{*}_{g})\}$", double=True,
+box(52, TOP[0], 65.5, TOP[1], "CVE-to-VF dataset\n" + r"$\mathcal{D}_{VF}=\{(c,\ V_c)\}$", double=True,
     size=SIZE - .3)
 box(52, LOW[0], 65.5, LOW[1], "Reachability dataset\n" + r"$\mathcal{D}_{R}=\{(q,\ y_q,\ e_q)\}$", double=True,
     size=SIZE - .3)
@@ -91,48 +91,46 @@ arrow([(47, 24), (52, 24)])
 # ---------------------------------------------------------------- phase 2
 frame(69, 2, 101.5, 52, "Phase 2: Analysis")
 frame(70, 12.5, 100.5, 49.6, "F-VRA", lw=1.4, color="black")
-box(71.5, TOP[0], 99.5, TOP[1] - .6, "(A) CVE-to-VF localization\nretrieval, LLM pairwise ranking\n"
-    + r"$\rightarrow$ top-$K$ functions", size=SIZE - .5)
-box(71.5, 27, 83.5, 33.5, "(B) Project\nanalysis", size=SIZE - .5)
-box(71.5, 14.5, 83.5, 21, "(C) Package\nfacts, reused", size=SIZE - .5)
-box(87.5, 24.5, 97, 33.5, "(D) Linking\nin the\napplication\ncontext", size=SIZE - .5)
-box(87.5, 13, 99.5, 21, "(E) Decision\nand evidence\n" + r"$(\hat{y}_q,\ \hat{W}_q)$", size=SIZE - .5)
-box(71.5, 4, 83.5, 10, r"Baselines $\mathcal{B}$" + "\nSCA, call graph", size=SIZE - .5)
-arrow([(83.5, 30.2), (87.5, 30.2)])
-arrow([(83.5, 17.7), (85.5, 17.7), (85.5, 26.5), (87.5, 26.5)])
-arrow([(92.25, 24.5), (92.25, 21)])
-arrow([(98.3, TOP[0]), (98.3, 21)])
-note(97.9, 35.5, r"$\hat{V}^{K}_{c}$", ha="right", va="center")
+S2 = SIZE - .5
+box(71.5, TOP[0], 83.5, TOP[1], "Candidate retrieval\npatch, BM25,\nembedding", size=S2)
+box(87.5, TOP[0], 99.5, TOP[1], "LLM pairwise\nranking\n" + r"$T_q=\mathcal{L}(c,\ r)$", size=S2)
+box(71.5, 26.5, 83.5, 33.5, "Package facts\n" + r"$F_k$ per $h(k)$", size=S2)
+box(71.5, 14.5, 83.5, 21.5, "Application\nfacts " + r"$F_p$", size=S2)
+box(87.5, 14.5, 99.5, 33.5, "Worklist linking\n" + r"from $E_p$" + "\n\n" + r"$\Lambda,\ \Delta\rightarrow(\delta(q),\ \pi(q))$",
+    size=S2)
+box(71.5, 4, 83.5, 10, r"Baselines $\mathcal{B}$" + "\nSCA, call graph", size=S2)
+arrow([(83.5, 42.5), (87.5, 42.5)])
+arrow([(93.5, TOP[0]), (93.5, 33.5)])
+note(94.1, 36, r"$T_q$ (RQ2)", ha="left", va="center", size=SIZE - 1)
+arrow([(83.5, 30), (87.5, 30)])
+arrow([(83.5, 18), (87.5, 18)])
 arrow([(65.5, 42.5), (71.5, 42.5)])
-note(67.75, 42.9, r"$c,\ x$")
+note(67.75, 42.9, r"$c,\ r$")
 line([(65.5, 24), (67.5, 24)])
-line([(67.5, 7), (67.5, 30.2)])
-arrow([(67.5, 30.2), (71.5, 30.2)])
-arrow([(67.5, 17.7), (71.5, 17.7)])
+line([(67.5, 7), (67.5, 30)])
+arrow([(67.5, 30), (71.5, 30)])
+arrow([(67.5, 18), (71.5, 18)])
 arrow([(67.5, 7), (71.5, 7)])
-note(67.0, 12.5, r"query $q=(p,c,x)$", rotation=90, ha="right", va="center")
+note(67.0, 12.5, r"query $q=(p,c,r)$", rotation=90, ha="right", va="center")
 
 # ---------------------------------------------------------------- phase 3
 frame(104.5, 13, 124, 52, "Phase 3: Evaluation")
-box(105.5, TOP[0], 123, TOP[1], "RQ3: Localization\n" + r"Hit@$K$, MRR vs $V^{*}_{g}$" + "\n"
-    + r"$\Delta F_1=F_1(\Phi|\hat{V}^{K})-F_1(\Phi|V^{*})$", size=SIZE - .5)
-box(105.5, 27.5, 123, 35.5, "RQ2: Cost and sharing\n" + r"CPU time $C$, reused facts", size=SIZE - .5)
-box(105.5, 16.5, 123, 24.5, "RQ1: Effectiveness\n" + r"$P,\ R,\ F_1$ of $\hat{y}_q$ vs $y_q$" + "\n"
-    + r"F-VRA vs $\mathcal{B}$", size=SIZE - .5)
+box(105.5, 36, 123, 47, "RQ2: Localized VFs\n" + r"(a) Hit@$K$, MRR" + "\n(b) verdict changes", size=S2)
+box(105.5, 16.5, 123, 30, "RQ1: Reachability\n" + r"(a) $P,\ R,\ F_1$ vs $\mathcal{B}$" + "\n"
+    + r"(b) cost $C$, reuse" + "\n(c) path errors", size=S2)
 arrow([(99.5, 44), (105.5, 44)])
-line([(99.5, 17), (102.6, 17)])
-line([(102.6, 17), (102.6, 40.5)])
-arrow([(102.6, 40.5), (105.5, 40.5)])
-arrow([(102.6, 31.5), (105.5, 31.5)])
-arrow([(102.6, 21.5), (105.5, 21.5)])
-arrow([(83.5, 7), (103.7, 7), (103.7, 18.5), (105.5, 18.5)])
-box(110.5, 3, 123, 9.5, "Output\nFindings RQ1–RQ3", size=SIZE - .3)
+line([(99.5, 20), (102.6, 20)])
+line([(102.6, 20), (102.6, 39)])
+arrow([(102.6, 39), (105.5, 39)])
+arrow([(102.6, 25), (105.5, 25)])
+arrow([(83.5, 7), (103.7, 7), (103.7, 19), (105.5, 19)])
+box(110.5, 3, 123, 9.5, "Output\nFindings RQ1–RQ2", size=SIZE - .3)
 arrow([(116.5, 16.5), (116.5, 9.5)])
 
 # ground truth, the only dashed flows: kept apart from every tool
-arrow([(58.75, TOP[1]), (58.75, 54.2), (114.25, 54.2), (114.25, TOP[1])], dashed=True)
-note(86, 54.6, r"ground truth $V^{*}_{g}$ (not visible to the tools)", italic=True)
-arrow([(58.75, LOW[0]), (58.75, .9), (108, .9), (108, 16.5)], dashed=True)
+arrow([(58.75, TOP[1]), (58.75, 54.2), (119, 54.2), (119, 47)], dashed=True)
+note(86, 54.6, r"ground truth $V_c$ (not visible to the tools)", italic=True)
+arrow([(58.75, LOW[0]), (58.75, .9), (110, .9), (110, 16.5)], dashed=True)
 note(86, .5, r"ground truth $y_q$ (not visible to the tools)", va="top", italic=True)
 
 figure.savefig(OUT / "research-framework-landscape.png", dpi=300, bbox_inches="tight", pad_inches=.05)

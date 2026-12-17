@@ -110,7 +110,7 @@ for name, seconds, f1, marker, face in points:
     ax.annotate(name, (seconds, 100 * f1), xytext=(dx, dy), textcoords="offset points", fontsize=8, ha=ha)
 ax.plot([cost["t1_link"]["median"], cost["t1_scratch"]["median"]], [100 * float(main["T1"]["f1"])] * 2, color="black", lw=.7)
 ax.set_xscale("log")
-ax.set(xlim=(.1, 600), ylim=(0, 80), xlabel="Median CPU seconds per application (log scale)", ylabel="$F_1$ (%)")
+ax.set(xlim=(.1, 600), ylim=(0, 80), xlabel="Median elapsed seconds per application (log scale)", ylabel="$F_1$ (%)")
 numbers["D2"] = [{"name": p[0], "seconds": p[1], "f1": round(100 * p[2], 1)} for p in points]
 save(figure, "d2-cost-accuracy")
 

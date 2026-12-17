@@ -43,7 +43,7 @@ FIGURES = {
     10: ("results/r4-sca-triage", "SCA alerts kept and removed by F-VRA."),
     11: ("results/r11-config-composition", "True and false paths per configuration."),
     12: ("results/r5-ablation", "F1 lost per removed mechanism."),
-    13: ("results/r7-cost", "CPU time per application."),
+    13: ("results/r7-cost", "Elapsed time per application."),
     14: ("reuse/reuse-scale", "Reuse of package facts as applications are added."),
     15: ("results/r8-localization", "Localization outcome and its effect on reachability."),
 }

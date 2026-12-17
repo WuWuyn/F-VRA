@@ -158,7 +158,7 @@ for key, label, ls, color in series:
     values = np.sort([float(r[key]) for r in cost if r[key] not in ("", "None")])
     ax.step(np.maximum(values, .01), np.arange(1, len(values) + 1) / len(values), where="post", ls=ls, color=color, lw=1.1, label=label)
 ax.set_xscale("log")
-ax.set_xlabel("CPU seconds per repository (log scale)")
+ax.set_xlabel("Elapsed seconds per repository (log scale)")
 ax.set_ylabel("Repositories")
 ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
 ax.legend(loc="upper left", frameon=False, fontsize=8)
