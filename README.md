@@ -263,7 +263,7 @@ only in `require_clean_source`. Run each module as `python -m benchmark.<module>
 | 3b. SBOM screen | `step03b_sbom --work data/benchmark/workspace --fetch` |
 | 3c. Lockfiles at the cutoff | `step03c_lockfiles --work data/benchmark/workspace --fetch --workers 4` |
 | 4.1 Application screen | `step04_screen --work data/benchmark/workspace --fetch --workers 4` |
-| 4.1 Application or library | `step04_library --work data/benchmark/workspace --labels data/benchmark/library_labels/first_labels.csv --final data/benchmark/library_labels/final_labels.csv` (codebook: `benchmark/protocol/library-codebook.md`) |
+| 4.1 Application or library | `step04_library --work data/benchmark/workspace --labels data/benchmark/library_labels/labels.csv` (codebook: `benchmark/protocol/library-codebook.md`) |
 | 4.1 Freeze the cohort | `step04_screen --work data/benchmark/workspace --freeze` |
 | 4.2 Pins | `step04b_pins --work data/benchmark/workspace` |
 | 4.3 Install | `step04c_install --work data/benchmark/workspace --run` |

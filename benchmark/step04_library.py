@@ -13,24 +13,16 @@ environment or reachability result:
   pipeline, collection of examples). It leaves the cohort as
   `OUT_OF_SCOPE_APP_TYPE`.
 
-The labels of v16 are in data/benchmark/library_labels:
+The labels of v16 are in data/benchmark/library_labels/labels.csv, one row per
+flagged repository with a note giving its evidence (repo_id, label, note):
 
   python -m benchmark.step04_library --work data/benchmark/workspace \
-      --labels data/benchmark/library_labels/first_labels.csv \
-      --final data/benchmark/library_labels/final_labels.csv
-
-`--labels` holds the first label of every flagged repository with a note giving
-its evidence (repo_id, label, note); `--final` holds the final label, with a
-note for every label that differs from the first. Sealing records both, and
-whether the final label CONFIRMED or CHANGED the first.
-`--export SHEET.csv --labels LABELS.csv` writes the sheet that `--final` reads,
-prefilled with the first labels.
+      --labels data/benchmark/library_labels/labels.csv
 """
 
 from __future__ import annotations
 
 import csv
-import io
 import json
 from collections import Counter
 from pathlib import Path
@@ -41,10 +33,6 @@ from .step04_screen import STAGE as SCREEN
 
 STAGE = "library"
 LABELS = ("APPLICATION", "LIBRARY", "OTHER")
-COLUMNS = (
-    "repo_id", "repo", "greedy_rank", "source_url", "pypi_name", "pypi_summary",
-    "reasons", "agent_label", "agent_note", "label", "note",
-)
 
 
 def flagged(work: Workspace) -> list[dict]:
@@ -56,143 +44,68 @@ def flagged(work: Workspace) -> list[dict]:
     return sorted(rows, key=lambda row: row["greedy_rank"])
 
 
-def read_labels(path: Path, *, column: str = "label") -> dict[str, dict]:
+def read_labels(path: Path) -> dict[str, dict]:
     """repo_id -> {label, note}; every label must be one of LABELS."""
     with path.open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
     found = {}
     for row in rows:
         repo_id = (row.get("repo_id") or "").strip()
-        label = (row.get(column) or "").strip().upper()
+        label = (row.get("label") or "").strip().upper()
         if label not in LABELS:
-            raise ValueError(f"{path.name}: {column} of {repo_id or 'a row'} must be one of {', '.join(LABELS)}")
+            raise ValueError(f"{path.name}: label of {repo_id or 'a row'} must be one of {', '.join(LABELS)}")
         if repo_id in found:
             raise ValueError(f"{path.name}: {repo_id} appears twice")
         found[repo_id] = {"label": label, "note": (row.get("note") or "").strip()}
     return found
 
 
-def sheet(rows: list[dict], agent: dict[str, dict]) -> str:
-    """The label sheet, with the first label prefilled in `label`."""
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator="\n")
-    writer.writeheader()
-    for row in rows:
-        flag = row["library_flag"]
-        given = agent.get(row["repo_id"], {})
-        writer.writerow(
-            {
-                "repo_id": row["repo_id"],
-                "repo": row["repo"],
-                "greedy_rank": row["greedy_rank"],
-                "source_url": f"https://github.com/{row['repo']}/tree/{row['commit_sha']}",
-                "pypi_name": flag["pypi_name"] or "",
-                "pypi_summary": (flag["pypi"] or {}).get("summary", ""),
-                "reasons": " ".join(flag["reasons"]),
-                "agent_label": given.get("label", ""),
-                "agent_note": given.get("note", ""),
-                "label": given.get("label", ""),
-                "note": "",
-            }
-        )
-    return buffer.getvalue()
-
-
-def cohen_kappa(first: list[str], second: list[str]) -> float | None:
-    """Cohen's kappa of two label sequences; None when chance agreement is 1."""
-    total = len(first)
-    if not total:
-        return None
-    observed = sum(a == b for a, b in zip(first, second, strict=True)) / total
-    left, right = Counter(first), Counter(second)
-    chance = sum(left[label] * right[label] for label in set(left) | set(right)) / total**2
-    return None if chance == 1 else round((observed - chance) / (1 - chance), 4)
-
-
-def collect(work: Workspace, agent_path: Path, review_path: Path) -> dict:
+def collect(work: Workspace, labels_path: Path) -> dict:
     rows = flagged(work)
     expected = {row["repo_id"] for row in rows}
-    agent = read_labels(agent_path)
-    missing = sorted(expected - set(agent))
-    if missing:
-        raise ValueError(f"the agent labels do not cover {len(missing)} flagged repositories: {missing[:5]}")
+    labels = read_labels(labels_path)
+    if set(labels) != expected:
+        missing = sorted(expected - set(labels))
+        raise ValueError(f"the labels must list exactly the flagged repositories; missing: {missing[:5]}")
     for repo_id in expected:
-        if not agent[repo_id]["note"]:
-            raise ValueError(f"the agent label of {repo_id} needs a note giving its evidence")
-    review = read_labels(review_path)
-    if set(review) != expected:
-        raise ValueError("the review sheet must list exactly the flagged repositories")
-    for repo_id in expected:
-        if review[repo_id]["label"] != agent[repo_id]["label"] and not review[repo_id]["note"]:
-            raise ValueError(f"changed label of {repo_id} needs a note giving the reason")
-    refs = {
-        "agent_labels": work.import_file(agent_path, "raw/seed/library-review/agent.csv"),
-        "review_sheet": work.import_file(review_path, "raw/seed/library-review/review.csv"),
-    }
-    out = []
-    for row in rows:
-        repo_id = row["repo_id"]
-        given, final = agent[repo_id], review[repo_id]
-        out.append(
-            {
-                "repo_id": repo_id,
-                "repo": row["repo"],
-                "reasons": row["library_flag"]["reasons"],
-                "agent_label": given["label"],
-                "agent_note": given["note"],
-                "label": final["label"],
-                "status": "CONFIRMED" if final["label"] == given["label"] else "CHANGED",
-                "note": final["note"],
-            }
-        )
-    first = [row["agent_label"] for row in out]
-    second = [row["label"] for row in out]
+        if not labels[repo_id]["note"]:
+            raise ValueError(f"the label of {repo_id} needs a note giving its evidence")
+    out = [
+        {
+            "repo_id": row["repo_id"],
+            "repo": row["repo"],
+            "reasons": row["library_flag"]["reasons"],
+            "label": labels[row["repo_id"]]["label"],
+            "note": labels[row["repo_id"]]["note"],
+        }
+        for row in rows
+    ]
     report = {
         "flagged": len(out),
-        "agent": dict(Counter(first)),
-        "final": dict(Counter(second)),
-        "confirmed": sum(row["status"] == "CONFIRMED" for row in out),
-        "changed": sum(row["status"] == "CHANGED" for row in out),
-        "agreement": round(sum(a == b for a, b in zip(first, second)) / len(out), 4) if out else None,
-        "cohen_kappa_agent_vs_review": cohen_kappa(first, second),
-        "confusion_agent_to_final": dict(sorted(Counter(f"{a}->{b}" for a, b in zip(first, second)).items())),
-        "final_by_reason": {
+        "labels": dict(Counter(row["label"] for row in out)),
+        "labels_by_reason": {
             reasons: dict(Counter(row["label"] for row in out if " + ".join(row["reasons"]) == reasons))
             for reasons in sorted({" + ".join(row["reasons"]) for row in out})
         },
-        "note": "The reviewer saw the agent's label; agreement measures how often the review changed it.",
     }
     return work.seal(
         STAGE,
         {"labels.jsonl": out, "report.json": report},
-        inputs={"screen": work.stage_ref(SCREEN), **refs},
+        inputs={"screen": work.stage_ref(SCREEN), "labels": work.import_file(labels_path, "raw/seed/library/labels.csv")},
         flagged=len(out),
-        excluded=sum(label != "APPLICATION" for label in second),
+        excluded=sum(row["label"] != "APPLICATION" for row in out),
     )
 
 
 def main() -> None:
     arg = parser(__doc__)
-    arg.add_argument("--labels", type=Path, required=True, metavar="LABELS.csv", help="First labels (repo_id, label, note)")
-    arg.add_argument("--export", type=Path, metavar="SHEET.csv", help="Write the label sheet and stop")
-    arg.add_argument("--final", type=Path, metavar="SHEET.csv", help="The final label sheet")
+    arg.add_argument("--labels", type=Path, required=True, metavar="LABELS.csv", help="Labels (repo_id, label, note)")
     args = arg.parse_args()
     if not (args.work / f"{SCREEN}/manifest.json").is_file():
         arg.error(f"complete Step 4 screening in {args.work} first")
-    if bool(args.export) == bool(args.final):
-        arg.error("give either --export or --final")
     work = Workspace(args.work, args.protocol)
     try:
-        if args.export:
-            if args.export.exists():
-                raise ValueError(f"{args.export} exists; choose a new file")
-            rows = flagged(work)
-            agent = read_labels(args.labels)
-            args.export.write_text(sheet(rows, agent), encoding="utf-8")
-            unlabelled = [row["repo"] for row in rows if row["repo_id"] not in agent]
-            print(json.dumps({"sheet": str(args.export), "flagged": len(rows), "agent_labels_missing": unlabelled}, indent=2))
-            return
-        manifest = collect(work, args.labels, args.final)
+        manifest = collect(work, args.labels)
     except (ValueError, FileNotFoundError, EvidenceError) as error:
         arg.error(str(error))
     print(json.dumps(read_json(work.checked(manifest["outputs"]["report.json"])), indent=2))

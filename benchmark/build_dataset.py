@@ -21,6 +21,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from packaging.utils import canonicalize_name
 
 from pyshare import paths
+from pyshare.evaluation.reachability_dataset import read_label_sheet
 
 WORK, PATHS, VF = paths.WORKSPACE, paths.PATH_LABELS, paths.VF_LABELS
 INPUTS = paths.INPUTS
@@ -53,11 +54,6 @@ def sealed(stage: str, name: str) -> list[dict]:
     return lines(WORK / ref["path"])
 
 
-def sheet(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
 def top(name: str) -> str:
     """The package folder of a file in site/."""
     return name.split("/")[1].removesuffix(".py")
@@ -79,9 +75,9 @@ def spread(values) -> dict:
 def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
     """CSV tables and JSONL records."""
     every = lines(INPUTS / "queries.jsonl")
-    queries = [row for row in every if row["status"] == "READY_FOR_REVIEW"]
+    queries = [row for row in every if row["status"] == "READY"]
     frozen = {row["query_id"]: row["decision"] for row in json.loads((INPUTS / "labels.json").read_bytes())}
-    marks = {row["query_id"]: row for row in sheet(PATHS / "path-review-sheet.csv")}
+    marks = {row["query_id"]: row for row in read_label_sheet(paths.PATH_LABEL_SHEET)}
     if not {row["query_id"] for row in queries} == set(frozen) == set(marks):
         raise SystemExit("Queries, frozen labels and the label sheet cover different queries")
     if {key for key, label in frozen.items() if label == "UNKNOWN"} != PYTHON2:
@@ -89,13 +85,13 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
     excluded = []
     for row in sorted(every, key=lambda row: (row["status"], row["repo"].lower(), row["cve_id"])):
         late = row["query_id"] in PYTHON2
-        if row["status"] != "READY_FOR_REVIEW" or late:
+        if row["status"] != "READY" or late:
             code = "OUT_OF_SCOPE_PYTHON2" if late else row["status"]
             excluded.append({field: row[field] for field in ("query_id", "repo", "repo_id", "commit_sha", "cve_id")}
                             | {"package": canonicalize_name(row["distribution"]), "version": row["version"],
                                "excluded_at": "labelling" if late else "query_building", "reason_code": code,
                                "reason": REASONS[code], "label": frozen.get(row["query_id"], ""),
-                               "label_reason": marks[row["query_id"]]["agent_reason"] if late else ""})
+                               "label_reason": marks[row["query_id"]]["reason"] if late else ""})
     queries = [row for row in queries if row["query_id"] not in PYTHON2]
     used = {row["repo_id"] for row in queries}
     pairs = {(str(row["repo_id"]), row["cve_id"], canonicalize_name(row["distribution"])): row
@@ -103,7 +99,7 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
     weakness = {(row["cve_id"], canonicalize_name(row["distribution"])): row for row in sealed("cve_sample", "weakness")}
     sample = {(row["cve_id"], canonicalize_name(row["distribution"])): row for row in sealed("cve_sample", "sample")}
     vf_sheet = {(row["cve_id"], canonicalize_name(row["distribution"]), row["artifact_sha256"]): row
-                for row in sheet(VF / "vf-review-sheet.csv")}
+                for row in read_label_sheet(paths.VF_LABEL_SHEET)}
     bindings = {(row["cve_id"], canonicalize_name(row["distribution"]), row["artifact_sha256"]): row
                 for row in lines(VF / "provisional/vf-bindings.jsonl")}
     collisions = set(json.loads((PATHS / "queries-frozen/collision_scopes.json").read_bytes()))
@@ -151,7 +147,7 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
             "path_calls": len(path) - 1 if path else "",
             "implicit_calls": sum(edge["kind"] == "implicit" for edge in decision["edges"]) if path else "",
             "path_in_slice": used_files <= held[query["repo"]] if path else "",
-            "vf_mapping": mapped["agent_decision"], "vf_concern": bool(decision.get("vf_concern")),
+            "vf_mapping": mapped["decision"], "vf_concern": bool(decision.get("vf_concern")),
             "near_miss": bool(decision.get("if_entry")), "outside_scope_note": bool(decision.get("outside_scope_note")),
             "environment_incomplete": installs[query["repo_id"]]["status"] != "INSTALLED",
             "path_collision_scope": query["scope_id"] in collisions})
@@ -163,9 +159,9 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
             functions[query["cve_id"], name, query["artifact_sha256"], anchor["vf_id"]] = {
                 "cve_id": query["cve_id"], "package": name, "version": query["version"],
                 "artifact_sha256": query["artifact_sha256"]} | anchor | {
-                "decision": mapped["agent_decision"],
+                "decision": mapped["decision"],
                 "binding_used": bindings[query["cve_id"], name, query["artifact_sha256"]]["decision"],
-                "note": mapped["agent_note"], "annotation_concern": mapped["annotation_concern"]}
+                "note": mapped["note"], "annotation_concern": mapped["annotation_concern"]}
 
     repositories, packages, missing, starts = [], [], [], []
     count = Counter(row["repo_id"] for row in queries)

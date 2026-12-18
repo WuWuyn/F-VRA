@@ -99,7 +99,7 @@ qpath=out.parent/"vf-review-v15/provisional/queries/queries.jsonl"
 query_keys=set()
 for line in qpath.read_bytes().splitlines():
     q=json.loads(line)
-    if q["status"]=="READY_FOR_REVIEW":
+    if q["status"].startswith("READY"):
         rid=q["repo_id"];assert q["commit_sha"]==manifest[rid]["commit"]
         query_keys.add((rid,*canonical(q["distribution"],q["version"]),q["cve_id"]))
 assert len(query_keys)==1240 and len(manifest)==376

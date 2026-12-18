@@ -444,7 +444,7 @@ def collect(work: Workspace, *, fetch: bool, workers: int = 4) -> dict:
 
 
 def library_labels(work: Workspace, screening: list[dict]) -> tuple[dict, dict | None]:
-    """Reviewed APPLICATION/LIBRARY/OTHER label of every flagged repository, from the sealed classification."""
+    """The APPLICATION/LIBRARY/OTHER label of every flagged repository, from the sealed classification."""
     flagged = {row["repo_id"] for row in screening if row["status"] == PASSING and row["library_flag"]["flagged"]}
     if not flagged:
         return {}, None
@@ -484,7 +484,7 @@ def freeze(work: Workspace) -> dict:
             "cves": row["cves"],
             "web_frameworks": sorted(row["web_frameworks"]),
             **{key: row[key] for key in tags},
-            "library_review": labels.get(row["repo_id"]),
+            "library_label": labels.get(row["repo_id"]),
             "source_capture": row["source_capture"],
             "source_archive": row["source_archive"],
             "status": "SELECTED",
@@ -510,7 +510,7 @@ def freeze(work: Workspace) -> dict:
     report = {
         "repositories": len(screening),
         "status": {key: value for key, value in status.items() if value},
-        "library_review": dict(Counter(labels.values())),
+        "library_label": dict(Counter(labels.values())),
         "primary_repos": len(primary),
         "development_repos": len(dev_rows),
         "development": [{"repo": row["repo"], "frameworks": sorted(row["web_frameworks"])} for row in dev_rows],

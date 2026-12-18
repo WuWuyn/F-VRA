@@ -36,7 +36,7 @@ Không xuất: dữ liệu thô (wheel, mã nguồn repo, phản hồi API) và 
 | [04.1a_screen/manifest.json](04.1a_screen/manifest.json) |  | Manifest đã khóa, có hash của đầu ra gốc |
 | [04.1a_screen/report.json](04.1a_screen/report.json) |  | Số liệu tổng hợp của bước |
 | [04.1a_screen/repo_screening.csv](04.1a_screen/repo_screening.csv) | 466 | Kết quả sàng mã nguồn |
-| [04.1b_library/manifest.json](04.1b_library/manifest.json) |  | Manifest đã khóa, có hash của đầu ra gốc |
+| [04.1b_library/manifest.json](04.1b_library/manifest.json) |  | Manifest đã khóa, có hash của đầu ra gốc (không kèm tệp nhãn đầu vào) |
 | [04.1b_library/report.json](04.1b_library/report.json) |  | Số liệu tổng hợp của bước |
 | [04.1b_library/labels.csv](04.1b_library/labels.csv) | 76 | Nhãn thư viện hay ứng dụng |
 | [04.1c_cohort/manifest.json](04.1c_cohort/manifest.json) |  | Manifest đã khóa, có hash của đầu ra gốc |

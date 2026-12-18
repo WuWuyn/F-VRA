@@ -595,7 +595,6 @@ def _create_profiles(work, wheel, base):
                 "targets": [
                     {"file": "fixture_lib.py", "qualified_name": "fixture_lib.helper"}
                 ],
-                "reviewer": "release-reader",
                 "complete": True,
                 "evidence": _ref(base / "target.json", base),
             }
@@ -1005,19 +1004,11 @@ def screen_fixture(work, monkeypatch, *, missing_commit=None):
     )
 
 
-def review_library(work, tmp_path, agent_label, reviewed, note=""):
+def label_library(work, tmp_path, label, note="evidence"):
     rows = step04_library.flagged(work)
-    agent = tmp_path / "agent.csv"
-    agent.write_text("repo_id,label,note\n" + "".join(f"{row['repo_id']},{agent_label},evidence\n" for row in rows), encoding="utf-8")
-    sheet = step04_library.sheet(rows, step04_library.read_labels(agent))
-    review = tmp_path / "review.csv"
-    review.write_text(sheet.replace(f",{agent_label},\n", f",{reviewed},{note}\n"), encoding="utf-8")
-    return step04_library.collect(work, agent, review)
-
-
-def test_library_kappa():
-    assert step04_library.cohen_kappa(["A", "A", "L", "L"], ["A", "L", "L", "L"]) == 0.5
-    assert step04_library.cohen_kappa(["A", "A"], ["A", "A"]) is None
+    labels = tmp_path / "labels.csv"
+    labels.write_text("repo_id,label,note\n" + "".join(f"{row['repo_id']},{label},{note}\n" for row in rows), encoding="utf-8")
+    return step04_library.collect(work, labels)
 
 
 def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
@@ -1031,7 +1022,7 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
     assert rows["acme/cli"]["library_flag"] is None
     with pytest.raises(ValueError, match="possible libraries"):
         step04_screen.freeze(work)
-    library = review_library(work, tmp_path, "APPLICATION", "application")
+    library = label_library(work, tmp_path, "application")
     assert library["excluded"] == 0
     result = step04_screen.freeze(work)
     assert {name: row["status"] for name, row in rows.items()} == {
@@ -1048,7 +1039,7 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
     assert projects["acme/web"]["repo_id"] == "1" and projects["acme/web"]["cves"] == ["CVE-A", "CVE-B"]
     report = read_json(work.checked(result["outputs"]["report.json"]))
     assert report["cves_lost_from_step3c"] == ["CVE-C"]
-    assert report["primary_cve_repo_pairs"] == 2 and report["library_review"] == {"APPLICATION": 1}
+    assert report["primary_cve_repo_pairs"] == 2 and report["library_label"] == {"APPLICATION": 1}
     screen_report = read_json(work.checked(work.manifest("screen")["outputs"]["report.json"]))
     assert screen_report["mcp_servers"]["transport"] == {"stdio": 1}
     assert screen_report["library_flags"]["flagged"] == 1
@@ -1061,16 +1052,16 @@ def test_screen_freezes_cohort_with_mcp_labels(work, monkeypatch, tmp_path):
     assert work.manifest("downstream")["primary_cohort"] == "cve_discovery"
 
 
-def test_screen_freeze_removes_reviewed_libraries(work, monkeypatch, tmp_path):
+def test_screen_freeze_removes_labelled_libraries(work, monkeypatch, tmp_path):
     screen_fixture(work, monkeypatch)
     step04_screen.collect(work, fetch=False)
     with pytest.raises(ValueError, match="needs a note"):
-        review_library(work, tmp_path, "APPLICATION", "LIBRARY")
-    library = review_library(work, tmp_path, "APPLICATION", "LIBRARY", note="toolkit only")
+        label_library(work, tmp_path, "LIBRARY", note="")
+    library = label_library(work, tmp_path, "LIBRARY", note="toolkit only")
     report = read_json(work.checked(library["outputs"]["report.json"]))
-    assert (report["agreement"], report["changed"], report["confusion_agent_to_final"]) == (0.0, 1, {"APPLICATION->LIBRARY": 1})
+    assert (report["flagged"], report["labels"]) == (1, {"LIBRARY": 1})
     labels = work.rows("library", "labels.jsonl")
-    assert labels[0]["status"] == "CHANGED" and labels[0]["agent_label"] == "APPLICATION" and labels[0]["note"] == "toolkit only"
+    assert labels[0]["label"] == "LIBRARY" and labels[0]["note"] == "toolkit only"
     result = step04_screen.freeze(work)
     report = read_json(work.checked(result["outputs"]["report.json"]))
     assert report["status"]["OUT_OF_SCOPE_LIBRARY"] == 1

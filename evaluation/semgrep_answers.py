@@ -31,7 +31,7 @@ def main() -> None:
         rows = {row["repo_id"]: row for row in csv.DictReader(stream)}
     by_repo = defaultdict(list)
     for query in build.lines(OUT / "inputs/queries.jsonl"):
-        if query["status"] == "READY_FOR_REVIEW":
+        if query["status"] == "READY":
             by_repo[query["repo_id"], query["repo"]].append(query)
     counts = Counter()
     for (repo_id, repo), queries in by_repo.items():

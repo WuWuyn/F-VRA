@@ -44,7 +44,7 @@ def cases(store: Path, only_slice: bool = False, merged: bool = False) -> dict[s
                               entry_points=build.DATA["entry_points"])
     by_scope = defaultdict(list)
     for row in build.lines(args.inputs / "queries.jsonl"):
-        if row["status"] == "READY_FOR_REVIEW":
+        if row["status"] == "READY":
             by_scope[row["scope_id"]].append({
                 "id": row["query_id"], "targets": sorted({item["qualified_name"] for item in row["vf_anchors"]}),
                 "distribution": build.canonical(row["distribution"]), "cve": row["cve_id"],

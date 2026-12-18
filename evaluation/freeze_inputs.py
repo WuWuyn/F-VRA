@@ -6,15 +6,25 @@ Later label edits then do not move the results. An existing copy is never overwr
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import json
 
 import build_store as build
 from pyshare import paths
+from pyshare.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
 
 LABELS = paths.PATH_LABELS
 OUT = paths.INPUTS
+
+
+def query_line(line: bytes) -> bytes:
+    """A frozen query as the evaluation reads it: status READY, and the provenance of each VF without the
+    name of who bound it."""
+    row = json.loads(line)
+    row["status"] = READY if is_ready(row["status"]) else row["status"]
+    for anchor in row.get("vf_anchors") or []:
+        anchor["provenance"] = anchor["provenance"].rsplit(":", 1)[-1]
+    return (json.dumps(row) + "\n").encode("utf-8")
 
 
 def main() -> None:
@@ -22,7 +32,7 @@ def main() -> None:
         raise SystemExit(f"{OUT} exists already")
     queries = build.lines(LABELS / "queries-frozen/queries.jsonl")
     scopes = {row["scope_id"]: row for row in build.lines(LABELS / "queries-frozen/source_scopes.jsonl")}
-    ready = [row for row in queries if row["status"] == "READY_FOR_REVIEW"]
+    ready = [row for row in queries if is_ready(row["status"])]
     starts = {}
     for query in ready:
         scope = scopes[query["scope_id"]]
@@ -31,14 +41,13 @@ def main() -> None:
         if starts.setdefault(query["repo_id"], row) != row or set(row["entry_points"]) != {
                 *scope["root_files"], *scope["package_roots"]}:
             raise SystemExit(f"{query['repo']}: the entry points of its queries and its scope differ")
-    with (LABELS / "path-review-sheet.csv").open(encoding="utf-8-sig", newline="") as stream:
-        labels = [{"query_id": row["query_id"], "decision": row["decision"] or row["agent_decision"],
-                   "source": "reviewer" if row["decision"] else "agent"} for row in csv.DictReader(stream)]
+    labels = [{"decision": row["decision"], "query_id": row["query_id"]} for row in read_label_sheet(paths.PATH_LABEL_SHEET)]
     if sorted(row["query_id"] for row in labels) != sorted(row["query_id"] for row in ready):
         raise SystemExit("The labels do not cover the ready queries")
     OUT.mkdir(parents=True)
-    for name in ("queries.jsonl", "source_scopes.jsonl"):
-        (OUT / name).write_bytes((LABELS / "queries-frozen" / name).read_bytes())
+    (OUT / "source_scopes.jsonl").write_bytes((LABELS / "queries-frozen/source_scopes.jsonl").read_bytes())
+    (OUT / "queries.jsonl").write_bytes(b"".join(map(query_line, (LABELS / "queries-frozen/queries.jsonl").read_bytes()
+                                                     .splitlines(keepends=True))))
     (OUT / "entrypoints.jsonl").write_text(
         "".join(json.dumps(row, sort_keys=True) + "\n" for row in starts.values()), encoding="utf-8", newline="\n")
     build.write_json(OUT / "labels.json", labels)

@@ -117,20 +117,6 @@ class ImpactQuery(FrozenModel):
         return digest((self.project_snapshot_id, self.env_id, self.cve_id))
 
 
-class OracleLabel(FrozenModel):
-    candidate_id: str
-    query_id: str = ""
-    decision: Decision
-    reason: str = ""
-    witness: str = ""
-    annotator: str = ""
-    source_workbook_hash: str = ""
-    review_status: str = "pending_review"
-    review_reason: str = ""
-    reviewer: str = ""
-    reviewed_at: str = ""
-
-
 class QueryOutcome(FrozenModel):
     query_id: str
     strategy: str

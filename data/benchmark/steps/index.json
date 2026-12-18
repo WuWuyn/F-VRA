@@ -142,9 +142,9 @@
  {
   "file": "04.1b_library/manifest.json",
   "rows": null,
-  "bytes": 894,
-  "sha256": "567dbc4d017e8596d13179a618400953a292284c08f235c17a9271d8b4f27c3b",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "bytes": 620,
+  "sha256": "f0ccc6d6a853353d55e725d7fa004d94edc725c21d3f316606a071c1f172ba90",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc (không kèm tệp nhãn đầu vào)",
   "sources": [
    "data/benchmark/workspace/library/manifest.json"
   ]
@@ -152,8 +152,8 @@
  {
   "file": "04.1b_library/report.json",
   "rows": null,
-  "bytes": 562,
-  "sha256": "11c4809321a79a0e14efc3dbe4be9260429b1c66e95226c567896a27c548519a",
+  "bytes": 241,
+  "sha256": "5b0d02dd55b45956d0cb6dcdcc382133e616910522e36446b658c13deb8a46f6",
   "note": "Số liệu tổng hợp của bước",
   "sources": [
    "data/benchmark/workspace/library/report.json"
@@ -172,8 +172,8 @@
  {
   "file": "04.1c_cohort/report.json",
   "rows": null,
-  "bytes": 7516,
-  "sha256": "6ec20d0af3d3351100553a48bf00115d05177f55eea6af5567bba2125d6280de",
+  "bytes": 7514,
+  "sha256": "2623a85503e09f76c83ebdc2819cbf16f9e27f10e8eaddb0c1cf60da63f82efa",
   "note": "Số liệu tổng hợp của bước",
   "sources": [
    "data/benchmark/workspace/downstream/report.json"
@@ -382,8 +382,8 @@
  {
   "file": "04.1b_library/labels.csv",
   "rows": 76,
-  "bytes": 9923,
-  "sha256": "f6af8697d968b73f5167db463a364b87db8dc2cdd40a6a54022fe7ab367ff247",
+  "bytes": 8279,
+  "sha256": "006c683fdf0af6100225e577edb4929aa1685561cb1f7063378d7d803f658d4a",
   "note": "Nhãn thư viện hay ứng dụng",
   "sources": [
    "data/benchmark/workspace/library/labels.jsonl"
@@ -392,8 +392,8 @@
  {
   "file": "04.1c_cohort/projects.csv",
   "rows": 376,
-  "bytes": 121047,
-  "sha256": "08045836c64a000a6be650340ab1e84c83bc841252bc97c4d725a9896f707d16",
+  "bytes": 121046,
+  "sha256": "b901a4d5f6c20f69582c2d0484ca1a4dff9b167a7ee6fd487364e3af46df77b7",
   "note": "Repo trong tập nghiên cứu",
   "sources": [
    "data/benchmark/workspace/downstream/projects.jsonl"
@@ -532,8 +532,8 @@
  {
   "file": "04.5_sca/cve_to_vf_summary.json",
   "rows": null,
-  "bytes": 3740,
-  "sha256": "2190c789a4945d555372953cee8471973a55fde3ced160777b39667397965c63",
+  "bytes": 3582,
+  "sha256": "c547820e73ea581979a5b9a242ca122cb6f69b349cdbb2c1fd03c46d76ad842a",
   "note": "Công cụ SCA khớp được query nào (v15)",
   "sources": [
    "data/sca/scans/cve_to_vf/summary.json"
@@ -562,18 +562,18 @@
  {
   "file": "06_vf/vf_labels.csv",
   "rows": 848,
-  "bytes": 854350,
-  "sha256": "273a86c6aa513b8ee4b157bcfeb22637752b9443d8d5c1bfc2f983d07e94ec59",
+  "bytes": 699996,
+  "sha256": "8fe2fc4611e4f29ccc403ebe1139dab0c701676c5a32dd42a54d6ac35daf1f67",
   "note": "Hàm lỗi theo CVE và phiên bản đã cài",
   "sources": [
-   "data/benchmark/vf_labels/vf-review-sheet.csv"
+   "data/benchmark/vf_labels"
   ]
  },
  {
   "file": "06_vf/vf_bindings.jsonl",
   "rows": 838,
-  "bytes": 368896,
-  "sha256": "380a22b5846d06ccbea52b255c4a75b1fdad548b8e1688492e1b4f64b41c74b5",
+  "bytes": 320000,
+  "sha256": "cd8711a6bd1d5547dc2947f42fb111d550506ae8d6877d49ec8b1db38207c934",
   "note": "Hàm lỗi đã dùng để tạo query",
   "sources": [
    "data/benchmark/vf_labels/provisional/vf-bindings.jsonl"
@@ -582,8 +582,8 @@
  {
   "file": "06_queries/queries.csv",
   "rows": 1301,
-  "bytes": 1649934,
-  "sha256": "f90622407de7b377822c8aa6a5ab2e15e722a3fe79237d57328883a74cd8eb36",
+  "bytes": 1603668,
+  "sha256": "06fb882551fd09f2783569707219458043cb378b8a3c620b676ed6799ab47594",
   "note": "Mọi query và trạng thái (cột entry_points là số lượng)",
   "sources": [
    "data/benchmark/path_labels/queries-frozen/queries.jsonl"
@@ -602,18 +602,18 @@
  {
   "file": "07_path_labels/path_labels.csv",
   "rows": 1272,
-  "bytes": 1998579,
-  "sha256": "081444d0bc9a231bc6b3d728b22a446216e2514f7c7155e91ec94ecec367677e",
+  "bytes": 1974590,
+  "sha256": "0b1a1797eda8066fe4ee67fb17ca1f82458e804ea9281cef89363afb8b72519e",
   "note": "Nhãn đường gọi của từng query",
   "sources": [
-   "data/benchmark/path_labels/path-review-sheet.csv"
+   "data/benchmark/path_labels"
   ]
  },
  {
   "file": "07_path_labels/decisions.jsonl",
   "rows": 1272,
-  "bytes": 4091561,
-  "sha256": "1fb0431feda222e50f5d7b3a68113dd60506ed3bbf039781f29a84a9456f361d",
+  "bytes": 4085459,
+  "sha256": "5f2f23f095ea53cbdca00273364c3e900e7a58a0fb45de44ff70d7e7abfa8525",
   "note": "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do",
   "sources": [
    "data/benchmark/path_labels/queries"
