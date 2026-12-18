@@ -89,6 +89,8 @@ class Export:
         self._add(path, None, [source], note)
 
 
+# Columns of the label sheets that record how a label was checked, not the label.
+CHECKS = ("annotation_concern", "check_errors")
 COMPACT = {"separators": (",", ":"), "sort_keys": True}
 # Fields of the sealed workspace that recorded how a label was drafted; the export keeps the final label only.
 LIBRARY_DRAFT = {"agent_label", "agent_note", "status"}
@@ -250,7 +252,7 @@ def calibration(export: Export) -> None:
 def vulnerable_functions(export: Export, labels: Path) -> None:
     folder = paths.VF_LABELS
     export.table("06_vf/vf_labels.csv", read_label_sheet(paths.VF_LABEL_SHEET), [folder],
-                 "Hàm lỗi theo CVE và phiên bản đã cài")
+                 "Hàm lỗi theo CVE và phiên bản đã cài", CHECKS)
     bindings = folder / "provisional/vf-bindings.jsonl"
     export.lines("06_vf/vf_bindings.jsonl",
                  ({key: value for key, value in row.items() if key not in {"reviewer", "evidence"}} for row in jsonl(bindings)),
@@ -264,7 +266,7 @@ def vulnerable_functions(export: Export, labels: Path) -> None:
 
 def path_labels(export: Export, labels: Path) -> None:
     export.table("07_path_labels/path_labels.csv", read_label_sheet(paths.PATH_LABEL_SHEET), [labels],
-                 "Nhãn đường gọi của từng query")
+                 "Nhãn đường gọi của từng query", CHECKS)
     folders = sorted((labels / "queries").iterdir())
     keys = ("query_id", "repo", "repo_id", "commit_sha", "cve_id", "distribution", "version", "artifact_sha256")
 
@@ -272,8 +274,7 @@ def path_labels(export: Export, labels: Path) -> None:
         for folder in folders:
             record = json.loads((folder / "query.json").read_text(encoding="utf-8"))
             decision = json.loads((folder / "decision.json").read_text(encoding="utf-8-sig"))
-            if "carried_from" in decision:  # the label was carried from the v15 slice; the run name is dropped
-                decision["carried_from"] = "v15 slice"
+            decision.pop("carried_from", None)
             yield decision | {key: record[key] for key in keys}
 
     export.lines("07_path_labels/decisions.jsonl", decisions(), [labels / "queries"],

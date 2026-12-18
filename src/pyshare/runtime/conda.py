@@ -6,7 +6,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import threading
 import time
 import textwrap
@@ -394,31 +393,6 @@ def _source_fingerprint(path: Path) -> str:
             continue
         rows.append((str(child.relative_to(path)), stat.st_size, stat.st_mtime_ns))
     return _stable_hash(rows)
-
-
-def _source_path_from_distribution(dist: Any) -> str:
-    try:
-        top_level = dist.read_text("top_level.txt") or ""
-    except Exception:
-        top_level = ""
-    files = list(dist.files or [])
-    tops = [line.strip() for line in top_level.splitlines() if line.strip()]
-    for top in tops:
-        for file in files:
-            posix = file.as_posix()
-            if posix == f"{top}/__init__.py":
-                return str(dist.locate_file(file).parent)
-            if posix == f"{top}.py":
-                return str(dist.locate_file(file))
-    for file in files:
-        posix = file.as_posix()
-        if ".dist-info/" in posix or ".egg-info/" in posix:
-            continue
-        if posix.endswith("__init__.py"):
-            return str(dist.locate_file(file).parent)
-        if posix.endswith(".py"):
-            return str(dist.locate_file(file))
-    return ""
 
 
 def capture_runtime_snapshot(

@@ -292,7 +292,6 @@ python tools/check_golden.py graphs     # graphs and facts of 30 wheels built ag
 python tools/check_golden.py runs       # every configuration of B6-B9 again on 5 applications each
 python tools/check_golden.py baselines  # PyCG, PyFlow and JARVIS again on 5 applications each
 python tools/check_golden.py all
-python -m pytest                        # unit tests
 ```
 
 Trees outside git are reported as absent when they are missing. `rerun` needs a checkout whose outputs

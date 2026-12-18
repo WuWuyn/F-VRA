@@ -16,14 +16,11 @@ from pathlib import Path
 import typer
 
 from pyshare.core.config import settings
-from pyshare.evaluation.vf_experiment import dispatch_vf_mode, prepare_vf_inputs
-from pyshare.evaluation.vf_metrics import compute_vf_report
+from pyshare.evaluation.vf_experiment import prepare_vf_inputs
 from pyshare.evaluation.vf_sharding import (
     create_vf_index_shards,
-    create_vf_machine_shards,
     merge_vf_machine_shards,
     run_vf_index_shard,
-    run_vf_machine_shard,
 )
 from pyshare.evaluation.vf_localize import audit_vf_benchmark, freeze_vf_benchmark
 from pyshare.paths import CVE_VF_DATASET, LOCALIZATION
@@ -80,43 +77,6 @@ def vf_prepare(
     typer.echo(json.dumps(summary, indent=2))
 
 
-@app.command("vf-run")
-def vf_run(
-    mode: str = typer.Argument(..., help="D_LEX, D_SEM, P_DUAL_PRESENT, P_DUAL_HIDDEN, or ORACLE"),
-    inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    output_root: Path = typer.Option(DEFAULT_VF_RESULTS, help="Root for results/<run-id>/<MODE>.jsonl"),
-    run_id: str | None = typer.Option(None, help="Shared run folder name; defaults to the immutable input ID"),
-    workers: int = typer.Option(1, min=1, help="Concurrent cases within this machine"),
-    case_limit: int = typer.Option(0, min=0, help="Run a stable prefix per mode; zero means all cases"),
-    progress: bool = typer.Option(True, "--progress/--no-progress"),
-) -> None:
-    """Run one frozen VF mode and checkpoint every attempted record."""
-    try:
-        summary = dispatch_vf_mode(
-            mode, inputs_dir, output_root, run_id=run_id, progress=progress,
-            workers=workers, case_limit=case_limit,
-        )
-    except (ValueError, FileNotFoundError, OSError) as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    typer.echo(json.dumps(summary, indent=2))
-    if summary.get("failed", 0):
-        raise typer.Exit(2)
-
-
-@app.command("vf-shard")
-def vf_shard(
-    inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    shard_count: int = typer.Option(..., "--shard-count", min=1, max=64),
-    output_root: Path = typer.Option(DEFAULT_VF_SHARDS),
-) -> None:
-    """Create verified portable input bundles, one per machine."""
-    try:
-        summary = create_vf_machine_shards(inputs_dir, output_root, shard_count=shard_count)
-    except (ValueError, FileNotFoundError, FileExistsError, OSError) as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    typer.echo(json.dumps(summary, indent=2))
-
-
 @app.command("vf-shard-plan")
 def vf_shard_plan(
     inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
@@ -154,28 +114,6 @@ def vf_run_index_shard(
         raise typer.Exit(2)
 
 
-@app.command("vf-run-shard")
-def vf_run_shard(
-    inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    output_root: Path = typer.Option(DEFAULT_VF_RESULTS, help="Root for results/<run-id>/<machine-id>/"),
-    run_id: str | None = typer.Option(None, help="Use the same run ID on every machine; default is derived from parent input ID"),
-    workers: int = typer.Option(2, min=1, help="Concurrent cases on this machine"),
-    case_limit: int = typer.Option(0, min=0, help="Canary prefix per mode; resume with zero for the full shard"),
-    progress: bool = typer.Option(True, "--progress/--no-progress"),
-) -> None:
-    """Run D_LEX, D_SEM, P_DUAL_PRESENT, and P_DUAL_HIDDEN on one shard."""
-    try:
-        summary = run_vf_machine_shard(
-            inputs_dir, output_root, run_id=run_id, workers=workers,
-            case_limit=case_limit, progress=progress,
-        )
-    except (ValueError, FileNotFoundError, FileExistsError, OSError) as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    typer.echo(json.dumps(summary, indent=2))
-    if any(mode.get("failed", 0) for mode in summary.get("modes", {}).values()):
-        raise typer.Exit(2)
-
-
 @app.command("vf-merge")
 def vf_merge(
     inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
@@ -193,15 +131,3 @@ def vf_merge(
     typer.echo(json.dumps(summary, indent=2))
 
 
-@app.command("vf-metrics")
-def vf_metrics(
-    inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    results_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    output_dir: Path | None = typer.Option(None, help="Defaults to <results-dir>/report; consumes artifacts only"),
-) -> None:
-    """Calculate VF metrics and reports offline from prepared inputs and persisted results."""
-    try:
-        summary = compute_vf_report(inputs_dir, results_dir, output_dir or results_dir / "report")
-    except (ValueError, FileNotFoundError, OSError) as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    typer.echo(json.dumps(summary, indent=2))

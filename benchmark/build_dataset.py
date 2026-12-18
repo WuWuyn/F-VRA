@@ -153,15 +153,14 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
             "path_collision_scope": query["scope_id"] in collisions})
         full.append(base | {"scope_id": query["scope_id"], "dependency_type": query["dependency_type"], "vulnerable_functions": anchors})
         labels.append({"query_id": key, "label": decision["decision"]}
-                      | {field: value for field, value in decision.items() if field not in {"query_id", "decision", "carried_from"}}
-                      | {"carried_from_v15": "carried_from" in decision})
+                      | {field: value for field, value in decision.items() if field not in {"query_id", "decision", "carried_from"}})
         for anchor in anchors:
             functions[query["cve_id"], name, query["artifact_sha256"], anchor["vf_id"]] = {
                 "cve_id": query["cve_id"], "package": name, "version": query["version"],
                 "artifact_sha256": query["artifact_sha256"]} | anchor | {
                 "decision": mapped["decision"],
                 "binding_used": bindings[query["cve_id"], name, query["artifact_sha256"]]["decision"],
-                "note": mapped["note"], "annotation_concern": mapped["annotation_concern"]}
+                "note": mapped["note"]}
 
     repositories, packages, missing, starts = [], [], [], []
     count = Counter(row["repo_id"] for row in queries)
@@ -319,7 +318,6 @@ def statistics(tables: dict, records: dict) -> dict:
         "flags": {"near_miss": sum(row["near_miss"] for row in flat), "vf_concern": sum(row["vf_concern"] for row in flat),
                          "outside_scope_note": sum(row["outside_scope_note"] for row in flat),
                          "vf_unsure": sum(row["vf_mapping"] == "UNSURE" for row in flat),
-                         "carried_from_v15": sum(row["carried_from_v15"] for row in records["labels"]),
                          "near_miss_kinds": dict(Counter(item["kind"] for row in records["labels"] for item in row.get("if_entry") or []))},
     }
 

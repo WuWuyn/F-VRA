@@ -63,7 +63,6 @@ Các cột từ `target_vf` đến `path_in_slice` trống khi nhãn không ph�
 | `frontier`, `frontier_complete` | Với nhãn âm: từng nhánh dừng ở đâu và vì sao |
 | `reason` | Giải thích nhãn (tiếng Anh) |
 | `if_entry`, `vf_concern`, `outside_scope_note` | Ghi chú thêm, nếu có |
-| `carried_from_v15` | Đường của bản v15 được giữ sau khi chương trình kiểm lại |
 
 ## Các tệp khác
 

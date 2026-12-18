@@ -24,7 +24,7 @@ except ImportError:
 from pyshare.core.config import settings
 
 if TYPE_CHECKING:
-    from openai import OpenAI
+    pass
 
 
 _client: Any | None = None

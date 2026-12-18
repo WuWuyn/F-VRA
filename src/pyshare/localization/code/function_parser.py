@@ -200,17 +200,3 @@ def parse_repository(repo_root: str | Path) -> list[FunctionInfo]:
     return functions
 
 
-def parse_repo(repo_root: str | Path) -> list[dict]:
-    """Return parsed functions as dictionaries for VFloc-style integrations."""
-    return [
-        {
-            "name": func.function_name,
-            "qualname": func.qualname,
-            "file": func.file_path,
-            "start_line": func.start_line,
-            "end_line": func.end_line,
-            "body": func.source,
-            "docstring": func.docstring,
-        }
-        for func in parse_repository(repo_root)
-    ]

@@ -36,7 +36,6 @@ from pyshare.core.models import (
     DependencyRecord,
     ProjectIdentity,
 )
-from pyshare.runtime.conda import RuntimeEnvironment
 
 
 def project_fingerprint(project: Path, files: list[Path]) -> str:
@@ -535,51 +534,3 @@ def resolve_dependency_graph(
     )
 
 
-def resolve_dependency_graph_from_runtime(
-    project: Path,
-    runtime: RuntimeEnvironment,
-    *,
-    runtime_manifest: Path | None = None,
-) -> DependencyGraphArtifact:
-    """Create the dependency graph from one project's captured interpreter.
-
-    Unlike the static resolver above, this function has exactly one record per
-    distribution/version observed by ``importlib.metadata`` in the project's
-    own Conda prefix.  It never consults the pyshare environment or selects a
-    version from a lockfile after installation.
-    """
-    project = project.resolve()
-    selected_files = [path for path in discover_dependency_files(project) if path.exists()]
-    direct_names: set[str] = set()
-    pyproject = project / "pyproject.toml"
-    if pyproject.exists():
-        direct_names = direct_names_from_pyproject(pyproject, include_dev=True)
-    source_file = str(runtime_manifest or (project / "runtime_environment.json"))
-    records: list[DependencyRecord] = []
-    for package in runtime.packages:
-        dependencies = _requires_dist_names(list(package.requires_dist))
-        records.append(
-            DependencyRecord(
-                name=package.name,
-                normalized_name=package.normalized_name,
-                version=package.version,
-                specifier=f"=={package.version}" if package.version else "",
-                direct=package.normalized_name in direct_names,
-                source_file=source_file,
-                source_type="conda-runtime",
-                source_path=package.source_path,
-                dependencies=dependencies,
-                purl=purl(package.name, package.version),
-            )
-        )
-    return DependencyGraphArtifact(
-        project=ProjectIdentity(root=str(project), fingerprint=project_fingerprint(project, selected_files)),
-        fingerprint=AnalysisFingerprint(
-            python_version=runtime.python_version,
-            config_hash=runtime.fingerprint,
-        ),
-        source_files=[str(path) for path in selected_files] + [source_file],
-        resolver="conda-runtime",
-        dependencies=sorted(records, key=lambda item: (item.normalized_name, item.version)),
-        analysis_warnings={},
-    )

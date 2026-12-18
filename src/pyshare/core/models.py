@@ -39,12 +39,6 @@ class Verdict(str, Enum):
     NOT_AFFECTED = "not_reachable"
 
 
-class OutputFormat(str, Enum):
-    table = "table"
-    json = "json"
-    sarif = "sarif"
-
-
 class EntryPointType(str, Enum):
     MAIN = "main"
     CLI = "cli"
@@ -223,23 +217,6 @@ class Evidence(ContractModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-class VulnerableEntity(ContractModel):
-    package: str
-    name: str
-    entity_type: str = "function"
-    role: str = "sink"
-    confidence: float = 0.0
-    evidence: list[Evidence] = Field(default_factory=list)
-
-
-class VulnerabilityRecord(VersionedContractModel):
-    cve_id: str
-    package: str
-    affected_versions: list[str] = Field(default_factory=list)
-    fixed_versions: list[str] = Field(default_factory=list)
-    entities: list[VulnerableEntity] = Field(default_factory=list)
-
-
 class PackageIdentity(ContractModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -294,200 +271,12 @@ class DependencyGraphArtifact(VersionedContractModel):
     analysis_warnings: dict[str, Any] = Field(default_factory=dict)
 
 
-class ProjectGraphArtifact(VersionedContractModel):
-    project: ProjectIdentity
-    fingerprint: AnalysisFingerprint = Field(default_factory=AnalysisFingerprint)
-    entry_points: list[str] = Field(default_factory=list)
-    usage_index: list[str] = Field(default_factory=list)
-    graph: dict[str, Any] = Field(default_factory=dict)
-    analysis_warnings: dict[str, Any] = Field(default_factory=dict)
-
-
 class PackageSummaryArtifact(VersionedContractModel):
     package: PackageIdentity
     fingerprint: AnalysisFingerprint = Field(default_factory=AnalysisFingerprint)
     summary: LibrarySummary = Field(default_factory=LibrarySummary)
     source_path: str = ""
     provenance: dict[str, Any] = Field(default_factory=dict)
-
-
-class ScanTarget(ContractModel):
-    type: str = "git"
-    repo_url: str = ""
-    repo: str = ""
-    branch: str = ""
-    commit_sha: str = ""
-    project_id: str = ""
-    project_name: str = ""
-
-
-class ScanSummary(ContractModel):
-    dependency_count: int = 0
-    finding_count: int = 0
-    reachable: int = 0
-    potentially_reachable: int = 0
-    not_reachable: int = 0
-    unknown: int = 0
-
-
-class DependencyInventoryItem(ContractModel):
-    ecosystem: str = "pypi"
-    name: str = ""
-    normalized_name: str = ""
-    version: str = ""
-    purl: str = ""
-    direct: bool = False
-    dev: bool = False
-    manifest: str = ""
-    dependency_path: list[str] = Field(default_factory=list)
-    dependencies: list[str] = Field(default_factory=list)
-
-
-class AdvisoryOutput(ContractModel):
-    id: str
-    aliases: list[str] = Field(default_factory=list)
-    title: str = ""
-    summary: str = ""
-    severity: str = "Medium"
-    score: float = 0.0
-    cvss: dict[str, Any] | None = None
-    cwe: list[str] = Field(default_factory=list)
-    references: list[dict[str, Any]] = Field(default_factory=list)
-    published_at: str = ""
-    modified_at: str = ""
-
-
-class RemediationOutput(ContractModel):
-    upgrade_to: str = ""
-    fixed_versions: list[str] = Field(default_factory=list)
-    is_upgradable: bool = False
-    is_patchable: bool = False
-
-
-class PackageOutput(ContractModel):
-    ecosystem: str = "pypi"
-    name: str = ""
-    normalized_name: str = ""
-    version: str = ""
-    purl: str = ""
-    affected_ranges: list[str] = Field(default_factory=list)
-    fixed_versions: list[str] = Field(default_factory=list)
-    direct: bool = False
-    dev: bool = False
-    dependency_path: list[str] = Field(default_factory=list)
-
-
-class VulnerableEntityOutput(ContractModel):
-    qualified_name: str = ""
-    entity_type: str = "function"
-    role: str = "sink"
-    confidence: float = 0.0
-    source: str = ""
-    evidence: Any = Field(default_factory=dict)
-
-
-class PathNodeOutput(ContractModel):
-    name: str
-    kind: str = "application"
-    package: str = ""
-    file: str = ""
-    line: int = 0
-    call_expr: str = ""
-    source_snippet: str = ""
-    source_start_line: int = 0
-    confidence: float = 1.0
-
-
-class PathOutput(ContractModel):
-    project_api: str = ""
-    vulnerable_target: str = ""
-    path: list[str] = Field(default_factory=list)
-    used_summaries: list[str] = Field(default_factory=list)
-    nodes: list[PathNodeOutput] = Field(default_factory=list)
-    warnings: list[dict[str, Any]] = Field(default_factory=list)
-
-
-class ReachabilityOutput(ContractModel):
-    verdict: Verdict = Verdict.UNKNOWN
-    path_count: int = 0
-    evidence_status: str = "unavailable"
-    reason: str = ""
-    paths: list[PathOutput] = Field(default_factory=list)
-    used_summaries: list[str] = Field(default_factory=list)
-    loaded_summaries: list[str] = Field(default_factory=list)
-    unresolved: dict[str, Any] = Field(default_factory=dict)
-    warnings: dict[str, Any] = Field(default_factory=dict)
-    query_time_ms: float = 0.0
-
-
-class ArtifactSummaryOutput(ContractModel):
-    project_call_graph: dict[str, Any] = Field(default_factory=dict)
-    package_summary: dict[str, Any] = Field(default_factory=dict)
-    package_call_graph: dict[str, Any] = Field(default_factory=dict)
-
-
-class ScanFindingOutput(ContractModel):
-    id: str
-    type: str = "vulnerability_reachability"
-    advisory: AdvisoryOutput
-    package: PackageOutput
-    vulnerable_entity: VulnerableEntityOutput = Field(default_factory=VulnerableEntityOutput)
-    reachability: ReachabilityOutput
-    locations: list[dict[str, Any]] = Field(default_factory=list)
-    remediation: RemediationOutput = Field(default_factory=RemediationOutput)
-    artifacts: ArtifactSummaryOutput = Field(default_factory=ArtifactSummaryOutput)
-    project: dict[str, Any] = Field(default_factory=dict)
-
-
-class PyShareScanReport(VersionedContractModel):
-    schema_version: str = "pyshare.scan.v1"
-    tool: dict[str, Any] = Field(default_factory=lambda: {"name": "pyshare", "version": "0.3.0"})
-    scan: dict[str, Any] = Field(default_factory=dict)
-    target: ScanTarget = Field(default_factory=ScanTarget)
-    summary: ScanSummary = Field(default_factory=ScanSummary)
-    dependency_inventory: list[DependencyInventoryItem] = Field(default_factory=list)
-    findings: list[ScanFindingOutput] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def _check_schema_version(self):
-        if self.schema_version != "pyshare.scan.v1":
-            raise ValueError("unsupported scan report schema version")
-        return self
-
-
-class ScanReport(VersionedContractModel):
-    scan_id: str
-    cve_id: str
-    project: ProjectIdentity
-    verdict: Verdict = Verdict.UNKNOWN
-    vulnerable_targets: list[str] = Field(default_factory=list)
-    hit_set: list[str] = Field(default_factory=list)
-    paths: list[dict[str, Any]] = Field(default_factory=list)
-    unresolved_targets: list[str] = Field(default_factory=list)
-    loaded_summaries: list[str] = Field(default_factory=list)
-    query_time_ms: float = 0.0
-
-
-@dataclass
-class IndexResult:
-    package: str
-    version: str
-    functions: int = 0
-    api_count: int = 0
-    elapsed_s: float = 0.0
-    cached: bool = False
-
-
-@dataclass
-class LocalizeResult:
-    cve_id: str
-    package: str
-    vf: str = ""
-    score: float = 0.0
-    mode: str = "unknown"
-    candidates: list[str] = field(default_factory=list)
-    cached: bool = False
 
 
 @dataclass

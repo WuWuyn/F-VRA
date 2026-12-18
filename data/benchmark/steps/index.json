@@ -562,8 +562,8 @@
  {
   "file": "06_vf/vf_labels.csv",
   "rows": 848,
-  "bytes": 699996,
-  "sha256": "8fe2fc4611e4f29ccc403ebe1139dab0c701676c5a32dd42a54d6ac35daf1f67",
+  "bytes": 657510,
+  "sha256": "2b75e93dc2315fd8b396557a838c48faa29a64a1af98c56ea82d9d6eff5e4c9c",
   "note": "Hàm lỗi theo CVE và phiên bản đã cài",
   "sources": [
    "data/benchmark/vf_labels"
@@ -602,8 +602,8 @@
  {
   "file": "07_path_labels/path_labels.csv",
   "rows": 1272,
-  "bytes": 1974590,
-  "sha256": "0b1a1797eda8066fe4ee67fb17ca1f82458e804ea9281cef89363afb8b72519e",
+  "bytes": 1973305,
+  "sha256": "b802b3a3d6bd62cbd203e957aedbe62e234289c1e0bcbfe00dcdd2c6351b8910",
   "note": "Nhãn đường gọi của từng query",
   "sources": [
    "data/benchmark/path_labels"
@@ -612,8 +612,8 @@
  {
   "file": "07_path_labels/decisions.jsonl",
   "rows": 1272,
-  "bytes": 4085459,
-  "sha256": "5f2f23f095ea53cbdca00273364c3e900e7a58a0fb45de44ff70d7e7abfa8525",
+  "bytes": 4075628,
+  "sha256": "2a9d5d99fdd3eadb45d698a2e6b773e0849d2f38d8d04c8f7bf78135e45ccbe1",
   "note": "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do",
   "sources": [
    "data/benchmark/path_labels/queries"
