@@ -1,0 +1,77 @@
+repo_id,repo,reasons,label,note
+661181795,OmenApps/django-tomselect,published_on_pypi name_prefix,LIBRARY,Django widget package; example_project only demonstrates it
+453056787,autotraderuk/fastapi-mlflow,published_on_pypi name_prefix,LIBRARY,README calls itself a library that builds FastAPI apps from MLflow models
+193967619,Abdur-rahmaanJ/shopcube,published_on_pypi,APPLICATION,"E-commerce and POS web platform, run with shopcube run or gunicorn"
+979901440,ChaokunHong/MetaScreener,published_on_pypi,APPLICATION,Screening tool with web frontend and Docker deployment
+1157667718,snapspecter/mitmproxy-mcp,published_on_pypi,APPLICATION,MCP server
+1165625901,mnemox-ai/idea-reality-mcp,published_on_pypi,APPLICATION,"MCP server, also an HTTP API (api/main.py, render.yaml)"
+758665484,adinhodovic/django-admin-shellx,published_on_pypi name_prefix,LIBRARY,Reusable Django admin add-on
+24642075,sunscrapers/djoser,published_on_pypi,LIBRARY,Reusable Django REST auth app; testproject is for tests
+240533809,cedadev/django-auth-service,name_prefix,APPLICATION,Deployable Django service that authorizes requests for Nginx auth_request
+198319634,DMcP89/harambot,published_on_pypi,APPLICATION,Long-running Discord bot service with Docker and Render deployment
+290260635,ehossack/django-backblaze-b2,published_on_pypi name_prefix,LIBRARY,Django storage backend; sample_app is a demo
+987845171,JeanExtreme002/Dokku-API,published_on_pypi,APPLICATION,FastAPI REST API deployed on Dokku or Docker
+84495661,BambooHR/rapid,published_on_pypi,APPLICATION,CI server and client deployed with Docker
+281718247,so1n/pait,published_on_pypi,LIBRARY,API tooling for web frameworks
+1143254612,johnzfitch/pyghidra-lite,published_on_pypi,APPLICATION,MCP server
+610649159,KLR-Pattern/pydantic-resolve,name_prefix,LIBRARY,Data assembly framework
+1097478166,aaltat/robocop-mcp,published_on_pypi,APPLICATION,MCP server
+1031547379,sbl-sdsc/mcp-proto-okn,published_on_pypi,APPLICATION,MCP server
+1134284345,Litash/moomoo-api-mcp,published_on_pypi,APPLICATION,MCP server
+1149146131,KyuRish/trading212-mcp-server,published_on_pypi,APPLICATION,MCP server
+469031882,manatlan/htag,published_on_pypi,LIBRARY,GUI toolkit for building applications
+449790522,kevinbowen777/flask-chat,name_prefix,APPLICATION,Flask blogging application with Docker and Procfile
+487588681,tetra-framework/tetra,published_on_pypi,LIBRARY,Django component framework
+477599626,nrbnlulu/strawberry-django-auth,published_on_pypi name_prefix,LIBRARY,Reusable Django GraphQL auth package
+1086086456,roddutra/agent-mcp-gateway,published_on_pypi,APPLICATION,MCP gateway server
+1091998008,liquidz00/jamfmcp,published_on_pypi,APPLICATION,MCP server
+912478382,loonghao/pypi-query-mcp-server,published_on_pypi,APPLICATION,MCP server
+779473434,hyperflask/flask-assets-pipeline,published_on_pypi name_prefix,LIBRARY,Flask extension
+477259347,CheeseCake87/flask-imp,published_on_pypi name_prefix,LIBRARY,Flask extension
+1042429884,KLR-Pattern/fastapi-voyager,name_prefix,LIBRARY,Visualization add-on mounted into an existing app
+845266675,litestar-org/litestar-fullstack-inertia,name_prefix,APPLICATION,Reference application meant to be run and built upon
+1182848782,xunhe730/ZotPilot,published_on_pypi,APPLICATION,MCP server
+970870500,serhiiur/FastAPI-Notes,name_prefix,OTHER,"Collection of notes and example snippets, not one application"
+821676161,zoma00/django-users-vehicle-forms-api,name_prefix,APPLICATION,Django and DRF application with forms UI and REST API
+1128504413,chadrik/maya-mcp-server,published_on_pypi,APPLICATION,MCP server
+1133038283,SARAMALI15792/Linkedin_mcp_custom_server,published_on_pypi,APPLICATION,MCP server
+4598546,pallets-eco/flask-principal,name_prefix,LIBRARY,Flask extension
+1149798828,reorx/vibefs,published_on_pypi,APPLICATION,File preview HTTP server
+176136312,pennlabs/django-labs-accounts,published_on_pypi name_prefix,LIBRARY,Reusable Django app
+789868134,Zedeldi/vbox-api,published_on_pypi,LIBRARY,Python bindings; the HTTP and GUI front ends are secondary
+1134900127,andrewmoshu/diagram-mcp-server,published_on_pypi,APPLICATION,MCP server
+39043260,internetarchive/brozzler,published_on_pypi,APPLICATION,Distributed crawler service: workers and web dashboard
+1035730100,222wcnm/BiliStalkerMCP,published_on_pypi,APPLICATION,MCP server
+25565096,Nitrate/Nitrate,published_on_pypi,APPLICATION,Test case management web application
+144304373,okfde/django-filingcabinet,published_on_pypi name_prefix,LIBRARY,Reusable Django app; Docker quickstart runs its test_project
+703009338,ikollipara/django-meili,published_on_pypi name_prefix,LIBRARY,Django integration package; demo project only demonstrates it
+1039083002,wenb1n-dev/SmartDB_MCP,published_on_pypi,APPLICATION,MCP server
+71849663,jambonrose/django-improved-user,published_on_pypi name_prefix,LIBRARY,Reusable Django user model package
+1241842695,adamghill/dj-lite-tenant,published_on_pypi name_prefix,LIBRARY,Django package; example/ is a demo
+950019212,erpipe-org/mcp-odoo,published_on_pypi,APPLICATION,MCP server
+95846805,Gerapy/Gerapy,published_on_pypi,APPLICATION,Crawler management web application (Django and Vue)
+331591929,runekaagaard/django-hypergen,name_prefix,LIBRARY,Django framework; examples/ is a demo
+92300839,ossobv/planb,published_on_pypi,APPLICATION,Deployed Django application for managing backups
+1162387846,christopherekfeldt/mcp-bitbucket-dc,published_on_pypi,APPLICATION,MCP server
+1178230280,bintocher/mcp-superset,published_on_pypi,APPLICATION,MCP server
+608343303,mdconaway/fastapi-cruddy-framework,published_on_pypi name_prefix,LIBRARY,Framework for FastAPI
+1152291289,lbliii/pounce,published_on_pypi,LIBRARY,"ASGI server that hosts other applications, used as a dependency like uvicorn"
+809673506,Eigenwise/atomic-agents,published_on_pypi,LIBRARY,Framework for building agents
+977795489,GreatScottyMac/context-portal,published_on_pypi,APPLICATION,MCP server
+1205275351,kalexnolasco/webgate,published_on_pypi,APPLICATION,Self-hosted web application
+1226871414,ang-ee/django-zed-rebac,published_on_pypi name_prefix,LIBRARY,Django authorization package
+499865893,lzjun567/flask-siwadoc,name_prefix,LIBRARY,Flask extension
+1094009499,brege/monitorat,published_on_pypi,APPLICATION,Dashboard web application
+329190167,apiflask/apiflask,published_on_pypi,LIBRARY,Web API framework
+757328156,DorLex/fastapi-kafka-orders,name_prefix,APPLICATION,Order processing service: REST API and Kafka worker
+1105063598,JacobCoffee/litestar-pydotorg,name_prefix,APPLICATION,Website application
+186789093,yangyuexiong/Flask_BestPractices,name_prefix,APPLICATION,Project template meant to be copied and run
+804115151,Talismar/drf-audit-trail,published_on_pypi name_prefix,LIBRARY,Reusable DRF app; config/ is a demo project
+987547585,databendlabs/mcp-databend,published_on_pypi,APPLICATION,MCP server
+482791845,python-ellar/ellar,published_on_pypi,LIBRARY,ASGI framework
+760107900,Tiendil/brigid,published_on_pypi,APPLICATION,Blog engine served through ASGI
+180424218,manjurulhoque/django-job-portal,name_prefix,APPLICATION,Job portal web application
+27562844,djaodjin/djaodjin-pages,published_on_pypi,LIBRARY,Reusable Django app; testsite is a demo
+1001873572,forthecraft/drf-auth-kit,published_on_pypi name_prefix,LIBRARY,DRF authentication package; sandbox is a demo
+312987109,flobz/psa_car_controller,published_on_pypi,APPLICATION,Program that runs a web dashboard and API to control a car
+858034081,caspel26/django-ninja-aio-crud,published_on_pypi name_prefix,LIBRARY,CRUD framework

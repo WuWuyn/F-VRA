@@ -10,7 +10,7 @@
     "snyk": 365
   },
   "query_statuses": {
-    "READY_FOR_REVIEW": 1240,
+    "READY": 1240,
     "SOURCE_PATH_COLLISION": 22,
     "NO_ENTRY_POINT": 16,
     "DEPENDENCY_SOURCE_INCOMPLETE": 4,

@@ -169,7 +169,7 @@ def load(args) -> tuple[list[dict], dict[str, dict]]:
     scopes = {row["scope_id"]: row for row in lines(args.inputs / "source_scopes.jsonl")}
     queries = defaultdict(list)
     for row in lines(args.inputs / "queries.jsonl"):
-        if row["status"] == "READY_FOR_REVIEW":
+        if row["status"] == "READY":
             queries[row["scope_id"]].append(row)
     roots = {row["repo_id"]: row for row in lines(args.entry_points)}
     refs = {ref["sha256"]: ref["path"] for key in queries for ref in scopes[key]["wheels"]}

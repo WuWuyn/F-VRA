@@ -1,6 +1,7 @@
 """Export the output of every pipeline step as small tables, with an index of sources and hashes.
 
-Reads the sealed workspace and the VF and path labels; writes nothing back to them.
+Reads the sealed workspace and the VF and path labels; writes nothing back to them. Each label keeps its
+final value only, and a ready query has the status READY.
 Raw captures (wheels, archives, API responses) and per-hit search rows stay in the workspace.
 
     python -m benchmark.export_outputs --out <folder>
@@ -18,6 +19,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from pyshare import paths
+from pyshare.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
 
 ROOT = paths.REPO
 RUN = "reachability-v16"  # the name of the run; its workspace is data/benchmark/workspace
@@ -80,6 +82,37 @@ class Export:
         shutil.copyfile(source, path)
         self._add(path, rows, [source], note)
 
+    def json(self, name: str, value, source: Path, note: str, **style) -> None:
+        path = self.out / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value, ensure_ascii=False, **style), encoding="utf-8", newline="\n")
+        self._add(path, None, [source], note)
+
+
+# Columns of the label sheets that record how a label was checked, not the label.
+CHECKS = ("annotation_concern", "check_errors")
+COMPACT = {"separators": (",", ":"), "sort_keys": True}
+# Fields of the sealed workspace that recorded how a label was drafted; the export keeps the final label only.
+LIBRARY_DRAFT = {"agent_label", "agent_note", "status"}
+LIBRARY_DRAFT_INPUTS = {"agent_labels", "review_sheet"}
+LIBRARY_REPORT = {"flagged": "flagged", "final": "labels", "final_by_reason": "labels_by_reason"}
+
+
+def renamed(value, names: dict):
+    """The value with every dictionary key in names renamed, at any depth."""
+    if isinstance(value, dict):
+        return {names.get(key, key): renamed(item, names) for key, item in value.items()}
+    if isinstance(value, list):
+        return [renamed(item, names) for item in value]
+    return value
+
+
+def ready_query(row: dict) -> dict:
+    """A frozen query with status READY and the provenance of its VFs without who bound them."""
+    anchors = [anchor | {"provenance": anchor["provenance"].rsplit(":", 1)[-1]} for anchor in row.get("vf_anchors") or []]
+    return row | {"status": READY if is_ready(row["status"]) else row["status"]} | (
+        {"vf_anchors": anchors} if "vf_anchors" in row else {})
+
 
 def nested(rows, field: str, name: str = "value"):
     """One row per item of a list field, keyed by repository."""
@@ -117,10 +150,25 @@ def sealed_steps(export: Export, work: Path) -> None:
         for output in json.loads(manifest.read_text(encoding="utf-8"))["outputs"].values():
             if digest(work / output["path"]) != output["sha256"]:
                 raise ValueError(f"sealed output changed: {output['path']}")
+        if stage == "library":
+            sealed = json.loads(manifest.read_text(encoding="utf-8"))
+            sealed["inputs"] = {key: value for key, value in sealed["inputs"].items() if key not in LIBRARY_DRAFT_INPUTS}
+            export.json(f"{folder}/manifest.json", sealed, manifest,
+                        "Manifest đã khóa, có hash của đầu ra gốc (không kèm tệp nhãn đầu vào)", **COMPACT)
+            report = work / stage / "report.json"
+            summary = json.loads(report.read_text(encoding="utf-8"))
+            export.json(f"{folder}/report.json", {LIBRARY_REPORT[key]: summary[key] for key in LIBRARY_REPORT},
+                        report, "Số liệu tổng hợp của bước", **COMPACT)
+            continue
         export.copy(f"{folder}/manifest.json", manifest, "Manifest đã khóa, có hash của đầu ra gốc")
-        for report in ("report.json", "collection-summary.json"):
-            if (work / stage / report).exists():
-                export.copy(f"{folder}/{report}", work / stage / report, "Số liệu tổng hợp của bước")
+        for name in ("report.json", "collection-summary.json"):
+            report = work / stage / name
+            if report.exists() and stage == "downstream":
+                export.json(f"{folder}/{name}", renamed(json.loads(report.read_text(encoding="utf-8")),
+                                                        {"library_review": "library_label"}),
+                            report, "Số liệu tổng hợp của bước", **COMPACT)
+            elif report.exists():
+                export.copy(f"{folder}/{name}", report, "Số liệu tổng hợp của bước")
 
     def plain(name, source, note, drop=()):
         export.table(name, jsonl(work / source), [work / source], note, drop)
@@ -145,9 +193,13 @@ def sealed_steps(export: Export, work: Path) -> None:
     plain("03c_lockfiles/selection.csv", "lockfiles/selection.jsonl", "Repo đạt, theo thứ tự chọn")
     plain("04.1a_screen/repo_screening.csv", "screen/repo_screening.jsonl", "Kết quả sàng mã nguồn",
           ("commit_capture", "source_archive", "source_capture"))
-    plain("04.1b_library/labels.csv", "library/labels.jsonl", "Nhãn thư viện hay ứng dụng")
-    plain("04.1c_cohort/projects.csv", "downstream/projects.jsonl", "Repo trong tập nghiên cứu",
-          ("source_archive", "source_capture"))
+    source = work / "library/labels.jsonl"
+    export.table("04.1b_library/labels.csv",
+                 ({key: value for key, value in row.items() if key not in LIBRARY_DRAFT} | {"note": row["note"] or row["agent_note"]}
+                  for row in jsonl(source)), [source], "Nhãn thư viện hay ứng dụng")
+    source = work / "downstream/projects.jsonl"
+    export.table("04.1c_cohort/projects.csv", (renamed(row, {"library_review": "library_label"}) for row in jsonl(source)),
+                 [source], "Repo trong tập nghiên cứu", ("source_archive", "source_capture"))
     plain("04.1c_cohort/pairs.csv", "downstream/pairs.jsonl", "Cặp CVE–repo trong tập nghiên cứu")
 
     source = work / "pins/projects.jsonl"
@@ -182,7 +234,10 @@ def sca(export: Export) -> None:
     export.copy("04.5_sca/coverage_projects.csv", coverage / "projects.csv", "Độ phủ trên cùng đầu vào (v15)",
                 sum(1 for _ in csv.DictReader((coverage / "projects.csv").open(encoding="utf-8-sig"))))
     export.copy("04.5_sca/coverage_summary.json", coverage / "summary.json", "Tổng hợp độ phủ (v15)")
-    export.copy("04.5_sca/cve_to_vf_summary.json", frame / "summary.json", "Công cụ SCA khớp được query nào (v15)")
+    summary = json.loads((frame / "summary.json").read_text(encoding="utf-8"))
+    summary["query_statuses"] = {READY if is_ready(key) else key: count for key, count in summary["query_statuses"].items()}
+    export.json("04.5_sca/cve_to_vf_summary.json", summary, frame / "summary.json",
+                "Công cụ SCA khớp được query nào (v15)", indent=2)
 
 
 def calibration(export: Export) -> None:
@@ -196,23 +251,22 @@ def calibration(export: Export) -> None:
 
 def vulnerable_functions(export: Export, labels: Path) -> None:
     folder = paths.VF_LABELS
-    sheet = folder / "vf-review-sheet.csv"
-    export.copy("06_vf/vf_labels.csv", sheet, "Hàm lỗi theo CVE và phiên bản đã cài",
-                sum(1 for _ in csv.DictReader(sheet.open(encoding="utf-8-sig"))))
+    export.table("06_vf/vf_labels.csv", read_label_sheet(paths.VF_LABEL_SHEET), [folder],
+                 "Hàm lỗi theo CVE và phiên bản đã cài", CHECKS)
     bindings = folder / "provisional/vf-bindings.jsonl"
-    export.copy("06_vf/vf_bindings.jsonl", bindings, "Hàm lỗi đã dùng để tạo query",
-                sum(1 for _ in jsonl(bindings)))
+    export.lines("06_vf/vf_bindings.jsonl",
+                 ({key: value for key, value in row.items() if key not in {"reviewer", "evidence"}} for row in jsonl(bindings)),
+                 [bindings], "Hàm lỗi đã dùng để tạo query")
     frozen = labels / "queries-frozen"
     export.table("06_queries/queries.csv",
-                 ({**row, "entry_points": len(row["entry_points"])} for row in jsonl(frozen / "queries.jsonl")),
+                 ({**ready_query(row), "entry_points": len(row["entry_points"])} for row in jsonl(frozen / "queries.jsonl")),
                  [frozen / "queries.jsonl"], "Mọi query và trạng thái (cột entry_points là số lượng)")
     export.table("06_queries/sample.csv", jsonl(frozen / "sample.jsonl"), [frozen / "sample.jsonl"], "Mẫu 97 query")
 
 
 def path_labels(export: Export, labels: Path) -> None:
-    sheet = labels / "path-review-sheet.csv"
-    export.copy("07_path_labels/path_labels.csv", sheet, "Nhãn đường gọi của từng query",
-                sum(1 for _ in csv.DictReader(sheet.open(encoding="utf-8-sig"))))
+    export.table("07_path_labels/path_labels.csv", read_label_sheet(paths.PATH_LABEL_SHEET), [labels],
+                 "Nhãn đường gọi của từng query", CHECKS)
     folders = sorted((labels / "queries").iterdir())
     keys = ("query_id", "repo", "repo_id", "commit_sha", "cve_id", "distribution", "version", "artifact_sha256")
 
@@ -220,6 +274,7 @@ def path_labels(export: Export, labels: Path) -> None:
         for folder in folders:
             record = json.loads((folder / "query.json").read_text(encoding="utf-8"))
             decision = json.loads((folder / "decision.json").read_text(encoding="utf-8-sig"))
+            decision.pop("carried_from", None)
             yield decision | {key: record[key] for key in keys}
 
     export.lines("07_path_labels/decisions.jsonl", decisions(), [labels / "queries"],

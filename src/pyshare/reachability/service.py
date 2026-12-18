@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import json
 import sys
 import time
-from dataclasses import dataclass, field
-from importlib import metadata
 from pathlib import Path
 from typing import Any, Mapping, Sequence, Set
 
@@ -14,76 +11,18 @@ from pyshare.core.models import (
     LibrarySummary,
     PackageIdentity,
     PackageSummaryArtifact,
-    ProjectGraphArtifact,
-    ProjectIdentity,
     ReachabilityPath,
-    ScanReport,
     ScanResult,
     Verdict,
 )
 from pyshare.analysis.package.callgraph import LibraryAnalyzer
 from pyshare.analysis.package.summary import (
-    apply_public_api_aliases,
     build_library_summary,
     filter_verdict_affecting_warnings,
     is_verdict_noise_symbol,
 )
 from pyshare.analysis.project.project_graph import build_project_graph
 from pyshare.reachability.engine import ReachabilityQueryEngine
-from pyshare.storage.client import ClientCache
-from pyshare.runtime.conda import RuntimeEnvironment, RuntimePackage
-
-
-@dataclass
-class TransitiveReachabilityResult:
-    project: Path
-    verdict: Verdict
-    vulnerable_targets: list[str]
-    hit_set: list[str] = field(default_factory=list)
-    paths: list[ReachabilityPath] = field(default_factory=list)
-    usage_index: list[str] = field(default_factory=list)
-    loaded_summaries: list[str] = field(default_factory=list)
-    used_summaries: list[str] = field(default_factory=list)
-    unresolved_targets: list[str] = field(default_factory=list)
-    unresolved_target_related: list[str] = field(default_factory=list)
-    unresolved_unrelated: list[str] = field(default_factory=list)
-    entry_points: list[str] = field(default_factory=list)
-    analysis_warnings: dict[str, Any] = field(default_factory=dict)
-    query_time_ms: float = 0.0
-
-    def to_dict(self, *, explain: bool = True) -> dict[str, Any]:
-        paths = [
-            {
-                "project_api": path.project_api,
-                "target": path.vulnerable_target,
-                "path": path.tpl_chain,
-                "used_summaries": path.used_summaries,
-            }
-            for path in self.paths
-        ]
-        if not explain and paths:
-            paths = paths[:1]
-        return {
-            "project": str(self.project),
-            "verdict": self.verdict.value,
-            "vulnerable_targets": self.vulnerable_targets,
-            "hit_set": self.hit_set,
-            "paths": paths,
-            "usage_index": self.usage_index,
-            "loaded_summaries": self.loaded_summaries,
-            "used_summaries": self.used_summaries,
-            "unresolved_targets": self.unresolved_targets,
-            "unresolved_target_related": self.unresolved_target_related,
-            "unresolved_unrelated": self.unresolved_unrelated,
-            "entry_points": self.entry_points,
-            "analysis_warnings": self.analysis_warnings,
-            "query_time_ms": self.query_time_ms,
-        }
-
-
-def _edge_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
-    rows = report.get("final_edges_detail") or report.get("edges_detail") or []
-    return [row for row in rows if row.get("caller") and row.get("callee")]
 
 
 def _matches_qualified_suffix(value: str, suffix: str) -> bool:
@@ -403,87 +342,11 @@ def decide_reachability_verdict(
     return Verdict.NOT_REACHABLE, uncertainty
 
 
-def _expand_public_api_aliases(
-    summary: LibrarySummary,
-    aliases: Mapping[str, Any],
-    *,
-    root: str | None,
-) -> None:
-    apply_public_api_aliases(summary, aliases, import_root=root)
-
-
-def summary_from_callgraph_report(
-    report: Mapping[str, Any],
-    *,
-    root: str | None = None,
-) -> LibrarySummary:
-    """Build a LibrarySummary from a package callgraph JSON report."""
-    edges = _edge_rows(report)
-    adjacency: dict[str, list[tuple[str, str]]] = {}
-    callers: set[str] = set()
-    for edge in edges:
-        caller = str(edge["caller"])
-        callee = str(edge["callee"])
-        callee_type = str(edge.get("callee_type", "internal"))
-        callers.add(caller)
-        adjacency.setdefault(caller, []).append((callee, callee_type))
-
-    summary = LibrarySummary()
-    for api in sorted(callers):
-        queue = [api]
-        paths = {api: [api]}
-        visited = {api}
-        inner: set[str] = set()
-        outer: set[str] = set()
-        inner_paths = summary.inner_paths.setdefault(api, {})
-        outer_paths = summary.outer_paths.setdefault(api, {})
-        while queue:
-            node = queue.pop(0)
-            for nxt, callee_type in adjacency.get(node, []):
-                if callee_type == "external":
-                    outer.add(nxt)
-                    outer_paths.setdefault(nxt, [*paths[node], nxt])
-                    continue
-                if nxt in visited:
-                    continue
-                visited.add(nxt)
-                paths[nxt] = [*paths[node], nxt]
-                inner.add(nxt)
-                inner_paths.setdefault(nxt, paths[nxt])
-                queue.append(nxt)
-        summary.inner_summary[api] = inner
-        summary.outer_summary[api] = outer
-    aliases = report.get("public_api_aliases", {})
-    if isinstance(aliases, Mapping):
-        _expand_public_api_aliases(summary, aliases, root=root)
-    summary.analysis_warnings = filter_verdict_affecting_warnings({
-        key: report.get(key, [])
-        for key in ("candidate_edges", "unresolved_public_exports", "unresolved_calls")
-        if report.get(key)
-    })
-    return summary
-
-
 def _package_input(spec: str, kind: str) -> tuple[str, Path]:
     root, sep, raw_path = spec.partition("=")
     if not sep or not root.strip() or not raw_path.strip():
         raise ValueError(f"package {kind} must use ROOT=PATH")
     return root.strip(), Path(raw_path.strip()).expanduser()
-
-
-def load_package_report_summaries(specs: Sequence[str]) -> dict[str, LibrarySummary]:
-    """Load ROOT=package-report.json specs into a summary map."""
-    summaries: dict[str, LibrarySummary] = {}
-    for spec in specs:
-        root, path = _package_input(spec, "report")
-        report = json.loads(path.read_text(encoding="utf-8-sig"))
-        if not isinstance(report, Mapping) or not {"final_edges_detail", "edges_detail"}.intersection(report):
-            raise ValueError(f"package report must contain call graph edge details: {path}")
-        edges = report.get("final_edges_detail") or report.get("edges_detail", [])
-        if not isinstance(edges, list) or any(not isinstance(edge, Mapping) for edge in edges):
-            raise ValueError(f"package report edges must be a list of objects: {path}")
-        summaries[root] = summary_from_callgraph_report(report, root=root)
-    return summaries
 
 
 def load_package_source_summaries(specs: Sequence[str]) -> dict[str, LibrarySummary]:
@@ -496,71 +359,12 @@ def load_package_source_summaries(specs: Sequence[str]) -> dict[str, LibrarySumm
     return summaries
 
 
-def read_vulnerable_targets(path: str | Path) -> set[str]:
-    """Read vulnerable function targets from a JSON list/object or JSONL file."""
-    source = Path(path)
-    if not source.exists():
-        raise FileNotFoundError(f"VF file does not exist: {source}")
-    text = source.read_text(encoding="utf-8-sig").strip()
-    if not text:
-        return set()
-
-    def add_from_item(item: Any, out: set[str]) -> None:
-        if isinstance(item, str) and item.strip():
-            out.add(item.strip())
-        elif isinstance(item, Mapping):
-            for key in ("qualified_name", "vf", "target", "name"):
-                value = item.get(key)
-                if isinstance(value, str) and value.strip():
-                    out.add(value.strip())
-                    return
-
-    targets: set[str] = set()
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError:
-        for line in text.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                add_from_item(json.loads(line), targets)
-            except json.JSONDecodeError:
-                targets.add(line)
-        return targets
-
-    if isinstance(payload, list):
-        for item in payload:
-            add_from_item(item, targets)
-    elif isinstance(payload, Mapping):
-        for key in ("vulnerabilities", "vfs", "targets"):
-            items = payload.get(key)
-            if isinstance(items, list):
-                for item in items:
-                    add_from_item(item, targets)
-                break
-        else:
-            add_from_item(payload, targets)
-    else:
-        add_from_item(payload, targets)
-    return targets
-
-
 def _entry_points(graph) -> list[str]:
     return sorted(
         node.qualified_name or node.function_name
         for node in graph.internal_nodes
         if node.entry_type != EntryPointType.UNKNOWN
     )
-
-
-def _analysis_warnings(graph) -> dict[str, Any]:
-    keys = ["unresolved_calls", "skipped_files"]
-    keys.append("llm_kept_edges" if graph.metadata.get("llm_pruning") else "candidate_edges")
-    warnings = {key: graph.metadata.get(key, []) for key in keys if graph.metadata.get(key)}
-    if graph.metadata.get("llm_pruning"):
-        warnings["llm_pruning"] = graph.metadata["llm_pruning"]
-    return warnings
 
 
 def _node_name(node: Any) -> str:
@@ -613,88 +417,12 @@ def _with_project_callers(paths: Sequence[ReachabilityPath], graph: Any) -> list
     return expanded
 
 
-def _graph_artifact(project: Path, graph, usage_index) -> ProjectGraphArtifact:
-    edges = [
-        {
-            "caller": _node_name(edge.caller),
-            "callee": _node_name(edge.callee),
-            "callee_type": "external" if edge.callee.is_external else "internal",
-            "edge_type": getattr(edge, "edge_type", "confirmed_static"),
-            "confidence": getattr(edge, "confidence", 1.0),
-            "resolver": getattr(edge, "resolver", "static"),
-            "reason": getattr(edge, "reason", ""),
-            "call_expr": getattr(edge, "call_expr", ""),
-            "line_number": getattr(edge, "line_number", 0),
-        }
-        for edge in graph.edges
-    ]
-    resolved = project.resolve()
-    project_id = ProjectIdentity(root=str(resolved), fingerprint=str(resolved))
-    return ProjectGraphArtifact(
-        project=project_id,
-        fingerprint=AnalysisFingerprint(python_version=f"{sys.version_info.major}.{sys.version_info.minor}"),
-        entry_points=_entry_points(graph),
-        usage_index=sorted(node.identity_string for node in usage_index),
-        graph={
-            "nodes": len(graph.nodes),
-            "edges": len(graph.edges),
-            "edges_detail": edges,
-            "metadata": graph.metadata,
-        },
-        analysis_warnings=_analysis_warnings(graph),
-    )
-
-
-def _project_cache_key(project: Path) -> str:
-    resolved = project.resolve()
-    return f"{resolved}|py={sys.version_info.major}.{sys.version_info.minor}|scanner=0.3.0|config=default"
-
-
 def _normalize_name(name: str) -> str:
     return name.replace("_", "-").lower()
 
 
-def _source_for_root(root: str) -> tuple[Path | None, str, str]:
-    wanted = root.replace("-", "_").lower()
-    for dist in metadata.distributions():
-        name = dist.metadata.get("Name", dist.name or "")
-        top_level = ""
-        try:
-            top_level = dist.read_text("top_level.txt") or ""
-        except Exception:
-            top_level = ""
-        tops = [line.strip() for line in top_level.splitlines() if line.strip()]
-        if wanted not in {top.lower() for top in tops} and wanted != name.replace("-", "_").lower():
-            continue
-        files = list(dist.files or [])
-        for top in tops or [root]:
-            package_init = f"{top}/__init__.py"
-            module_file = f"{top}.py"
-            for file in files:
-                posix = file.as_posix()
-                if posix == package_init:
-                    return Path(dist.locate_file(file).parent), name, dist.version or ""
-                if posix == module_file:
-                    return Path(dist.locate_file(file)), name, dist.version or ""
-    return None, root, ""
-
-
 def _package_key(identity: PackageIdentity) -> str:
     return f"{identity.normalized_name or _normalize_name(identity.name)}=={identity.version}"
-
-
-def _build_package_summary(root: str) -> tuple[str, PackageSummaryArtifact] | None:
-    source, package, version = _source_for_root(root)
-    if source is None or not source.exists():
-        return None
-    return _build_package_summary_from_source(
-        root,
-        source,
-        package,
-        version,
-        provenance={"source": "installed_distribution", "root": root},
-        python_version=f"{sys.version_info.major}.{sys.version_info.minor}",
-    )
 
 
 def _build_package_summary_from_source(
@@ -742,226 +470,6 @@ def _build_package_summary_from_source(
         provenance=dict(provenance or {"source": "explicit_source", "root": root}),
     )
     return _package_key(identity), artifact
-
-
-def _build_package_summary_from_runtime(
-    root: str,
-    runtime: RuntimeEnvironment,
-) -> tuple[str, PackageSummaryArtifact] | None:
-    package = runtime.package_by_root().get(root)
-    if package is None or not package.python_source or not package.source_path:
-        return None
-    source = _runtime_source_for_root(root, package)
-    if source is None or not source.exists():
-        return None
-    return _build_package_summary_from_source(
-        root,
-        source,
-        package.name,
-        package.version,
-        provenance={
-            "source": "conda_runtime",
-            "root": root,
-            "project_id": runtime.project_id,
-            "conda_prefix": runtime.prefix,
-            "environment_fingerprint": runtime.fingerprint,
-            "source_fingerprint": package.source_fingerprint,
-        },
-        python_version=runtime.python_version,
-    )
-
-
-def _runtime_source_for_root(root: str, package: RuntimePackage) -> Path | None:
-    """Resolve the captured source belonging to one import root.
-
-    A distribution may publish many top-level roots (notably ``pywin32``).
-    ``importlib.metadata`` gives us one preferred source path for the
-    distribution, but using that same path for every root would analyze the
-    wrong module.  Resolve each root relative to the distribution's
-    site-packages parent and return ``None`` when the root is binary-only.
-    """
-    preferred = Path(package.source_path)
-    root_value = str(root).replace("\\", "/").strip("/")
-    if not root_value:
-        return None
-    root_path = Path(*[part for part in root_value.split("/") if part])
-    if preferred.exists() and preferred.is_file() and preferred.stem == root_path.name:
-        return preferred
-    if preferred.exists() and preferred.is_dir() and preferred.name == root_path.name and len(root_path.parts) == 1:
-        return preferred
-    base = preferred.parent
-    candidates = [base / root_path, base / f"{root_path}.py"]
-    for candidate in candidates:
-        if candidate.exists() and (candidate.is_dir() or candidate.suffix == ".py"):
-            return candidate
-    return None
-
-
-def _load_or_build_summaries(usage_index, cache: ClientCache) -> dict[str, LibrarySummary]:
-    summaries: dict[str, LibrarySummary] = {}
-    roots = sorted({node.target_module.split(".", 1)[0] for node in usage_index if node.target_module})
-    for root in roots:
-        cached_keys = [key for key in cache.list("package-summary") if key.startswith(f"{_normalize_name(root)}==")]
-        artifact = cache.get_package_summary(cached_keys[0]) if cached_keys else None
-        if artifact is None:
-            built = _build_package_summary(root)
-            if built is None:
-                continue
-            key, artifact = built
-            cache.put_package_summary(key, artifact)
-        summaries[root] = artifact.summary
-    return summaries
-
-
-def query_with_cache(
-    cve_id: str,
-    project: Path,
-    vf: str,
-    explain: bool = False,
-    *,
-    cache: ClientCache,
-    vulnerabilities: Set[str] | None = None,
-    max_depth: int = 25,
-    max_paths: int = 100,
-) -> ScanResult:
-    started = time.perf_counter()
-    targets = set(vulnerabilities or ())
-    if vf:
-        targets.add(vf)
-    if not targets:
-        return ScanResult(
-            cve_id=cve_id,
-            project=project,
-            verdict=Verdict.UNKNOWN,
-            query_time_ms=(time.perf_counter() - started) * 1000,
-        )
-
-    graph, usage_index = build_project_graph(project)
-    cache.put_project(_project_cache_key(project), _graph_artifact(project, graph, usage_index))
-    summaries = _load_or_build_summaries(usage_index, cache)
-    report = ReachabilityQueryEngine(
-        usage_index,
-        summaries,
-        targets,
-        max_depth=max_depth,
-        max_paths=max_paths,
-    ).check_reachability()
-
-    verdict, _uncertainty = decide_reachability_verdict(
-        report,
-        targets,
-        summaries,
-        usage_index,
-        graph_metadata=graph.metadata,
-        potential_usage_symbols=_potential_usage_symbols(graph),
-    )
-    report.paths = _with_project_callers(report.paths, graph)
-
-    result = ScanResult(
-        cve_id=cve_id,
-        project=project,
-        verdict=verdict,
-        vf=vf or (sorted(targets)[0] if len(targets) == 1 else ""),
-        entry_points=_entry_points(graph),
-        hit_set=sorted({path.vulnerable_target for path in report.paths}),
-        call_chain=report.paths[0].tpl_chain if report.paths and explain else [],
-        query_time_ms=(time.perf_counter() - started) * 1000,
-    )
-    scan_id = f"{cve_id}:{_project_cache_key(project)}:{','.join(sorted(targets))}"
-    cache.put_scan_report(
-        ScanReport(
-            scan_id=scan_id,
-            cve_id=cve_id,
-            project=ProjectIdentity(root=str(project.resolve()), fingerprint=str(project.resolve())),
-            verdict=result.verdict,
-            vulnerable_targets=sorted(targets),
-            hit_set=result.hit_set,
-        paths=[{"path": path.tpl_chain, "target": path.vulnerable_target} for path in report.paths],
-        unresolved_targets=report.unresolved_targets,
-        loaded_summaries=sorted(summaries),
-            query_time_ms=result.query_time_ms,
-        )
-    )
-    return result
-
-
-def _summary_warnings(summaries: Mapping[str, LibrarySummary]) -> dict[str, Any]:
-    return {
-        root: summary.analysis_warnings
-        for root, summary in summaries.items()
-        if summary.analysis_warnings
-    }
-
-
-def check_transitive_reachability(
-    project: str | Path,
-    vulnerabilities: Set[str],
-    *,
-    summaries: Mapping[str, LibrarySummary] | None = None,
-    max_depth: int = 25,
-    max_paths: int = 100,
-    project_graph: Any | None = None,
-    usage_index: Sequence[Any] | None = None,
-) -> TransitiveReachabilityResult:
-    """Run project-to-package transitive vulnerable-function reachability."""
-    started = time.perf_counter()
-    project_path = Path(project)
-    targets = {target for target in vulnerabilities if target}
-
-    if not targets:
-        return TransitiveReachabilityResult(
-            project=project_path,
-            verdict=Verdict.UNKNOWN,
-            vulnerable_targets=[],
-            query_time_ms=(time.perf_counter() - started) * 1000,
-        )
-
-    if project_graph is None or usage_index is None:
-        graph, usage_index = build_project_graph(project_path)
-    else:
-        graph = project_graph
-    summary_map = dict(summaries or {})
-    report = ReachabilityQueryEngine(
-        usage_index,
-        summary_map,
-        targets,
-        max_depth=max_depth,
-        max_paths=max_paths,
-    ).check_reachability()
-
-    summary_warnings = _summary_warnings(summary_map)
-
-    verdict, uncertainty = decide_reachability_verdict(
-        report,
-        targets,
-        summary_map,
-        usage_index,
-        graph_metadata=graph.metadata,
-        potential_usage_symbols=_potential_usage_symbols(graph),
-    )
-    report.paths = _with_project_callers(report.paths, graph)
-
-    return TransitiveReachabilityResult(
-        project=project_path,
-        verdict=verdict,
-        vulnerable_targets=sorted(targets),
-        hit_set=sorted({path.vulnerable_target for path in report.paths}),
-        paths=report.paths,
-        usage_index=sorted(node.identity_string for node in usage_index),
-        loaded_summaries=sorted(summary_map),
-        used_summaries=report.used_summaries,
-        unresolved_targets=report.unresolved_targets,
-        unresolved_target_related=uncertainty["unresolved_target_related"],
-        unresolved_unrelated=uncertainty["unresolved_unrelated"],
-        entry_points=_entry_points(graph),
-        analysis_warnings={
-            **_analysis_warnings(graph),
-            **({"package_summaries": summary_warnings} if summary_warnings else {}),
-            **({"target_related_summary_warnings": uncertainty["summary_warning_roots"]} if uncertainty["summary_warning_roots"] else {}),
-            **({"target_related_graph_warnings": uncertainty["graph_warning_related"]} if uncertainty["graph_warning_related"] else {}),
-        },
-        query_time_ms=(time.perf_counter() - started) * 1000,
-    )
 
 
 def query(

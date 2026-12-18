@@ -137,7 +137,7 @@ def main() -> None:
     commits = {row["repo_id"]: row["commit"] for row in read(SCAN / "manifest.json")}
     rows = []
     for query in lines(QUERIES):
-        if query["status"] != "READY_FOR_REVIEW":
+        if query["status"] != "READY":
             continue
         if commits.get(query["repo_id"]) != query["commit_sha"]:
             raise SystemExit(f"{query['repo']} was scanned at another commit")

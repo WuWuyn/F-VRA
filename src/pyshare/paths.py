@@ -26,8 +26,10 @@ BENCHMARK = DATA / "benchmark"
 BENCHMARK_STEPS = BENCHMARK / "steps"           # exported outputs of every step, hashed in index.json
 WORKSPACE = BENCHMARK / "workspace"             # cloned repositories, wheels, installs (outside git)
 PATH_LABELS = BENCHMARK / "path_labels"         # path labels of step 7 (outside git)
+PATH_LABEL_SHEET = PATH_LABELS / "path-review-sheet.csv"  # the final label of every query; file name as sealed
 LIBRARY_LABELS = BENCHMARK / "library_labels"   # library or application labels of step 4.1
 VF_LABELS = BENCHMARK / "vf_labels"             # vulnerable functions per release of step 6 (outside git)
+VF_LABEL_SHEET = VF_LABELS / "vf-review-sheet.csv"  # the vulnerable functions of every release; file name as sealed
 CALIBRATION = BENCHMARK / "calibration"         # limits and trial runs of step 5 (outside git)
 
 DATASET = DATA / "dataset/pyshare-reachability-v16"

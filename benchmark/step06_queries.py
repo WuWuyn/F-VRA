@@ -13,7 +13,9 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from pyshare.evaluation.reachability_dataset import (
+    READY,
     InstalledRelease,
+    is_ready,
     Target,
     _release_anchors,
 )
@@ -80,14 +82,14 @@ def _bindings(
     original = work.import_file(source, "raw/seed/vf-bindings.jsonl")
     for row in jsonl(work.checked(original)):
         key = _key(row)
-        if key in bindings or key not in releases or not row["reviewer"]:
-            raise ValueError("VF binding must identify one reviewed affected artifact")
+        if key in bindings or key not in releases:
+            raise ValueError("VF binding must identify one affected artifact")
         evidence = freeze_ref(work, source.resolve().parent, row["evidence"])
         targets = tuple(
             Target(
                 file=target["file"],
                 qualified_name=target["qualified_name"],
-                provenance=f"{row['reviewer']}:{evidence['sha256']}",
+                provenance=evidence["sha256"],
             )
             for target in row["targets"]
         )
@@ -314,7 +316,7 @@ def sharing(
     ]
     possible = defaultdict(lambda: defaultdict(list))
     for query in queries:
-        if query["status"] == "READY_FOR_REVIEW":
+        if is_ready(query["status"]):
             for key in keys_by_scope[query["scope_id"]].values():
                 possible[key][query["repo_id"]].append(query["query_id"])
     reuse = []
@@ -542,7 +544,7 @@ def collect(
                 )
                 if status == "VF_BOUND":
                     status = (
-                        "READY_FOR_REVIEW"
+                        READY
                         if scope_status == "SCOPE_ELIGIBLE"
                         else scope_status
                     )
@@ -567,7 +569,7 @@ def collect(
     if preview:
         return work.seal(
             "vf_preview",
-            {"vf_review_queue.jsonl": vf_queue},
+            {"vf_queue.jsonl": vf_queue},
             inputs=input_refs,
             confirmed_exposures=len(exposures),
         )
@@ -578,7 +580,7 @@ def collect(
         [
             row
             for row in queries
-            if primary_cohort in row["cohorts"] and row["status"] == "READY_FOR_REVIEW"
+            if primary_cohort in row["cohorts"] and is_ready(row["status"])
         ],
     )
     names, inventory, reuse, shares = sharing(
@@ -623,8 +625,8 @@ def collect(
             "scope_sizes.jsonl": size_rows,
             "sample.jsonl": sampled,
             "sample_quotas.jsonl": quotas,
-            "vf_review_queue.jsonl": vf_queue,
-            "review_queue.jsonl": [
+            "vf_queue.jsonl": vf_queue,
+            "label_queue.jsonl": [
                 query | {"sampling": sample_by_id[query["query_id"]]}
                 for query in queries
                 if query["query_id"] in sample_by_id

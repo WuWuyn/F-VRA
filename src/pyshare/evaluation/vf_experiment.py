@@ -813,32 +813,3 @@ def run_vf_mode(
     return summary
 
 
-def dispatch_vf_mode(
-    mode: str,
-    inputs_dir: Path,
-    results_root: Path,
-    *,
-    run_id: str | None = None,
-    progress: bool = True,
-    workers: int = 1,
-    case_limit: int = 0,
-    case_ids: set[str] | None = None,
-) -> dict[str, Any]:
-    """Dispatch to a mode-specific runner module."""
-    mode = mode.upper()
-    if mode not in MODES:
-        raise ValueError(f"unsupported VF mode {mode!r}; choose {MODES}")
-    if mode == "D_LEX":
-        from pyshare.evaluation.vf_modes.d_lex import run
-    elif mode == "D_SEM":
-        from pyshare.evaluation.vf_modes.d_sem import run
-    elif mode == "P_DUAL_PRESENT":
-        from pyshare.evaluation.vf_modes.p_dual_present import run
-    elif mode == "P_DUAL_HIDDEN":
-        from pyshare.evaluation.vf_modes.p_dual_hidden import run
-    else:
-        from pyshare.evaluation.vf_modes.oracle import run
-    return run(
-        inputs_dir, results_root, run_id=run_id, progress=progress,
-        workers=workers, case_limit=case_limit, case_ids=case_ids,
-    )

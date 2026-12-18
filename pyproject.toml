@@ -24,10 +24,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8",
-    "pytest-cov",
-]
 experiments = [
     "pyarrow>=17",
     "openpyxl>=3.1",
@@ -43,15 +39,3 @@ pyshare = "pyshare.cli.main:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-v --tb=short"
-pythonpath = ["src"]
-
-[tool.coverage.run]
-source = ["src"]
-
-[tool.coverage.report]
-show_missing = true
-skip_covered = false
