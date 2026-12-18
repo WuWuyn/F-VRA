@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import build_reachability as build  # noqa: E402
 import pyshare_eval as ev  # noqa: E402
 
-store = build.RUNS / "pyshare-build" / build.engine_id()
+store = build.RUNS / "pyshare-build" / build.store_id()
 facts = json.loads((store / "facts_seconds.json").read_text(encoding="utf-8"))
 links = {row["repo"]: float(row["t1_link"]) for row in csv.DictReader((HERE.parent / "stats/cost_repos.csv").open(encoding="utf-8-sig"))}
 others = {key: sorted(float(row[key]) for row in csv.DictReader((HERE.parent / "stats/cost_repos.csv").open(encoding="utf-8-sig")))

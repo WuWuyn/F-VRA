@@ -66,7 +66,7 @@ def main() -> None:
     old, new = inputs("v15"), inputs("v16")
     reasons = {row["repo"]: change(old.get(key), row, files) for key, row in new.items()}
     print(dict(Counter(reason or "unchanged" for reason in reasons.values())))
-    cases = pyshare_eval.cases("eval", build.RUNS / "pyshare-build" / build.engine_id(), only_slice=True)
+    cases = pyshare_eval.cases("eval", build.RUNS / "pyshare-build" / build.store_id(), only_slice=True)
     for tool in ("pyflow", "pycg"):
         source, target = (build.DATASETS[name]["out"] / "eval/baselines" / tool for name in ("v15", "v16"))
         counts = Counter()

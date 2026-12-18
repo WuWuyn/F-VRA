@@ -63,6 +63,17 @@ FORMAT = "direct-graph-1"  # change when graph_of() or install_speedups() change
 BIG_BYTES = 15_000_000  # Python source size from which wheels are built one at a time
 
 
+# The store every v16 result was read from. engine_id() hashes the engine's source files and their
+# paths, so moving or restyling them changes it even when the graphs stay the same. Tools that read
+# the store use store_id(); builds keep engine_id() so a changed engine never writes into this store.
+ENGINE_PINNED = "63fca8065776"
+
+
+def store_id() -> str:
+    """Store folder that tools read: the pinned one, or the live engine with PYSHARE_ENGINE=live."""
+    return engine_id() if os.environ.get("PYSHARE_ENGINE") == "live" else ENGINE_PINNED
+
+
 def engine_id() -> str:
     digest = hashlib.sha256(f"{FORMAT} py{sys.version_info[0]}.{sys.version_info[1]}".encode())
     for name in ENGINE:

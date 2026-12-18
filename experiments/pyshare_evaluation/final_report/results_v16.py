@@ -403,7 +403,7 @@ NUMBERS["t1_witnesses"] = {
 }
 
 # ---------------------------------------------------------------- RQ2: cost per repository
-store = build.RUNS / "pyshare-build" / build.engine_id()
+store = build.RUNS / "pyshare-build" / build.store_id()
 facts = build.read_json(store / "facts_seconds.json")
 cases = ev.cases("eval", store, only_slice=True)
 full_cases = ev.cases("eval", store, merged=True)  # the whole-environment run (eval/final) used these

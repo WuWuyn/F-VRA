@@ -28,7 +28,7 @@ def main() -> None:
     target = build.RUNS / "snapshots" / f"evaluation-{build.DATASET}-{args.packages}.zip"
     if target.is_file():
         raise SystemExit(f"{target} exists already")
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     files = {f"evaluation/{path.relative_to(ev.OUT).as_posix()}": path for path in sorted(ev.OUT.rglob("*")) if path.is_file()
              and not any(path.relative_to(ev.OUT).as_posix().startswith(skip + "/") for skip in args.skip)}
     for row in ev.cases("eval", store, only_slice=args.packages == "slice").values():
@@ -46,7 +46,7 @@ def main() -> None:
             archive.writestr(name, data)
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=build.REPO, capture_output=True, text=True).stdout.strip()
         archive.writestr("SHA256SUMS", "\n".join(sums) + "\n")
-        archive.writestr("ORIGIN", f"commit {commit} with uncommitted changes; engine {build.engine_id()}\n")
+        archive.writestr("ORIGIN", f"commit {commit} with uncommitted changes; engine {build.store_id()}\n")
     with ZipFile(partial) as archive:
         if archive.testzip() or len(archive.namelist()) != len(files) + 2:
             raise SystemExit("the archive is damaged")

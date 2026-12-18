@@ -30,7 +30,7 @@ MODES = ("P_DUAL_PRESENT", "P_DUAL_HIDDEN")
 
 
 def main() -> None:
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     cases = ev.cases("eval", store, only_slice=True)
     wanted = defaultdict(set)  # repo -> absent top-1 names
     queries = []

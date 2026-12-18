@@ -59,7 +59,7 @@ class Data:
     def __init__(self):
         out = ev.OUT
         self.labels = {row["query_id"]: row for row in build.read_json(out / "inputs/labels.json")}
-        self.cases = ev.cases("eval", build.RUNS / "pyshare-build" / build.engine_id())
+        self.cases = ev.cases("eval", build.RUNS / "pyshare-build" / build.store_id())
         self.queries = {q["query_id"]: q | {"distribution": build.canonical(q["distribution"])}
                         for q in build.lines(out / "inputs/queries.jsonl") if q["status"] == "READY_FOR_REVIEW"}
         self.truth = {key: self.labels[key]["decision"] for key in self.queries}
@@ -419,7 +419,7 @@ def ablation(data: Data, folder: Path) -> list:
 
 
 def costs(data: Data, folder: Path) -> tuple[dict, list]:
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     seconds = {path.stem: build.read_json(path)["seconds"] for path in (store / "wheels").glob("*.json")}
     raw = [["repo", "t1_link", "t1_cold_slice", "t1_cold_full", "pyflow", "pycg", "pyflow_status", "pycg_status"]]
     for repo, row in data.cases.items():

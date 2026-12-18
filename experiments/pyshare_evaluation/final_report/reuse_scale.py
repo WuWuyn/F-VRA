@@ -230,7 +230,7 @@ def level_two(paths: dict[str, str]) -> dict:
 
 
 def main() -> None:
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     facts = json.loads((store / "facts_seconds.json").read_text(encoding="utf-8"))
     paths = wheels()
     timed = defaultdict(float)

@@ -189,7 +189,7 @@ def main() -> None:
     args.workspace = options.workspace
     projects, wheels = build.load(options)
     starts = {row["repo_id"]: row for row in build.lines(options.entry_points)}
-    cases = pyshare_eval.cases("eval", build.RUNS / "pyshare-build" / build.engine_id())
+    cases = pyshare_eval.cases("eval", build.RUNS / "pyshare-build" / build.store_id())
     folder = OUT / "eval" / "baselines" / args.backend
     work = []
     for project in projects:

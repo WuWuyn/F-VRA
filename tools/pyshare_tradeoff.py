@@ -36,7 +36,7 @@ FOUND, ROUNDS = "REACHABLE", 2000
 
 def collect(scope: str) -> dict:
     """In its own process, because the data set is fixed when the tools are imported."""
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     folder = ev.OUT / "eval" / {"v15": "final", "slice": "slice-2", "full": "final"}[scope]
     if scope == "full" and not (folder / "T1").is_dir():
         return {}

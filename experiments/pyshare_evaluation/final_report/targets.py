@@ -43,7 +43,7 @@ def guarded(item: tuple) -> tuple[str, dict]:
 
 
 def main() -> None:
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     lists = defaultdict(dict)
     with gzip.open(HERE / "data/ranks.json.gz", "rt", encoding="utf-8") as stream:
         for row in json.load(stream):

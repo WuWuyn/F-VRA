@@ -99,7 +99,7 @@ def main() -> None:
     parser.add_argument("--main", default="T1")
     parser.add_argument("--tag", default="final")
     args = parser.parse_args()
-    store = build.RUNS / "pyshare-build" / build.engine_id()
+    store = build.RUNS / "pyshare-build" / build.store_id()
     folder, baselines = ev.OUT / "eval" / args.tag, ev.OUT / "eval" / "baselines"
     truth, cases = ev.labels("eval"), ev.cases("eval", store)
     queries = {query["id"]: query | {"repo": repo} for repo, row in cases.items() for query in row["queries"]}

@@ -29,7 +29,7 @@ FOLDERS = ("slice-2", "ablation", "context", "baselines")
 class Data(figures.Data):
     def __init__(self):
         out = ev.OUT
-        store = build.RUNS / "pyshare-build" / build.engine_id()
+        store = build.RUNS / "pyshare-build" / build.store_id()
         self.cases = ev.cases("eval", store, only_slice=True)
         self.queries = {q["query_id"]: q | {"distribution": build.canonical(q["distribution"])}
                         for q in build.lines(out / "inputs/queries.jsonl") if q["status"] == "READY_FOR_REVIEW"}
@@ -59,7 +59,7 @@ def lost(task: tuple) -> list[dict]:
     repo, project, rows = task
     sys.setrecursionlimit(50000)
     held = build.read_json(project)
-    program = link.Program(build.RUNS / "pyshare-build" / build.engine_id(), held["application"], held["packages"])
+    program = link.Program(build.RUNS / "pyshare-build" / build.store_id(), held["application"], held["packages"])
     linker = link.Linker(program, cap=5, deadline=time.perf_counter() + 400, **link.CONFIGS["T1"])
     try:
         linker.run([found for name in held["entry_points"] + held["package_roots"] if (found := program.start(name))], 300000)

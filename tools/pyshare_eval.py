@@ -347,7 +347,7 @@ def main() -> None:
     parser.add_argument("--tag", help="name of the run folder; default is the hash of the linker")
     parser.add_argument("--store", type=Path, default=build.RUNS / "pyshare-build")
     args = parser.parse_args()
-    store = args.store.resolve() / build.engine_id()
+    store = args.store.resolve() / build.store_id()
     folder = OUT / args.set / (args.tag or code_id())
     if args.action == "run":
         run(args, store, folder)
