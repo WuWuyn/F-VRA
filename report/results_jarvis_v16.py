@@ -3,7 +3,7 @@
   .venv/Scripts/python.exe report/results_jarvis_v16.py
 
 Nothing is re-run. A query without an answer (timeout, error, memory limit) counts as not detected.
-Writes results/rq1_jarvis.json.
+Writes results/jarvis.json.
 """
 from collections import Counter, defaultdict
 import csv
@@ -114,5 +114,5 @@ def spread(values):
 out["seconds_all"] = spread(row.get("total_seconds") for row in R["jarvis"].values())
 out["seconds_done"] = spread(row.get("total_seconds") for row in R["jarvis"].values() if row.get("status") == "DONE")
 out["peak_gib_median"] = statistics.median(row.get("peak_gib", 0) for row in R["jarvis"].values())
-(HERE / "results/rq1_jarvis.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+(HERE / "results/jarvis.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 print(json.dumps(out, indent=1))

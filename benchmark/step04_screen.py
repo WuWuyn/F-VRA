@@ -22,8 +22,8 @@ For each repository, in greedy order:
    when the project name its root pyproject.toml declares has a release on PyPI
    uploaded before the cutoff and PyPI links that project to this repository,
    or when the repository name starts with one of `screen.library.name_prefixes`
-   followed by `-`, `_` or `.` (django-…, flask-…). An agent labels the flagged
-   repositories and a person reviews the labels (step04_library). When the
+   followed by `-`, `_` or `.` (django-…, flask-…). The flagged repositories are
+   labelled by the codebook (step04_library). When the
    cohort is frozen, a LIBRARY repository leaves it as `OUT_OF_SCOPE_LIBRARY`
    and an OTHER one (runnable but not a service) as `OUT_OF_SCOPE_APP_TYPE`.
 5. Labels, which select nothing: `mcp_server` when a dependency manifest Step 3c

@@ -91,7 +91,7 @@ def _bindings(
             )
             for target in row["targets"]
         )
-        # A reviewer can record that no VF of the CVE exists in this release (not renamed,
+        # A binding can record that no VF of the CVE exists in this release (not renamed,
         # absent): the question has no answer there, so the pair leaves the query set.
         decision = row.get("decision", "CONFIRMED")
         if decision not in BINDING_DECISIONS:
@@ -116,7 +116,7 @@ def eligibility(
     """Scope status and sizes. ``size_caps`` is ``exclude`` (workspaces up to v14) or ``label``.
 
     Under ``label`` the calibrated caps only set ``size_class``: a scope above them stays
-    eligible, because a reviewer can still label it and a backend that runs out of budget
+    eligible, because it can still be labelled and a backend that runs out of budget
     abstains. Only scopes that cannot be measured at all are dropped.
     """
     packages = scope["packages"]
@@ -664,12 +664,12 @@ def main() -> None:
     arg.add_argument(
         "--vf-bindings",
         type=Path,
-        help="JSONL of reviewed, release-specific VF bindings",
+        help="JSONL of release-specific VF bindings",
     )
     arg.add_argument(
         "--preview",
         action="store_true",
-        help="Make a VF review queue before freezing the queries",
+        help="Write the queue of releases to bind before freezing the queries",
     )
     args = arg.parse_args()
     print_result(

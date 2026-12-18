@@ -21,9 +21,9 @@ class Settings(BaseSettings):
     repo_cache_dir: Path = Path.home() / ".pyshare" / "repos"
     client_cache_dir: Path = Path.home() / ".pyshare" / "client"
     server_store_dir: Path = Path.home() / ".pyshare" / "server"
-    pyshare_rq3_snapshot_root: Path = Field(
+    pyshare_snapshot_root: Path = Field(
         default_factory=lambda: Path.home() / "rq3-snapshots",
-        validation_alias="PYSHARE_RQ3_SNAPSHOT_ROOT",
+        validation_alias="PYSHARE_SNAPSHOT_ROOT",
     )
 
     bm25_top_k: int = 100

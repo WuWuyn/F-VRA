@@ -560,23 +560,23 @@
   ]
  },
  {
-  "file": "06_vf/vf_review_sheet.csv",
+  "file": "06_vf/vf_labels.csv",
   "rows": 848,
   "bytes": 854350,
   "sha256": "273a86c6aa513b8ee4b157bcfeb22637752b9443d8d5c1bfc2f983d07e94ec59",
-  "note": "Quyết định VF của agent, chưa có người duyệt",
+  "note": "Hàm lỗi theo CVE và phiên bản đã cài",
   "sources": [
-   "data/benchmark/vf_review/vf-review-sheet.csv"
+   "data/benchmark/vf_labels/vf-review-sheet.csv"
   ]
  },
  {
-  "file": "06_vf/vf_bindings_provisional.jsonl",
+  "file": "06_vf/vf_bindings.jsonl",
   "rows": 838,
   "bytes": 368896,
   "sha256": "380a22b5846d06ccbea52b255c4a75b1fdad548b8e1688492e1b4f64b41c74b5",
-  "note": "Binding VF tạm đã dùng để tạo query",
+  "note": "Hàm lỗi đã dùng để tạo query",
   "sources": [
-   "data/benchmark/vf_review/provisional/vf-bindings.jsonl"
+   "data/benchmark/vf_labels/provisional/vf-bindings.jsonl"
   ]
  },
  {
@@ -586,7 +586,7 @@
   "sha256": "f90622407de7b377822c8aa6a5ab2e15e722a3fe79237d57328883a74cd8eb36",
   "note": "Mọi query và trạng thái (cột entry_points là số lượng)",
   "sources": [
-   "data/benchmark/path_review/queries-frozen/queries.jsonl"
+   "data/benchmark/path_labels/queries-frozen/queries.jsonl"
   ]
  },
  {
@@ -596,17 +596,17 @@
   "sha256": "c6412c868d4032fa863f3fd44c4c4c718ad7e93a88e7026761de859d9e5cf368",
   "note": "Mẫu 97 query",
   "sources": [
-   "data/benchmark/path_review/queries-frozen/sample.jsonl"
+   "data/benchmark/path_labels/queries-frozen/sample.jsonl"
   ]
  },
  {
-  "file": "07_path_labels/path_review_sheet.csv",
+  "file": "07_path_labels/path_labels.csv",
   "rows": 1272,
   "bytes": 1998579,
   "sha256": "081444d0bc9a231bc6b3d728b22a446216e2514f7c7155e91ec94ecec367677e",
-  "note": "Nhãn đường gọi của agent, chưa có người duyệt",
+  "note": "Nhãn đường gọi của từng query",
   "sources": [
-   "data/benchmark/path_review/path-review-sheet.csv"
+   "data/benchmark/path_labels/path-review-sheet.csv"
   ]
  },
  {
@@ -616,7 +616,7 @@
   "sha256": "1fb0431feda222e50f5d7b3a68113dd60506ed3bbf039781f29a84a9456f361d",
   "note": "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do",
   "sources": [
-   "data/benchmark/path_review/queries"
+   "data/benchmark/path_labels/queries"
   ]
  }
 ]

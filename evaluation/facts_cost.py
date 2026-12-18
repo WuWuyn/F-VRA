@@ -14,9 +14,7 @@ from __future__ import annotations
 import argparse
 from contextlib import closing
 import json
-import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 

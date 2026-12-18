@@ -1,4 +1,4 @@
-"""Freeze and bind the three VF inputs used by RQ3."""
+"""Freeze and bind the three VF inputs used by the localization runs."""
 
 from __future__ import annotations
 

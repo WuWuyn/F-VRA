@@ -1,7 +1,7 @@
 """Check that a change of the code leaves the v16 benchmark outputs as they were.
 
-  python tools/check_golden.py hash --write   record the digest of every golden tree in docs/golden-sha256.txt
-  python tools/check_golden.py hash           compare the golden trees with docs/golden-sha256.txt
+  python tools/check_golden.py hash --write   record the digest of every golden tree in tools/golden-sha256.txt
+  python tools/check_golden.py hash           compare the golden trees with tools/golden-sha256.txt
   python tools/check_golden.py rerun          run the cheap report and scoring steps again, then compare
   python tools/check_golden.py t1             link a fixed sample of applications with T1 again, then compare
   python tools/check_golden.py facts          extract the facts of a fixed sample of sources again, then compare
@@ -37,12 +37,13 @@ REPORT = paths.REPORT
 STORE = paths.STORE
 ENGINE = paths.ENGINE_PINNED
 FACTS = paths.FACTS_FORMAT
-DIGESTS = REPO / "docs/golden-sha256.txt"
+DIGESTS = REPO / "tools/golden-sha256.txt"
 
 # Trees whose bytes no refactor may change. Some are outside git: a checkout without them reports them
 # as absent, and hash --write leaves their earlier digest in place.
 GOLDEN = (
     "data/dataset/pyshare-reachability-v16",
+    "data/dataset/pyshare-cve-vf",
     "data/benchmark/steps",
     "data/evaluation/inputs",
     "data/evaluation/eval/slice-2",
@@ -56,8 +57,8 @@ GOLDEN = (
     "data/sca/scans/coverage",
     "data/sca/scans/four",
     "data/sca/alerts",
-    "data/rq3/inputs/vf-input-aa79242b904b7c68",
-    "data/rq3/outputs",
+    "data/localization/inputs/vf-input-aa79242b904b7c68",
+    "data/localization/outputs",
     "report/results",
     "report/data",
 )
@@ -65,17 +66,28 @@ GOLDEN = (
 # Steps that read frozen results only and finish in minutes: (working folder, command, outputs).
 RERUN = (
     (REPO, ["evaluation/misses.py"], ["data/evaluation/misses.json"]),
-    (REPORT, ["results_v16.py"], ["report/results"]),
-    (REPORT, ["results_extra_v16.py"], ["report/results/extra.json"]),
-    (REPORT, ["results_jarvis_v16.py"], ["report/results/rq1_jarvis.json"]),
-    (REPORT, ["localization.py"], ["report/data/ranks.json.gz"]),
-    (REPORT, ["localization_stats.py"], ["report/data/localization_stats.json"]),
-    (REPORT, ["targets_stats.py"], ["report/data/targets_stats_v16.json", "report/data/targets_moves_v16.json"]),
-    (REPORT, ["rq2_errors.py"], ["report/results/rq2_errors.json"]),
-    (REPORT, ["rq2_absent.py"], ["report/results/rq2_absent.json"]),
-    (REPORT, ["reuse_scale.py"], ["report/data/reuse_scale.json"]),
     (REPO, ["evaluation/semgrep_answers.py"], ["data/evaluation/eval/baselines/semgrep"]),
     (REPO, ["evaluation/run_eval.py", "score", "--tag", "slice-2"], ["data/evaluation/eval/slice-2/scores.json"]),
+    (REPORT, ["results_v16.py"], ["report/results"]),
+    (REPORT, ["results_extra_v16.py"], ["report/results/extra.json"]),
+    (REPORT, ["results_jarvis_v16.py"], ["report/results/jarvis.json"]),
+    (REPORT, ["localization.py"], ["report/data/ranks.json.gz"]),
+    (REPORT, ["localization_stats.py"], ["report/data/localization_stats.json"]),
+    (REPORT, ["targets.py"], ["report/data/reached_v16.json"]),
+    (REPORT, ["targets_stats.py"], ["report/data/targets_stats_v16.json", "report/data/targets_moves_v16.json"]),
+    (REPORT, ["localization_errors.py"], ["report/results/localization_errors.json"]),
+    (REPORT, ["localization_absent.py"], ["report/results/localization_absent.json"]),
+    (REPORT, ["reuse_scale.py"], ["report/data/reuse_scale.json"]),
+    (REPORT, ["graph_stats_v16.py"], ["report/data"]),
+    (REPORT, ["graph_scale_v16.py"], ["report/data"]),
+    (REPORT, ["dataset_figures.py"], ["report/figures/dataset", "report/data"]),
+    (REPORT, ["results_figures.py"], ["report/figures/results"]),
+    (REPORT, ["discussion_figures.py"], ["report/figures/discussion", "report/results/discussion.json"]),
+    (REPORT, ["reuse_scale_figure.py"], ["report/figures/reuse"]),
+    (REPORT, ["fvra_method.py"], ["report/figures/framework"]),
+    (REPORT, ["fvra_transform.py"], ["report/figures/framework"]),
+    (REPORT, ["research_framework_landscape.py"], ["report/figures/framework"]),
+    (REPORT, ["vsdx_export.py"], ["report/figures/visio"]),
 )
 
 # Fields of a result that measure the machine rather than the answer; carried_from names an earlier run.

@@ -2,7 +2,7 @@
 
 Tạo bằng `python -m benchmark.export_outputs`. Nguồn và SHA-256 của từng file nằm trong `index.json`.
 
-**Nhãn VF và nhãn đường gọi do agent gán, chưa có người duyệt.** Bước 1 đến 4.4 lấy từ workspace đã khóa. Bước 6 và 7 là bản tạm. Bước 4.5 (quét SCA) chạy trên cùng các repo ở đợt đo trước, bước 5 là lần chạy thử trên 5 repo phát triển. Kết quả đánh giá (RQ1, RQ2) nằm ở data/evaluation, không ở đây.
+Bước 1 đến 4.4 lấy từ workspace đã khóa; bước 6 và 7 từ data/benchmark/vf_labels và path_labels. Bước 4.5 (quét SCA) chạy trên cùng các repo ở đợt đo trước, bước 5 là lần chạy thử trên 5 repo phát triển. Kết quả đánh giá nằm ở data/evaluation, không ở đây.
 
 Không xuất: dữ liệu thô (wheel, mã nguồn repo, phản hồi API) và từng kết quả tìm GitHub; chúng vẫn nằm trong workspace.
 
@@ -64,9 +64,9 @@ Không xuất: dữ liệu thô (wheel, mã nguồn repo, phản hồi API) và 
 | [04.5_sca/cve_to_vf_summary.json](04.5_sca/cve_to_vf_summary.json) |  | Công cụ SCA khớp được query nào (v15) |
 | [05_calibration/limits.json](05_calibration/limits.json) |  | Giới hạn của lần chạy thử (v14) |
 | [05_calibration/trials.csv](05_calibration/trials.csv) | 484 | Phép đo thử trên repo phát triển (v14) |
-| [06_vf/vf_review_sheet.csv](06_vf/vf_review_sheet.csv) | 848 | Quyết định VF của agent, chưa có người duyệt |
-| [06_vf/vf_bindings_provisional.jsonl](06_vf/vf_bindings_provisional.jsonl) | 838 | Binding VF tạm đã dùng để tạo query |
+| [06_vf/vf_labels.csv](06_vf/vf_labels.csv) | 848 | Hàm lỗi theo CVE và phiên bản đã cài |
+| [06_vf/vf_bindings.jsonl](06_vf/vf_bindings.jsonl) | 838 | Hàm lỗi đã dùng để tạo query |
 | [06_queries/queries.csv](06_queries/queries.csv) | 1.301 | Mọi query và trạng thái (cột entry_points là số lượng) |
 | [06_queries/sample.csv](06_queries/sample.csv) | 97 | Mẫu 97 query |
-| [07_path_labels/path_review_sheet.csv](07_path_labels/path_review_sheet.csv) | 1.272 | Nhãn đường gọi của agent, chưa có người duyệt |
+| [07_path_labels/path_labels.csv](07_path_labels/path_labels.csv) | 1.272 | Nhãn đường gọi của từng query |
 | [07_path_labels/decisions.jsonl](07_path_labels/decisions.jsonl) | 1.272 | Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do |

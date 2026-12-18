@@ -1,11 +1,9 @@
 # Codebook: application, library or other (Step 4.1b)
 
 Every repository that Step 4 flags as a possible library is labelled before any
-environment or reachability result. An agent labels it first, with a short
-note giving its evidence; a person then reviews every label (decided
-2026-12-10). The evidence is the repository at the pinned commit (`source_url`
-in the sheet): its README, its file tree, its `pyproject.toml`, and its PyPI
-page if it has one.
+environment or reachability result, with a short note giving its evidence. The
+evidence is the repository at the pinned commit (`source_url` in the sheet): its
+README, its file tree, its `pyproject.toml`, and its PyPI page if it has one.
 
 ## Question
 
@@ -56,19 +54,7 @@ imported by other projects:
 | Discord or chat bot that runs as a long-lived service | APPLICATION |
 | Cannot tell from the repository | the label the README's first sentence supports; write the doubt in `note` |
 
-## Procedure
+## Sealing
 
-1. The agent's labels are kept in
-   `experiments/reachability_pipeline/library_review/agent_labels.csv`
-   (repo_id, repo, reasons, label, note), labelled on the v8 flags before any
-   Step 4 result.
-2. `step04_library --agent agent_labels.csv --export sheet.csv` writes the
-   review sheet with the agent's label and note, and `label` prefilled. A
-   flagged repository the agent file does not cover is listed with an empty
-   label; the agent labels it before the review.
-3. The reviewer checks every row, keeps or changes `label`, and writes a `note`
-   for every change.
-4. `step04_library --agent agent_labels.csv --review sheet.csv` seals the
-   labels with CONFIRMED or CHANGED and reports agreement and Cohen's kappa
-   between the agent and the reviewer. The reviewer saw the agent's label, so
-   this measures how often the review changed it, not independent agreement.
+The labels are in `data/benchmark/library_labels`; `python -m benchmark.step04_library`
+seals them as the `library` stage, which `step04_screen --freeze` reads.

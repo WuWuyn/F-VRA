@@ -1,5 +1,5 @@
 {
- "rq1_main": [
+ "main": [
   {
    "tool": "OSV-Scanner",
    "key": "sca:osv",
@@ -328,7 +328,7 @@
    "fpr": 0.020253164556962026
   }
  ],
- "rq1_runs": [
+ "runs": [
   {
    "tool": "PyCG",
    "repos": 358,
@@ -409,7 +409,7 @@
    2
   ]
  ],
- "rq1_completed": [
+ "completed": [
   {
    "subset": "PyCG completed",
    "repos": 119,
@@ -544,7 +544,7 @@
   "none": 242,
   "none_with_jarvis": 241
  },
- "rq1_strata_recall": [
+ "strata_recall": [
   {
    "stratum": "dependency",
    "value": "direct",
@@ -871,7 +871,7 @@
    "B1": 0.6317991631799164
   }
  ],
- "rq1_negatives": [
+ "negatives": [
   {
    "group": "other negative",
    "negatives": 729,
@@ -895,7 +895,7 @@
    "B1": 46
   }
  ],
- "rq1_triage": [
+ "triage": [
   {
    "tool": "OSV-Scanner",
    "policy": "drop NO_PATH",
@@ -1065,7 +1065,7 @@
    "reachable_dropped_share": 0.42105263157894735
   }
  ],
- "rq1_sca_missed": [
+ "sca_missed": [
   {
    "tool": "OSV-Scanner",
    "reachable_without_alert": 4,
@@ -1087,7 +1087,7 @@
    "not_scanned": 4
   }
  ],
- "rq1_configs": [
+ "configs": [
   {
    "tool": "N",
    "key": "N",
@@ -1591,7 +1591,7 @@
    ]
   }
  ],
- "rq1_ablation": [
+ "ablation": [
   {
    "variant": "A-names",
    "tp": 83,
@@ -1903,7 +1903,7 @@
   "length_equal": 162,
   "length_shorter": 60
  },
- "rq2_cost_repos": [
+ "cost_repos": [
   {
    "repo": "AdsMCP/tiktok-ads-mcp-server",
    "slice_releases": 6,
@@ -7633,7 +7633,7 @@
    "jarvis_status": "DONE"
   }
  ],
- "rq2_cost": {
+ "cost": {
   "t1_link": {
    "n": 358,
    "median": 0.25,
@@ -7723,7 +7723,7 @@
    "total_hours": 0.8946388888888889
   }
  },
- "rq2_reuse_slice": {
+ "reuse_slice": {
   "repos": 358,
   "release_uses": 1858,
   "distinct_releases": 1296,
@@ -7733,7 +7733,7 @@
   "hours_once": 0.34907944444444444,
   "hours_per_application": 0.44886138888888893
  },
- "rq2_reuse_full": {
+ "reuse_full": {
   "repos": 358,
   "release_uses": 33568,
   "distinct_releases": 7845,
@@ -7743,7 +7743,7 @@
   "hours_once": 0.6243413888888889,
   "hours_per_application": 3.067148888888889
  },
- "rq2_scope": [
+ "reuse_scope": [
   {
    "config": "T1",
    "scope": "slice",

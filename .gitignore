@@ -15,7 +15,7 @@ MANIFEST
 
 # Virtual environments
 .venv/
-.venv-rq3/
+.venv-vf/
 venv/
 env/
 ENV/
@@ -55,21 +55,23 @@ desktop.ini
 # Experiment data outside git: see tools/link_data.py (LAYOUT) and docs/REPRODUCE.md.
 /envs/
 /data/benchmark/workspace/
-/data/benchmark/path_review/
-/data/benchmark/vf_review/
+/data/benchmark/path_labels/
+/data/benchmark/vf_labels/
 /data/benchmark/calibration/
 /data/store/*/graphs/
 /data/store/facts-*/
 /data/evaluation/eval/baselines/jarvis/
 /data/evaluation/eval/golden-check/
+/data/evaluation/logs/
 /data/sca/scans/
-/data/rq3/outputs/
-/data/rq3/results/
-/data/rq3/shards/
-/data/rq3/source_cache/
-/data/rq3/inventory_cache/
-/data/rq3/inputs/**/catalogs/
-/data/rq3/inputs/**/inventory_cache/
-/data/rq3/inputs/**/embedding_cache.sqlite*
-/data/rq3/embedding_cache.sqlite*
+/data/localization/outputs/
+/data/localization/results/
+/data/localization/shards/
+/data/localization/source_cache/
+/data/localization/patches/
+/data/localization/inventory_cache/
+/data/localization/inputs/**/catalogs/
+/data/localization/inputs/**/inventory_cache/
+/data/localization/inputs/**/embedding_cache.sqlite*
+/data/localization/embedding_cache.sqlite*
 /data/snapshots/

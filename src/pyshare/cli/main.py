@@ -3,7 +3,7 @@ from pyshare.cli.commands import eval as eval_cmd
 
 app = typer.Typer(
     name="pyshare",
-    help="F-VRA research runs (RQ3 localization); the RQ1/RQ2 pipeline lives in evaluation/",
+    help="F-VRA localization runs (RQ2); the reachability evaluation (RQ1) lives in evaluation/",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )

@@ -273,7 +273,12 @@ class Doc:
                                                    if r.style.font} | {s.font for s in self.shapes})
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+            class Fixed:  # entries dated 1980-01-01, so the same drawing gives the same bytes
+                @staticmethod
+                def writestr(name, data):
+                    archive.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+            z = Fixed
             z.writestr("[Content_Types].xml", CONTENT_TYPES)
             z.writestr("_rels/.rels", ROOT_RELS)
             z.writestr("docProps/app.xml", APP)

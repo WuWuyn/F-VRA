@@ -38,8 +38,8 @@ def save(figure, name):
 
 
 # ---------------------------------------------------------------- shared tables
-main = {r["key"]: r for r in rows("rq1_main")}
-configs = {r["key"]: r for r in rows("rq1_configs")}
+main = {r["key"]: r for r in rows("main")}
+configs = {r["key"]: r for r in rows("configs")}
 
 # ---------------------------------------------------------------- Fig. R2: outcomes per tool
 order = ["sca:osv", "sca:pip-audit", "sca:semgrep", "sca:snyk", "B1", "semgrep", "pycg", "pyflow", "jarvis", "T1"]
@@ -72,7 +72,7 @@ axes[0].invert_yaxis()
 save(figure, "r2-outcomes")
 
 # ---------------------------------------------------------------- Fig. R3: recall by path length and implicit calls
-strata = rows("rq1_strata_recall")
+strata = rows("strata_recall")
 figure, axes = plt.subplots(1, 2, figsize=(6.8, 2.6), sharey=True)
 styles = {"T1": ("o", "-", "black", "F-VRA (T1)"), "S1": ("o", "-", "0.55", "S1"), "N": ("s", "-", "0.55", "N"),
           "pyflow": ("P", "-", "black", "PyFlow"), "pycg": ("v", "-", "black", "PyCG"), "B1": ("D", (0, (4, 2)), "black", "Import check")}
@@ -93,7 +93,7 @@ figure.legend(*axes[0].get_legend_handles_labels(), loc="upper center", bbox_to_
 save(figure, "r3-recall-by-path")
 
 # ---------------------------------------------------------------- Fig. R4: SCA alerts filtered by F-VRA
-triage = [r for r in rows("rq1_triage") if r["policy"] == "keep REACHABLE only" and not r["tool"].startswith("Any")]
+triage = [r for r in rows("triage") if r["policy"] == "keep REACHABLE only" and not r["tool"].startswith("Any")]
 figure, ax = plt.subplots(figsize=(6.4, 2.4))
 for i, r in enumerate(triage):
     alerts, real, kept, lost = int(r["alerts"]), int(r["reachable_alerts"]), int(r["kept"]), int(r["reachable_dropped"])
@@ -114,7 +114,7 @@ ax.legend(loc="upper center", bbox_to_anchor=(.42, -.28), ncol=4, frameon=False,
 save(figure, "r4-sca-triage")
 
 # ---------------------------------------------------------------- Fig. R5: ablation
-ablation = [r for r in rows("rq1_ablation") if r["variant"] != "C1"]
+ablation = [r for r in rows("ablation") if r["variant"] != "C1"]
 names = {"A-names": "Value inference (names only)", "A-callback": "Callbacks and decorators", "A-params": "Arguments to parameters",
          "A-cross": "Arguments across packages", "A-framework": "Framework rules", "A-declared": "Declared parameter types",
          "C1": "Context sensitivity added (C1)"}
@@ -150,7 +150,7 @@ ax.set_xlim(0, 105)
 save(figure, "r6-misses")
 
 # ---------------------------------------------------------------- Fig. R7: time per repository
-cost = rows("rq2_cost_repos")
+cost = rows("cost_repos")
 figure, ax = plt.subplots(figsize=(5.6, 2.6))
 series = [("t1_link", "F-VRA linking (facts stored)", "-", "black"), ("t1_scratch", "F-VRA from scratch", (0, (4, 2)), "black"),
           ("pyflow", "PyFlow", "-", "0.55"), ("pycg", "PyCG", "-", "0.75"), ("jarvis", "JARVIS", (0, (1, 1.5)), "black")]
@@ -245,7 +245,7 @@ def sankey(ax, columns, flows, xs, gap=.035, width=.014, labels=None):
 
 # ---------------------------------------------------------------- Fig. R9: every query, from SCA alert to F-VRA's decision
 overlap = N["overlap"]
-alerts = next(r for r in rows("rq1_triage") if r["tool"] == "Any SCA tool" and r["policy"] == "keep REACHABLE only")
+alerts = next(r for r in rows("triage") if r["tool"] == "Any SCA tool" and r["policy"] == "keep REACHABLE only")
 t1 = main["T1"]
 POS, ALL = overlap["positives"], int(t1["queries"])
 NEG = ALL - POS

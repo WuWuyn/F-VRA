@@ -1,4 +1,4 @@
-query_id,repo,repo_id,commit_sha,cve_id,package,version,excluded_at,reason_code,reason,agent_label,agent_reason
+query_id,repo,repo_id,commit_sha,cve_id,package,version,excluded_at,reason_code,reason,label,label_reason
 36dc3bd681675f1d33653012275174ba51ea4ba9935b2d16dea63c78bcd295ef,0xsirsaif/frappeapi,825093329,c2188e6a7c0aa8713e0be399adc0c79afe9fa9bd,CVE-2024-49766,werkzeug,3.0.4,query_building,NO_ENTRY_POINT,No entry point was found in the application,,
 85ff1c2f7c3900d7e228dfbc47cc4ec16057192d1aa176195429c8ec3770ebb3,0xsirsaif/frappeapi,825093329,c2188e6a7c0aa8713e0be399adc0c79afe9fa9bd,CVE-2025-66221,werkzeug,3.0.4,query_building,NO_ENTRY_POINT,No entry point was found in the application,,
 3562755c9b5593d1efe13bc31fe9d56550f0c603b19e02ba1282ba1e8d4ce407,0xsirsaif/frappeapi,825093329,c2188e6a7c0aa8713e0be399adc0c79afe9fa9bd,CVE-2026-21860,werkzeug,3.0.4,query_building,NO_ENTRY_POINT,No entry point was found in the application,,

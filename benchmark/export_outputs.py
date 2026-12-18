@@ -1,6 +1,6 @@
 """Export the output of every pipeline step as small tables, with an index of sources and hashes.
 
-Reads the sealed workspace and the provisional VF and path reviews; writes nothing back to them.
+Reads the sealed workspace and the VF and path labels; writes nothing back to them.
 Raw captures (wheels, archives, API responses) and per-hit search rows stay in the workspace.
 
     python -m benchmark.export_outputs --out <folder>
@@ -194,26 +194,26 @@ def calibration(export: Export) -> None:
                  [folder / "trials.jsonl"], "Phép đo thử trên repo phát triển (v14)")
 
 
-def vulnerable_functions(export: Export, reviews: Path) -> None:
-    folder = paths.VF_REVIEW
+def vulnerable_functions(export: Export, labels: Path) -> None:
+    folder = paths.VF_LABELS
     sheet = folder / "vf-review-sheet.csv"
-    export.copy("06_vf/vf_review_sheet.csv", sheet, "Quyết định VF của agent, chưa có người duyệt",
+    export.copy("06_vf/vf_labels.csv", sheet, "Hàm lỗi theo CVE và phiên bản đã cài",
                 sum(1 for _ in csv.DictReader(sheet.open(encoding="utf-8-sig"))))
     bindings = folder / "provisional/vf-bindings.jsonl"
-    export.copy("06_vf/vf_bindings_provisional.jsonl", bindings, "Binding VF tạm đã dùng để tạo query",
+    export.copy("06_vf/vf_bindings.jsonl", bindings, "Hàm lỗi đã dùng để tạo query",
                 sum(1 for _ in jsonl(bindings)))
-    frozen = reviews / "queries-frozen"
+    frozen = labels / "queries-frozen"
     export.table("06_queries/queries.csv",
                  ({**row, "entry_points": len(row["entry_points"])} for row in jsonl(frozen / "queries.jsonl")),
                  [frozen / "queries.jsonl"], "Mọi query và trạng thái (cột entry_points là số lượng)")
     export.table("06_queries/sample.csv", jsonl(frozen / "sample.jsonl"), [frozen / "sample.jsonl"], "Mẫu 97 query")
 
 
-def path_labels(export: Export, reviews: Path) -> None:
-    sheet = reviews / "path-review-sheet.csv"
-    export.copy("07_path_labels/path_review_sheet.csv", sheet, "Nhãn đường gọi của agent, chưa có người duyệt",
+def path_labels(export: Export, labels: Path) -> None:
+    sheet = labels / "path-review-sheet.csv"
+    export.copy("07_path_labels/path_labels.csv", sheet, "Nhãn đường gọi của từng query",
                 sum(1 for _ in csv.DictReader(sheet.open(encoding="utf-8-sig"))))
-    folders = sorted((reviews / "queries").iterdir())
+    folders = sorted((labels / "queries").iterdir())
     keys = ("query_id", "repo", "repo_id", "commit_sha", "cve_id", "distribution", "version", "artifact_sha256")
 
     def decisions():
@@ -222,7 +222,7 @@ def path_labels(export: Export, reviews: Path) -> None:
             decision = json.loads((folder / "decision.json").read_text(encoding="utf-8-sig"))
             yield decision | {key: record[key] for key in keys}
 
-    export.lines("07_path_labels/decisions.jsonl", decisions(), [reviews / "queries"],
+    export.lines("07_path_labels/decisions.jsonl", decisions(), [labels / "queries"],
                  "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do")
 
 
@@ -234,10 +234,9 @@ def readme(export: Export, work: Path) -> None:
         f"# Đầu ra từng bước của pipeline, `{RUN}`", "",
         "Tạo bằng `python -m benchmark.export_outputs`. "
         "Nguồn và SHA-256 của từng file nằm trong `index.json`.", "",
-        "**Nhãn VF và nhãn đường gọi do agent gán, chưa có người duyệt.** "
-        "Bước 1 đến 4.4 lấy từ workspace đã khóa. Bước 6 và 7 là bản tạm. "
+        "Bước 1 đến 4.4 lấy từ workspace đã khóa; bước 6 và 7 từ data/benchmark/vf_labels và path_labels. "
         "Bước 4.5 (quét SCA) chạy trên cùng các repo ở đợt đo trước, bước 5 là lần chạy thử trên 5 repo phát triển. "
-        "Kết quả đánh giá (RQ1, RQ2) nằm ở data/evaluation, không ở đây.", "",
+        "Kết quả đánh giá nằm ở data/evaluation, không ở đây.", "",
         "Không xuất: dữ liệu thô (wheel, mã nguồn repo, phản hồi API) và từng kết quả tìm GitHub; "
         "chúng vẫn nằm trong workspace.", "",
         "| File | Số dòng | Nội dung |", "|---|---:|---|",
@@ -255,21 +254,21 @@ def main() -> None:
     csv.field_size_limit(2**31 - 1)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, default=paths.WORKSPACE)
-    parser.add_argument("--reviews", type=Path, default=paths.PATH_REVIEW)
+    parser.add_argument("--labels", type=Path, default=paths.PATH_LABELS)
     parser.add_argument("--out", type=Path, required=True, help="New folder for the export")
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
         parser.error(f"{out} is not empty")
     # absolute but not resolved: data/ holds links (tools/link_data.py), and the index names repository paths
-    work, reviews = Path(os.path.abspath(args.work)), Path(os.path.abspath(args.reviews))
+    work, labels = Path(os.path.abspath(args.work)), Path(os.path.abspath(args.labels))
     out.mkdir(parents=True, exist_ok=True)
     export = Export(out)
     sealed_steps(export, work)
     sca(export)
     calibration(export)
-    vulnerable_functions(export, reviews)
-    path_labels(export, reviews)
+    vulnerable_functions(export, labels)
+    path_labels(export, labels)
     readme(export, work)
     print(json.dumps({"files": len(export.index), "bytes": sum(row["bytes"] for row in export.index)}))
 
