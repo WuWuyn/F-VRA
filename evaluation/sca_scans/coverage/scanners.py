@@ -1,7 +1,7 @@
 """Scan the fixed v15 component inputs and keep raw results and exit codes locally."""
 import concurrent.futures
-from datetime import datetime,timezone
-import gzip,hashlib,json,os,shutil,subprocess,sys,tempfile,threading,time
+from datetime import datetime
+import gzip,json,os,shutil,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 
 out=Path("/runfiles")

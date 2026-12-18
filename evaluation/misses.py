@@ -1,9 +1,9 @@
-"""Where T1 loses the agent's path: the last function of that path T1 reaches, for every reachable query it missed.
+"""Where T1 loses the labelled path: the last function of that path T1 reaches, for every reachable query it missed.
 
   python evaluation/misses.py
 
-Reads the T1 answers of the main run (data/evaluation/eval/slice-2/T1), the frozen labels and the agent's path
-for each query from the path review (data/benchmark/path_review/queries/<id>/decision.json). Each application is
+Reads the T1 answers of the main run (data/evaluation/eval/slice-2/T1), the frozen labels and the labelled path
+of each query from the path labels (data/benchmark/path_labels/queries/<id>/decision.json). Each application is
 linked again with T1, 400 seconds at most. Writes data/evaluation/misses.json, which report/results_v16.py reads.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ FOUND = "REACHABLE"
 
 
 def lost(task: tuple) -> list[dict]:
-    """The last function on the agent's path that T1 reached, for every query it missed."""
+    """The last function on the labelled path that T1 reached, for every query it missed."""
     repo, project, rows = task
     sys.setrecursionlimit(50000)
     held = build.read_json(project)
@@ -48,8 +48,8 @@ def lost(task: tuple) -> list[dict]:
 def main() -> None:
     cases = ev.cases(build.STORE / build.store_id(), only_slice=True)
     labels = {row["query_id"]: row for row in build.read_json(paths.INPUTS / "labels.json")}
-    for key, row in labels.items():  # the agent's path; the frozen decision stays the truth
-        drafted = build.read_json(paths.PATH_REVIEW / "queries" / key[:16] / "decision.json")
+    for key, row in labels.items():  # the labelled path; the frozen decision stays the truth
+        drafted = build.read_json(paths.PATH_LABELS / "queries" / key[:16] / "decision.json")
         same = drafted.get("decision") == row["decision"]
         row["path"], row["edges"] = (drafted.get("path") or [], drafted.get("edges") or []) if same else ([], [])
     t1 = {key: value["verdict"] for row in ev.load_answers(paths.EVAL / "slice-2/T1").values()

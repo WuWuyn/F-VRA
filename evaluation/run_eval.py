@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-import csv
 import hashlib
 import json
 from pathlib import Path

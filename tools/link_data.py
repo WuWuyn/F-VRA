@@ -5,7 +5,7 @@
   python tools/link_data.py --unlink                   remove the links, never what they point to
   python tools/link_data.py --source ../F-VRA --move   move the folders of the old checkout here
 
-The large outputs of the experiments (the benchmark workspace, call graphs, facts, SCA scans, RQ3
+The large outputs of the experiments (the benchmark workspace, call graphs, facts, SCA scans, localization
 runs and the baseline environments) stay outside git. LAYOUT lists where each one lives in this
 checkout and where it lived in a checkout from before the refactor (tag pre-refactor-2026-12-18).
 
@@ -33,8 +33,8 @@ RUNS = "artifacts/pipeline_runs"
 # This checkout                          the checkout before the refactor
 LAYOUT = {
     "data/benchmark/workspace":            f"{RUNS}/reachability-v16",
-    "data/benchmark/path_review":          f"{RUNS}/path-review-v16",
-    "data/benchmark/vf_review":            f"{RUNS}/vf-review-v15",
+    "data/benchmark/path_labels":          f"{RUNS}/path-review-v16",
+    "data/benchmark/vf_labels":            f"{RUNS}/vf-review-v15",
     "data/benchmark/calibration":          f"{RUNS}/reachability-v14-caltry/calibration",
     "data/store/63fca8065776/graphs":      f"{RUNS}/pyshare-build/63fca8065776/graphs",
     "data/store/facts-7":                  f"{RUNS}/pyshare-build/facts-7",
@@ -43,7 +43,7 @@ LAYOUT = {
     "data/sca/scans/four":                 f"{RUNS}/sca-four-v15-20261213",
     "data/sca/scans/projects":             f"{RUNS}/sca-projects-v15-20261213",
     "data/sca/scans/cve_to_vf":            f"{RUNS}/sca-cve-vf-v15",
-    "data/rq3/outputs":                    "output-rq3",
+    "data/localization/outputs":           "output-rq3",
     "envs/baseline-env":                   f"{RUNS}/evaluation-v15-20261214/baseline-env",
     "envs/jarvis-env":                     f"{RUNS}/evaluation-v16-20261214/jarvis-env",
 }

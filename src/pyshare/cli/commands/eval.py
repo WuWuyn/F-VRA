@@ -1,7 +1,7 @@
-"""RQ3: CVE-to-vulnerable-function localization runs. Each command reads a frozen input snapshot.
+"""CVE-to-vulnerable-function localization runs (RQ2). Each command reads a frozen input snapshot.
 
   python -m pyshare.cli.main eval vf-prepare --workers 2
-  python -m pyshare.cli.main eval vf-shard-plan data/rq3/inputs/vf-input-aa79242b904b7c68 --shard-count 6
+  python -m pyshare.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6
   python -m pyshare.cli.main eval vf-run-index-shard <inputs> <plan>/machine-00K-of-006/shard_manifest.json --run-id <id>
   python -m pyshare.cli.main eval vf-merge <inputs> --shard-run-dir <machine run> ... --run-id <id>
 
@@ -23,19 +23,19 @@ from pyshare.evaluation.vf_sharding import (
     run_vf_index_shard,
     run_vf_machine_shard,
 )
-from pyshare.paths import RQ3
+from pyshare.paths import LOCALIZATION
 
-app = typer.Typer(help="Prepare, run and merge the RQ3 localization runs", no_args_is_help=True)
-DEFAULT_RQ3_MANIFEST = RQ3 / "prepared_manifest_v6.jsonl"
-DEFAULT_VF_INPUTS = RQ3 / "inputs"
-DEFAULT_VF_RESULTS = RQ3 / "results"
-DEFAULT_VF_SHARDS = RQ3 / "shards"
-DEFAULT_VF_SHARD_PLANS = RQ3 / "shard-plans"
+app = typer.Typer(help="Prepare, run and merge the localization runs", no_args_is_help=True)
+DEFAULT_VF_MANIFEST = LOCALIZATION / "prepared_manifest_v6.jsonl"
+DEFAULT_VF_INPUTS = LOCALIZATION / "inputs"
+DEFAULT_VF_RESULTS = LOCALIZATION / "results"
+DEFAULT_VF_SHARDS = LOCALIZATION / "shards"
+DEFAULT_VF_SHARD_PLANS = LOCALIZATION / "shard-plans"
 
 
 @app.command("vf-prepare")
 def vf_prepare(
-    cases: Path = typer.Option(DEFAULT_RQ3_MANIFEST, exists=True, help="Frozen VF manifest, normally prepared_manifest_v6.jsonl"),
+    cases: Path = typer.Option(DEFAULT_VF_MANIFEST, exists=True, help="Frozen VF manifest, normally prepared_manifest_v6.jsonl"),
     output_root: Path = typer.Option(DEFAULT_VF_INPUTS, help="Root for immutable mode inputs and FunctionCatalog artifacts"),
     limit: int = typer.Option(0, min=0, help="Stable prefix limit for a small preparation/smoke run; zero means all cases"),
     workers: int = typer.Option(2, min=1, help="Parallel source catalogs to prepare on this machine"),

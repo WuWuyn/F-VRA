@@ -61,7 +61,7 @@ distributions, then the fewest Python bytes, then the lowest repository ID.
 Once no repository adds a CVE, each step takes the repository that locks the
 most (distribution, version) releases already locked by the repositories before
 it, then the most passing CVEs, then the same ties, so that repositories added
-after full CVE coverage raise release sharing (RQ4, shared builds) as fast as
+after full CVE coverage raise release sharing (shared builds) as fast as
 possible. Later steps take repositories in this order. Changed on 2026-12-10,
 before any Step 4 result; the earlier rule ordered the rest by passing CVEs.
 """

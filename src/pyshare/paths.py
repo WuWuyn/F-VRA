@@ -2,12 +2,12 @@
 
 data/
   seeds/        CVE-to-vulnerable-function seed that step 1 of the benchmark starts from
-  benchmark/    pipeline A: step outputs (steps/), review inputs, and the workspace (outside git)
+  benchmark/    pipeline A: step outputs (steps/), labels, and the workspace (outside git)
   dataset/      the released benchmark, pyshare-reachability-v16, with its SHA256SUMS
   evaluation/   pipeline B: frozen inputs/, the answers of every configuration in eval/, logs/
   store/        facts (facts-7/) and graphs (63fca8065776/) of every package and application
   sca/          scans/ of the four SCA tools and the per-query alerts/ built from them
-  rq3/          pipeline C: the prepared manifest, frozen inputs/ and the run archives in outputs/
+  localization/ pipeline C: the prepared manifest, frozen inputs/ and the run archives in outputs/
 envs/           the Python environments of the PyCG, PyFlow and JARVIS baselines (outside git)
 report/         pipeline D: scripts, results/, data/ and figures/ of the report
 """
@@ -25,9 +25,9 @@ CVE_VF_SEED = SEEDS / "pyshare_cve_vf_benchmark.jsonl"
 BENCHMARK = DATA / "benchmark"
 BENCHMARK_STEPS = BENCHMARK / "steps"           # exported outputs of every step, hashed in index.json
 WORKSPACE = BENCHMARK / "workspace"             # cloned repositories, wheels, installs (outside git)
-PATH_REVIEW = BENCHMARK / "path_review"         # path labels written in step 7 (outside git)
-LIBRARY_REVIEW = BENCHMARK / "library_review"   # agent and human labels of step 4'
-VF_REVIEW = BENCHMARK / "vf_review"             # vulnerable-function decisions of step 6 (outside git)
+PATH_LABELS = BENCHMARK / "path_labels"         # path labels of step 7 (outside git)
+LIBRARY_LABELS = BENCHMARK / "library_labels"   # library or application labels of step 4.1
+VF_LABELS = BENCHMARK / "vf_labels"             # vulnerable functions per release of step 6 (outside git)
 CALIBRATION = BENCHMARK / "calibration"         # limits and trial runs of step 5 (outside git)
 
 DATASET = DATA / "dataset/pyshare-reachability-v16"
@@ -49,9 +49,9 @@ SCA_COVERAGE = SCA / "scans/coverage"           # OSV, pip-audit, Semgrep, Snyk 
 SCA_FOUR = SCA / "scans/four"                   # Semgrep Supply Chain and Snyk on the project sources
 SCA_ALERTS = SCA / "alerts"                     # query_alerts.csv and summary.json
 
-RQ3 = DATA / "rq3"
-RQ3_INPUTS = RQ3 / "inputs/vf-input-aa79242b904b7c68"
-RQ3_OUTPUTS = RQ3 / "outputs"                   # *-vf-cross-machine-v1.zip (outside git)
+LOCALIZATION = DATA / "localization"
+LOCALIZATION_INPUTS = LOCALIZATION / "inputs/vf-input-aa79242b904b7c68"
+LOCALIZATION_OUTPUTS = LOCALIZATION / "outputs"                   # *-vf-cross-machine-v1.zip (outside git)
 
 ENVS = REPO / "envs"
 BASELINE_PYTHON = ENVS / "baseline-env/Scripts/python.exe"   # PyCG and PyFlow

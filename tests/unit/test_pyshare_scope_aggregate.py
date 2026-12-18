@@ -1,8 +1,6 @@
 from unittest.mock import patch
-from types import SimpleNamespace
 from importlib.machinery import PathFinder
 
-import pytest
 
 from benchmark import step08_pyshare_only as scoped
 from benchmark.source_worker import pyshare
@@ -34,18 +32,6 @@ def test_scope_preparation_matches_independent_cold_queries(tmp_path):
         assert expected[0] and (index or not expected[1])
         assert results == [{"reachable": result} for result in expected]
         assert graph.call_count == warm.call_count == 1
-
-
-def test_ambiguous_input_accounted_separately_from_worker_failures(tmp_path):
-    state = {"counts": dict.fromkeys(("processed", "reachable", "unknown", *scoped.STATUSES.values()), 0),
-             "plan": {"memory_bytes": 1024, "timeout_seconds": 60}}
-    with patch.object(scoped, "_stage", side_effect=ValueError("more than one application source for module demo")):
-        scoped.run_scope(SimpleNamespace(root=tmp_path), {}, [{}, {}], state)
-    assert state["counts"] == {"processed": 2, "completed": 0, "reachable": 0, "unknown": 2, "input_error": 2,
-                               "error": 0, "timeout": 0, "memory_limit": 0}
-    with patch.object(scoped, "_stage", side_effect=ValueError("artifact hash mismatch")):
-        with pytest.raises(ValueError, match="hash mismatch"):
-            scoped.run_scope(SimpleNamespace(root=tmp_path), {}, [{}], state)
 
 
 def test_shadow_resolution_preserves_import_choice_and_explicit_file_roots(tmp_path):

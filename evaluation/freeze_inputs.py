@@ -1,4 +1,4 @@
-"""Copy the queries, scopes, entry points and labels of the path review into data/evaluation/inputs, with their hashes.
+"""Copy the queries, scopes, entry points and path labels into data/evaluation/inputs, with their hashes.
 
   python evaluation/freeze_inputs.py
 
@@ -13,15 +13,15 @@ import json
 import build_store as build
 from pyshare import paths
 
-REVIEW = paths.PATH_REVIEW
+LABELS = paths.PATH_LABELS
 OUT = paths.INPUTS
 
 
 def main() -> None:
     if OUT.exists():
         raise SystemExit(f"{OUT} exists already")
-    queries = build.lines(REVIEW / "queries-frozen/queries.jsonl")
-    scopes = {row["scope_id"]: row for row in build.lines(REVIEW / "queries-frozen/source_scopes.jsonl")}
+    queries = build.lines(LABELS / "queries-frozen/queries.jsonl")
+    scopes = {row["scope_id"]: row for row in build.lines(LABELS / "queries-frozen/source_scopes.jsonl")}
     ready = [row for row in queries if row["status"] == "READY_FOR_REVIEW"]
     starts = {}
     for query in ready:
@@ -31,14 +31,14 @@ def main() -> None:
         if starts.setdefault(query["repo_id"], row) != row or set(row["entry_points"]) != {
                 *scope["root_files"], *scope["package_roots"]}:
             raise SystemExit(f"{query['repo']}: the entry points of its queries and its scope differ")
-    with (REVIEW / "path-review-sheet.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (LABELS / "path-review-sheet.csv").open(encoding="utf-8-sig", newline="") as stream:
         labels = [{"query_id": row["query_id"], "decision": row["decision"] or row["agent_decision"],
                    "source": "reviewer" if row["decision"] else "agent"} for row in csv.DictReader(stream)]
     if sorted(row["query_id"] for row in labels) != sorted(row["query_id"] for row in ready):
         raise SystemExit("The labels do not cover the ready queries")
     OUT.mkdir(parents=True)
     for name in ("queries.jsonl", "source_scopes.jsonl"):
-        (OUT / name).write_bytes((REVIEW / "queries-frozen" / name).read_bytes())
+        (OUT / name).write_bytes((LABELS / "queries-frozen" / name).read_bytes())
     (OUT / "entrypoints.jsonl").write_text(
         "".join(json.dumps(row, sort_keys=True) + "\n" for row in starts.values()), encoding="utf-8", newline="\n")
     build.write_json(OUT / "labels.json", labels)

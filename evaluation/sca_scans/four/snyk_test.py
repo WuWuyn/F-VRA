@@ -12,7 +12,7 @@ import tempfile
 import threading
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime
 
 out = Path("/runfiles")
 dest = out / "snyk"

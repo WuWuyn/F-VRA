@@ -84,7 +84,7 @@
 <g transform="translate(960.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="9"/><path d="M7 43c0-10 7-16 17-16s17 6 17 16z"/></g>
 <text x="984" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Library check</text>
 <text x="984" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">76 of 409 flagged;</text>
-<text x="984" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">agent label + human check</text>
+<text x="984" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">labelled by codebook</text>
 <path d="M984 176L984 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
 <text x="984" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−33 repos</text>
 <text x="984" y="246" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">32 libraries</text>

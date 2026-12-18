@@ -1,4 +1,4 @@
-"""Step 4.1b: classify the repositories flagged as possible libraries; an agent labels, a person reviews.
+"""Step 4.1b: classify the repositories flagged as possible libraries.
 
 Step 4 flags a repository that passes the application check but may not be an
 application (`library_flag` in `screen/repo_screening.jsonl`). The labels
@@ -13,21 +13,18 @@ environment or reachability result:
   pipeline, collection of examples). It leaves the cohort as
   `OUT_OF_SCOPE_APP_TYPE`.
 
-Procedure (decided 2026-12-10):
+The labels of v16 are in data/benchmark/library_labels:
 
-1. An agent labels every flagged repository with a short note giving its
-   evidence (`--agent AGENT.csv`, columns repo_id, label, note).
-2. `--export SHEET.csv --agent AGENT.csv` writes the review sheet: the agent's
-   label and note, and a `label` column prefilled with the agent's label. A
-   flagged repository the agent file does not cover is listed with an empty
-   label and must be labelled by the agent before the review.
-3. A person reviews every row, keeps or changes `label`, and writes a `note`
-   for every change.
-4. `--agent AGENT.csv --review SHEET.csv` seals the stage: the agent's label,
-   the reviewed label, whether it was CONFIRMED or CHANGED, and the reasons.
-   The report gives the agreement between the agent and the reviewer, with
-   Cohen's kappa. The reviewer saw the agent's label, so the agreement is a
-   measure of how often the review changed it, not of independent agreement.
+  python -m benchmark.step04_library --work data/benchmark/workspace \
+      --labels data/benchmark/library_labels/first_labels.csv \
+      --final data/benchmark/library_labels/final_labels.csv
+
+`--labels` holds the first label of every flagged repository with a note giving
+its evidence (repo_id, label, note); `--final` holds the final label, with a
+note for every label that differs from the first. Sealing records both, and
+whether the final label CONFIRMED or CHANGED the first.
+`--export SHEET.csv --labels LABELS.csv` writes the sheet that `--final` reads,
+prefilled with the first labels.
 """
 
 from __future__ import annotations
@@ -76,7 +73,7 @@ def read_labels(path: Path, *, column: str = "label") -> dict[str, dict]:
 
 
 def sheet(rows: list[dict], agent: dict[str, dict]) -> str:
-    """The review sheet, with the agent's label prefilled in `label`."""
+    """The label sheet, with the first label prefilled in `label`."""
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator="\n")
     writer.writeheader()
@@ -176,26 +173,26 @@ def collect(work: Workspace, agent_path: Path, review_path: Path) -> dict:
 
 def main() -> None:
     arg = parser(__doc__)
-    arg.add_argument("--agent", type=Path, required=True, metavar="AGENT.csv", help="The agent's labels (repo_id, label, note)")
-    arg.add_argument("--export", type=Path, metavar="SHEET.csv", help="Write the review sheet and stop")
-    arg.add_argument("--review", type=Path, metavar="SHEET.csv", help="The reviewed sheet")
+    arg.add_argument("--labels", type=Path, required=True, metavar="LABELS.csv", help="First labels (repo_id, label, note)")
+    arg.add_argument("--export", type=Path, metavar="SHEET.csv", help="Write the label sheet and stop")
+    arg.add_argument("--final", type=Path, metavar="SHEET.csv", help="The final label sheet")
     args = arg.parse_args()
     if not (args.work / f"{SCREEN}/manifest.json").is_file():
         arg.error(f"complete Step 4 screening in {args.work} first")
-    if bool(args.export) == bool(args.review):
-        arg.error("give either --export or --review")
+    if bool(args.export) == bool(args.final):
+        arg.error("give either --export or --final")
     work = Workspace(args.work, args.protocol)
     try:
         if args.export:
             if args.export.exists():
                 raise ValueError(f"{args.export} exists; choose a new file")
             rows = flagged(work)
-            agent = read_labels(args.agent)
+            agent = read_labels(args.labels)
             args.export.write_text(sheet(rows, agent), encoding="utf-8")
             unlabelled = [row["repo"] for row in rows if row["repo_id"] not in agent]
             print(json.dumps({"sheet": str(args.export), "flagged": len(rows), "agent_labels_missing": unlabelled}, indent=2))
             return
-        manifest = collect(work, args.agent, args.review)
+        manifest = collect(work, args.labels, args.final)
     except (ValueError, FileNotFoundError, EvidenceError) as error:
         arg.error(str(error))
     print(json.dumps(read_json(work.checked(manifest["outputs"]["report.json"])), indent=2))

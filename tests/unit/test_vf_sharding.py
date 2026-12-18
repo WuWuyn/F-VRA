@@ -22,7 +22,7 @@ from pyshare.evaluation.vf_sharding import (
     run_vf_index_shard,
     run_vf_machine_shard,
 )
-from pyshare.evaluation.rq3 import RQ3LocalizationResult
+from pyshare.evaluation.vf_localize import VFLocalizationResult
 from pyshare.localization.models import FunctionInfo
 from pyshare.localization.code.function_parser import filesystem_path, parse_repository
 from pyshare.localization.retrieval.embedding import embedding_scores
@@ -87,7 +87,7 @@ def _fake_localizer(case, config_id, *, inventory_cache=None, protocol=None):
     else:
         metadata = {}
         ranked = TARGET | {"rank": 1, "score": 1.0, "evidence": []}
-    return RQ3LocalizationResult(
+    return VFLocalizationResult(
         case_id=case.case_id,
         cve_vf_group_id=case.cve_vf_group_id,
         config_id=config_id,
@@ -246,7 +246,7 @@ def test_resolve_frozen_user_snapshot_paths_against_local_snapshot_root(tmp_path
     snapshot_root = tmp_path / "snapshot-cache"
     snapshot = snapshot_root / "fixture-snapshot"
     snapshot.mkdir(parents=True)
-    monkeypatch.setattr("pyshare.core.config.settings.pyshare_rq3_snapshot_root", snapshot_root)
+    monkeypatch.setattr("pyshare.core.config.settings.pyshare_snapshot_root", snapshot_root)
 
     inputs_dir = tmp_path / "vf-input-fixture"
     inputs_dir.mkdir()

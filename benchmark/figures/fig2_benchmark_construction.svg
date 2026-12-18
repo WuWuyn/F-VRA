@@ -18,7 +18,7 @@
 <text x="464" y="263" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">could not be built</text>
 <g transform="translate(642.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="2.500" fill="#111"/></g>
 <text x="666" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Bind start &amp; target</text>
-<text x="666" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">vulnerable function (agent)</text>
+<text x="666" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">vulnerable function</text>
 <text x="666" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">+ entry points (scanner)</text>
 <path d="M666 176L666 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
 <text x="666" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−29 queries</text>
@@ -27,8 +27,8 @@
 <text x="666" y="280" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">7 flaw absent in release</text>
 <g transform="translate(844.0 54.0) scale(1.0)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="39" r="5"/><circle cx="39" cy="9" r="5"/><path d="M14 39h15a7.500 7.500 0 0 0 0-15H19a7.500 7.500 0 0 1 0-15h15"/></g>
 <text x="868" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Label paths</text>
-<text x="868" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">agent review +</text>
-<text x="868" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">automatic checks</text>
+<text x="868" y="147" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">path or frontier</text>
+<text x="868" y="164" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">+ automatic checks</text>
 <path d="M868 176L868 208" fill="none" stroke="#595959" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="4 3"/>
 <text x="868" y="227" font-size="15" font-weight="700" text-anchor="middle" fill="#111">−2 queries</text>
 <text x="868" y="246" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">Python 2 code</text>
@@ -60,6 +60,4 @@
 <text x="1078" y="185" font-size="14" font-weight="400" text-anchor="start" fill="#111">Reachable</text>
 <rect x="1058" y="211" width="12" height="12" fill="#e3e3e3" stroke="#111"/>
 <text x="1078" y="222" font-size="16" font-weight="700" text-anchor="start" fill="#111">790 · 62.2%</text>
-<text x="1078" y="241" font-size="14" font-weight="400" text-anchor="start" fill="#111">Unreachable in scope</text>
-<text x="1135" y="274" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">Agent-reviewed labels;</text>
-<text x="1135" y="291" font-size="13" font-weight="400" text-anchor="middle" fill="#595959">no human review yet</text></svg>
+<text x="1078" y="241" font-size="14" font-weight="400" text-anchor="start" fill="#111">Unreachable in scope</text></svg>

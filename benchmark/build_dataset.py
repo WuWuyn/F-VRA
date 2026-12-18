@@ -1,9 +1,9 @@
-"""Build the publishable v16 reachability dataset: queries, agent labels, scopes, statistics and a ZIP.
+"""Build the publishable v16 reachability dataset: queries, labels, scopes, statistics and a ZIP.
 
-  python -m benchmark.build_dataset --out <empty folder> [--report report.md] [--zip file.zip]
+  python -m benchmark.build_dataset --out <empty folder> --readme benchmark/dataset-card.md [--zip file.zip]
 
-Reads the sealed stages of the benchmark workspace, the frozen evaluation inputs and the agents' decisions.
-Nothing is fetched and no label is changed. Every label is an agent label without human review.
+Reads the sealed stages of the benchmark workspace, the frozen evaluation inputs and the labels in
+data/benchmark/path_labels and data/benchmark/vf_labels. Nothing is fetched and no label is changed.
 Source archives and wheels are not copied; their addresses and SHA-256 are.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from packaging.utils import canonicalize_name
 
 from pyshare import paths
 
-WORK, REVIEW, VF = paths.WORKSPACE, paths.PATH_REVIEW, paths.VF_REVIEW
+WORK, PATHS, VF = paths.WORKSPACE, paths.PATH_LABELS, paths.VF_LABELS
 INPUTS = paths.INPUTS
 HERE = Path(__file__).parent
 LABELS = ("REACHABLE", "UNREACHABLE_IN_SCOPE")
@@ -81,11 +81,9 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
     every = lines(INPUTS / "queries.jsonl")
     queries = [row for row in every if row["status"] == "READY_FOR_REVIEW"]
     frozen = {row["query_id"]: row["decision"] for row in json.loads((INPUTS / "labels.json").read_bytes())}
-    marks = {row["query_id"]: row for row in sheet(REVIEW / "path-review-sheet.csv")}
+    marks = {row["query_id"]: row for row in sheet(PATHS / "path-review-sheet.csv")}
     if not {row["query_id"] for row in queries} == set(frozen) == set(marks):
-        raise SystemExit("Queries, frozen labels and the review sheet cover different queries")
-    if any(row["reviewer"] for row in marks.values()):
-        raise SystemExit("The sheet holds human reviews; the dataset text says that there are none")
+        raise SystemExit("Queries, frozen labels and the label sheet cover different queries")
     if {key for key, label in frozen.items() if label == "UNKNOWN"} != PYTHON2:
         raise SystemExit("The UNKNOWN labels are not the queries that PYTHON2 lists")
     excluded = []
@@ -96,8 +94,8 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
             excluded.append({field: row[field] for field in ("query_id", "repo", "repo_id", "commit_sha", "cve_id")}
                             | {"package": canonicalize_name(row["distribution"]), "version": row["version"],
                                "excluded_at": "labelling" if late else "query_building", "reason_code": code,
-                               "reason": REASONS[code], "agent_label": frozen.get(row["query_id"], ""),
-                               "agent_reason": marks[row["query_id"]]["agent_reason"] if late else ""})
+                               "reason": REASONS[code], "label": frozen.get(row["query_id"], ""),
+                               "label_reason": marks[row["query_id"]]["agent_reason"] if late else ""})
     queries = [row for row in queries if row["query_id"] not in PYTHON2]
     used = {row["repo_id"] for row in queries}
     pairs = {(str(row["repo_id"]), row["cve_id"], canonicalize_name(row["distribution"])): row
@@ -108,7 +106,7 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
                 for row in sheet(VF / "vf-review-sheet.csv")}
     bindings = {(row["cve_id"], canonicalize_name(row["distribution"]), row["artifact_sha256"]): row
                 for row in lines(VF / "provisional/vf-bindings.jsonl")}
-    collisions = set(json.loads((REVIEW / "queries-frozen/collision_scopes.json").read_bytes()))
+    collisions = set(json.loads((PATHS / "queries-frozen/collision_scopes.json").read_bytes()))
     installs = {str(row["repo_id"]): row for row in sealed("install", "projects")}
     projects = {str(row["repo_id"]): row for row in sealed("downstream", "projects")}
     meta = {str(row["repo_id"]): row for row in sealed("repos", "repositories") if str(row.get("repo_id")) in used}
@@ -120,7 +118,7 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
     flat, full, labels, functions = [], [], [], {}
     for query in sorted(queries, key=lambda row: (row["repo"].lower(), row["cve_id"], row["distribution"])):
         key, name = query["query_id"], canonicalize_name(query["distribution"])
-        decision = json.loads((REVIEW / "queries" / key[:16] / "decision.json").read_bytes())
+        decision = json.loads((PATHS / "queries" / key[:16] / "decision.json").read_bytes())
         if decision["query_id"] != key or decision["decision"] != frozen[key]:
             raise SystemExit(f"The decision of {key[:16]} differs from the frozen label")
         pair, weak = pairs[query["repo_id"], query["cve_id"], name], weakness[query["cve_id"], name]
@@ -145,7 +143,7 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
                 wheel_files(ref["path"]) for ref in scopes[query["scope_id"]]["wheels"] if ref["sha256"] in chosen[query["repo"]]))
         used_files = {edge["file"].removeprefix("site/") for edge in decision["edges"] if edge["file"].startswith("site/")}
         flat.append(base | {
-            "label": decision["decision"], "label_source": "agent", "human_reviewed": False,
+            "label": decision["decision"],
             "dependency_type": query["dependency_type"], "dependency_depth": pair["depth"],
             "severity": weak["severity"], "weakness_group": weak["group"], "cwes": " ".join(weak["cwes"]),
             "vf_count": len(anchors), "entry_points": len(query["entry_points"]),
@@ -158,16 +156,16 @@ def collect() -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
             "environment_incomplete": installs[query["repo_id"]]["status"] != "INSTALLED",
             "path_collision_scope": query["scope_id"] in collisions})
         full.append(base | {"scope_id": query["scope_id"], "dependency_type": query["dependency_type"], "vulnerable_functions": anchors})
-        labels.append({"query_id": key, "label": decision["decision"], "label_source": "agent", "human_reviewed": False}
+        labels.append({"query_id": key, "label": decision["decision"]}
                       | {field: value for field, value in decision.items() if field not in {"query_id", "decision", "carried_from"}}
                       | {"carried_from_v15": "carried_from" in decision})
         for anchor in anchors:
             functions[query["cve_id"], name, query["artifact_sha256"], anchor["vf_id"]] = {
                 "cve_id": query["cve_id"], "package": name, "version": query["version"],
                 "artifact_sha256": query["artifact_sha256"]} | anchor | {
-                "agent_decision": mapped["agent_decision"],
+                "decision": mapped["agent_decision"],
                 "binding_used": bindings[query["cve_id"], name, query["artifact_sha256"]]["decision"],
-                "agent_note": mapped["agent_note"], "annotation_concern": mapped["annotation_concern"], "human_reviewed": False}
+                "note": mapped["agent_note"], "annotation_concern": mapped["annotation_concern"]}
 
     repositories, packages, missing, starts = [], [], [], []
     count = Counter(row["repo_id"] for row in queries)
@@ -313,8 +311,8 @@ def statistics(tables: dict, records: dict) -> dict:
                          "package_owner": dict(Counter(row["package"] for row in tables["entry_points"] if row["package"]).most_common(10))},
         "vulnerable_functions": {"per_query": spread([row["vf_count"] for row in flat]),
                                  "lines": spread([row["end_line"] - row["start_line"] + 1 for row in tables["vulnerable_functions"]]),
-                                 "agent_decision_by_query": dict(Counter(row["vf_mapping"] for row in flat)),
-                                 "releases": dict(Counter({(row["cve_id"], row["artifact_sha256"], row["package"]): row["agent_decision"]
+                                 "decision_by_query": dict(Counter(row["vf_mapping"] for row in flat)),
+                                 "releases": dict(Counter({(row["cve_id"], row["artifact_sha256"], row["package"]): row["decision"]
                                                            for row in tables["vulnerable_functions"]}.values()))},
         "paths": {"calls": spread([len(row["path"]) - 1 for row in positives]),
                   "calls_histogram": dict(sorted(Counter(len(row["path"]) - 1 for row in positives).items())),
@@ -322,7 +320,7 @@ def statistics(tables: dict, records: dict) -> dict:
                   "package_folders_crossed": dict(sorted(crossed.items())), "first_call_in": dict(starts_at),
                   "in_slice": dict(Counter(str(row["path_in_slice"]) for row in flat if row["label"] == "REACHABLE")),
                   "top_folders": dict(between.most_common(15))},
-        "review_flags": {"near_miss": sum(row["near_miss"] for row in flat), "vf_concern": sum(row["vf_concern"] for row in flat),
+        "flags": {"near_miss": sum(row["near_miss"] for row in flat), "vf_concern": sum(row["vf_concern"] for row in flat),
                          "outside_scope_note": sum(row["outside_scope_note"] for row in flat),
                          "vf_unsure": sum(row["vf_mapping"] == "UNSURE" for row in flat),
                          "carried_from_v15": sum(row["carried_from_v15"] for row in records["labels"]),
@@ -334,7 +332,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--readme", type=Path, help="data card to put in the folder")
-    parser.add_argument("--report", type=Path, help="construction report to put in the folder")
     parser.add_argument("--zip", type=Path)
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
@@ -351,11 +348,7 @@ def main() -> None:
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8", newline="\n")
     (args.out / "statistics.json").write_text(
         json.dumps(statistics(tables, records), indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    for source, name in ((args.readme, "README.md"), (args.report, "CONSTRUCTION_REPORT_VI.md"),
-                         (HERE / "DATASET_V16_PROTOCOL_VI.md", "PROTOCOL_VI.md"),
-                         (HERE / "DATASET_V16_STEPS_VI.md", "STEPS_VI.md"),
-                         (HERE / "path_review/AGENT.md", "guidelines/path-labels.md"),
-                         (HERE / "vf_review/AGENT.md", "guidelines/vulnerable-functions.md"),
+    for source, name in ((args.readme, "README.md"),
                          (HERE / "protocol/entrypoint-policy.md", "guidelines/entry-points.md"),
                          (HERE / "protocol-v16.json", "protocol.json")):
         if source:

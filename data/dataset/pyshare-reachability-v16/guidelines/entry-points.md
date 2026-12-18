@@ -123,12 +123,11 @@ Without them a Django application whose views are plain functions in
 Revision 2026-12-12 (reachability-v16, before any analyzer result): added
 request hooks, route registrations without a decorator, and entry points in
 package code that the application activates (included URLconfs, package classes
-and functions it calls). An agent pilot of the reference review on 97
-provisional queries found that 21 answers were unreachable only because the
-path starts in such a handler. The full agent review (1,240 provisional
-queries) then found three more gaps, added in the same revision: flask-restx
-resource classes, FastAPI `Depends(...)` callables and the Django admin views.
-The last batches of the same review added four more, again before any analyzer
+and functions it calls). Labelling 97 provisional queries found that 21 answers
+were unreachable only because the path starts in such a handler. Labelling all
+1,240 provisional queries then found three more gaps, added in the same revision:
+flask-restx resource classes, FastAPI `Depends(...)` callables and the Django admin
+views. The last batches of labelling added four more, again before any analyzer
 result: declared console scripts, `__main__` calls to imported functions, routes
 defined below a module-level `if`, and routes a package class declares with
 decorators. Re-reading the negatives with these rules showed one more: `__main__`

@@ -67,7 +67,12 @@ def main() -> None:
                 print(repo, result["status"], flush=True)
             if done % 50 == 0:
                 print(done, flush=True)
-    (HERE / "data" / OUT_NAME).write_text(json.dumps(out), encoding="utf-8")
+    # targets_stats.py draws its bootstrap samples over the repositories in the order of this file, so the order
+    # is kept: that of the published file, then the rest by name. Workers finish in no fixed order.
+    target = HERE / "data" / OUT_NAME
+    known = list(json.loads(target.read_bytes())) if target.is_file() else []
+    order = [repo for repo in known if repo in out] + sorted(set(out) - set(known))
+    target.write_text(json.dumps({repo: out[repo] for repo in order}), encoding="utf-8")
 
 
 if __name__ == "__main__":

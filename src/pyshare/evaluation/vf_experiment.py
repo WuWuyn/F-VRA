@@ -127,7 +127,7 @@ def _case_eligible(row: dict[str, Any]) -> bool:
 
 def _catalog_rows(functions: list[Any]) -> list[dict[str, Any]]:
     """Enrich the parser's exact-snapshot index with stable inspection fields."""
-    from pyshare.evaluation.rq3 import _module_qualified_name
+    from pyshare.evaluation.vf_localize import _module_qualified_name
 
     by_qualname = {item.qualname: item for item in functions}
     by_simple: dict[str, list[Any]] = {}
@@ -190,7 +190,7 @@ def _ast_name(node: ast.AST) -> str:
 
 def _prepare_one_function_catalog(payload: dict[str, Any]) -> dict[str, Any]:
     """Build one independent snapshot catalog; safe to execute in a child process."""
-    from pyshare.evaluation.rq3 import load_inventory
+    from pyshare.evaluation.vf_localize import load_inventory
 
     row = payload["row"]
     source_path = Path(payload["source_path"]).resolve()
@@ -432,7 +432,7 @@ def _resolve_input_path(inputs_dir: Path, value: str | Path) -> Path:
         if snapshot_index is not None and snapshot_index + 1 < len(parts):
             from pyshare.core.config import settings
 
-            snapshot_root = Path(settings.pyshare_rq3_snapshot_root).expanduser().resolve()
+            snapshot_root = Path(settings.pyshare_snapshot_root).expanduser().resolve()
             rebased = (snapshot_root / Path(*parts[snapshot_index + 1:])).resolve()
             try:
                 rebased.relative_to(snapshot_root)
@@ -478,10 +478,10 @@ def _append_jsonl(path: Path, row: dict[str, Any]) -> None:
 
 
 def _hash_runner_code(mode: str) -> str:
-    from pyshare.evaluation import rq3
+    from pyshare.evaluation import vf_localize
 
     digest = hashlib.sha256()
-    for path in (Path(__file__), Path(rq3.__file__)):
+    for path in (Path(__file__), Path(vf_localize.__file__)):
         digest.update(_normalized_source_bytes(path))
     mode_module = Path(__file__).parent / "vf_modes" / f"{mode.lower()}.py"
     if mode_module.is_file():
@@ -557,7 +557,7 @@ def run_vf_mode(
 ) -> dict[str, Any]:
     """Execute one mode with a single durable writer and optional case workers."""
     from tqdm import tqdm
-    from pyshare.evaluation.rq3 import RQ3LocalizationResult, parse_case
+    from pyshare.evaluation.vf_localize import VFLocalizationResult, parse_case
 
     mode = mode.upper()
     if mode not in MODES:
@@ -666,7 +666,7 @@ def run_vf_mode(
             raise FileNotFoundError(f"ORACLE requires the central ground-truth artifact: {gt_path}")
         gt_by_case = {str(item.get("case_id")): item for item in _read_jsonl(gt_path)}
     if localizer is None and mode != "ORACLE":
-        from pyshare.evaluation.rq3 import localize_case
+        from pyshare.evaluation.vf_localize import localize_case
         localizer = localize_case
 
     from pyshare.localization.providers.llm_client import track_provider_usage
@@ -698,7 +698,7 @@ def run_vf_mode(
                 if mode == "D_SEM":
                     protocol["require_av_or_root_cause"] = True
                 with track_provider_usage() as provider_usage:
-                    localized: RQ3LocalizationResult = localizer(
+                    localized: VFLocalizationResult = localizer(
                         case,
                         "P_DUAL" if mode.startswith("P_DUAL") else mode,
                         inventory_cache=inputs_dir / "inventory_cache",

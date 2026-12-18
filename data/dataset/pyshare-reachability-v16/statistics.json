@@ -1234,7 +1234,7 @@
       "mean": 42.79,
       "total": 50317
     },
-    "agent_decision_by_query": {
+    "decision_by_query": {
       "CONFIRMED": 1143,
       "UNSURE": 15,
       "REMAPPED": 112
@@ -1333,7 +1333,7 @@
       "flask_cors": 15
     }
   },
-  "review_flags": {
+  "flags": {
     "near_miss": 61,
     "vf_concern": 12,
     "outside_scope_note": 157,

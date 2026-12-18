@@ -1,4 +1,4 @@
-"""Results tables of the v16 evaluation (RQ1, RQ2), computed from the frozen run; nothing is re-run.
+"""Results tables of the v16 reachability evaluation (RQ1), computed from the frozen run; nothing is re-run.
 
   .venv/Scripts/python.exe report/results_v16.py
 
@@ -170,7 +170,7 @@ for name in MAIN:
         better, worse, p = mcnemar("T1", name)
         row |= {"t1_right_only": better, "tool_right_only": worse, "mcnemar_p": p}
     main.append(row)
-write("rq1_main", main)
+write("main", main)
 
 # runs: what each tool finished, by repository
 status = []
@@ -180,7 +180,7 @@ for name in ("pycg", "pyflow", "jarvis", "T1", "T1@full"):
     status.append({"tool": NAMES.get(name, name), "repos": len(RUNS[name]), **{k: held.get(k, 0) for k in
                    ("DONE", "TIMEOUT", "ERROR", "MEMORY_LIMIT")},
                    "unknown_queries": sum(verdict(name, key) not in {FOUND, "NO_PATH"} for key in KEYS)})
-write("rq1_runs", status)
+write("runs", status)
 errors = Counter((row.get("error") or "")[:40] for row in RUNS["pycg"].values() if row.get("status") == "ERROR")
 NUMBERS["pycg_errors"] = errors.most_common(8)
 
@@ -194,7 +194,7 @@ for name in ("pycg", "pyflow", "jarvis"):
         completed.append({"subset": f"{NAMES[name]} completed", "repos": len(done), "positives": sum(TRUTH[k] for k in keys),
                           **{k: row[k] for k in ("tool", "queries", "tp", "fp", "fn", "precision", "recall", "f1", "f1_ci")}})
     completed[-1]["mcnemar"] = mcnemar("T1", name, keys)
-write("rq1_completed", completed)
+write("completed", completed)
 
 # complementarity of the path finders
 sets = {name: {k for k in KEYS if TRUTH[k] and verdict(name, k) == FOUND} for name in ("T1", "pyflow", "pycg", "jarvis", "S1")}
@@ -246,14 +246,14 @@ for title, get in STRATA.items():
         for name in ("T1", "S1", "N", "pyflow", "pycg", "jarvis", "B1"):
             row[name] = sum(verdict(name, k) == FOUND for k in keys) / len(keys)
         strata.append(row)
-write("rq1_strata_recall", strata)
+write("strata_recall", strata)
 
 # false positives among negatives: near misses
 negatives = defaultdict(list)
 for key in KEYS:
     if not TRUTH[key]:
         negatives["near miss" if QUERIES[key]["near_miss"] == "True" else "other negative"].append(key)
-write("rq1_negatives", [{"group": g, "negatives": len(keys), **{name: sum(verdict(name, k) == FOUND for k in keys)
+write("negatives", [{"group": g, "negatives": len(keys), **{name: sum(verdict(name, k) == FOUND for k in keys)
                          for name in ("T1", "S1", "T3-3", "S3-5", "N", "pyflow", "B1")}} for g, keys in negatives.items()])
 
 # ---------------------------------------------------------------- RQ1: SCA alerts filtered by T1
@@ -281,13 +281,13 @@ for severity in ("CRITICAL", "HIGH", "MODERATE", "LOW"):
                    "precision_after": sum(TRUTH[k] for k in kept) / len(kept) if kept else float("nan"),
                    "reachable_dropped": len(real) - sum(TRUTH[k] for k in kept),
                    "reachable_dropped_share": 1 - sum(TRUTH[k] for k in kept) / len(real)})
-write("rq1_triage", triage)
+write("triage", triage)
 missed = []
 for tool in SCA_TOOLS:
     rows = [k for k in KEYS if TRUTH[k] and verdict("sca:" + tool, k) != FOUND]
     missed.append({"tool": SCA_TOOLS[tool], "reachable_without_alert": len(rows),
                    "not_scanned": sum(SCA_ROWS[k][tool] == "NOT_SCANNED" for k in rows)})
-write("rq1_sca_missed", missed)
+write("sca_missed", missed)
 
 # ---------------------------------------------------------------- RQ1: configurations, design choice, ablation
 CONFIGS = ["N", "S0", "S1", "S2-5", "S3-5", "S4-5", "T1", "T3-3", "C1"]
@@ -302,7 +302,7 @@ for name in CONFIGS:
     if name != "T1":
         row["mcnemar_vs_T1"] = mcnemar("T1", name)
     configs.append(row)
-write("rq1_configs", configs)
+write("configs", configs)
 
 
 def kinds(name: str, key: str) -> set:
@@ -336,7 +336,7 @@ for name in ("A-names", "A-params", "A-cross", "A-callback", "A-declared", "A-fr
     ablation.append({"variant": name, "tp": int(o[0]), "fp": int(o[1]), "delta_tp": int(t[0] - o[0]),
                      "delta_fp": int(t[1] - o[1]), "f1": float(fo), "gain_of_T1": float(fb - fo),
                      "gain_ci": ci(f_base - f_other), "mcnemar": mcnemar("T1", name)})
-write("rq1_ablation", ablation)
+write("ablation", ablation)
 
 # ---------------------------------------------------------------- RQ1: where T1 misses, and its false positives
 miss_rows = {row["q"]: row for row in json.loads((RUN / "misses.json").read_text(encoding="utf-8"))}
@@ -406,7 +406,7 @@ NUMBERS["t1_witnesses"] = {
     "length_shorter": sum(len(ANSWERS["T1"][k]["path"]) - 1 < int(QUERIES[k]["path_calls"] or -9) for k in tps),
 }
 
-# ---------------------------------------------------------------- RQ2: cost per repository
+# ---------------------------------------------------------------- RQ1: cost per repository
 store = build.STORE / build.store_id()
 facts = build.read_json(store / "facts_seconds.json")
 cases = ev.cases(store, only_slice=True)
@@ -429,7 +429,7 @@ for repo, case in cases.items():
                  "pycg": RUNS["pycg"].get(name, {}).get("total_seconds"), "pycg_status": RUNS["pycg"].get(name, {}).get("status"),
                  "pyflow": RUNS["pyflow"].get(name, {}).get("total_seconds"), "pyflow_status": RUNS["pyflow"].get(name, {}).get("status"),
                  "jarvis": RUNS["jarvis"].get(name, {}).get("total_seconds"), "jarvis_status": RUNS["jarvis"].get(name, {}).get("status")})
-write("rq2_cost_repos", cost)
+write("cost_repos", cost)
 
 
 def spread_of(values) -> dict:
@@ -438,11 +438,11 @@ def spread_of(values) -> dict:
             "p95": float(np.percentile(values, 95)), "max": max(values), "total_hours": sum(values) / 3600}
 
 
-NUMBERS["rq2_cost"] = {column: spread_of(row[column] for row in cost)
+NUMBERS["cost"] = {column: spread_of(row[column] for row in cost)
                        for column in ("t1_link", "t1_scratch", "t1_full_link", "pycg", "pyflow", "jarvis", "app_facts", "package_facts")}
-NUMBERS["rq2_cost"]["pycg_done"] = spread_of(r["pycg"] for r in cost if r["pycg_status"] == "DONE")
-NUMBERS["rq2_cost"]["pyflow_done"] = spread_of(r["pyflow"] for r in cost if r["pyflow_status"] == "DONE")
-NUMBERS["rq2_cost"]["jarvis_done"] = spread_of(r["jarvis"] for r in cost if r["jarvis_status"] == "DONE")
+NUMBERS["cost"]["pycg_done"] = spread_of(r["pycg"] for r in cost if r["pycg_status"] == "DONE")
+NUMBERS["cost"]["pyflow_done"] = spread_of(r["pyflow"] for r in cost if r["pyflow_status"] == "DONE")
+NUMBERS["cost"]["jarvis_done"] = spread_of(r["jarvis"] for r in cost if r["jarvis_status"] == "DONE")
 
 # reuse inside the v16 corpus itself
 for label, chosen in (("slice", {repo: case["slice"] for repo, case in cases.items()}),
@@ -450,13 +450,13 @@ for label, chosen in (("slice", {repo: case["slice"] for repo, case in cases.ite
                                if Path(case["project"]).is_file()})):
     uses = Counter(sha for shas in chosen.values() for sha in shas)
     timed = {sha: facts[sha]["seconds"] for sha in uses if "seconds" in facts.get(sha, {})}
-    NUMBERS[f"rq2_reuse_{label}"] = {
+    NUMBERS[f"reuse_{label}"] = {
         "repos": len(chosen), "release_uses": sum(uses.values()), "distinct_releases": len(uses),
         "used_by_2_or_more": sum(n >= 2 for n in uses.values()), "most_used": uses.most_common(1)[0][1],
         "timed_distinct": len(timed), "hours_once": sum(timed.values()) / 3600,
         "hours_per_application": sum(timed[sha] * uses[sha] for sha in timed) / 3600}
 
-# ---------------------------------------------------------------- RQ2: scope, slice against whole environment
+# ---------------------------------------------------------------- RQ1: scope, slice against whole environment
 scope = []
 for name in ("T1", "S1", "N", "T3-3"):
     for label, key in (("slice", name), ("whole environment", f"{name}@full")):
@@ -470,7 +470,7 @@ for name in ("T1", "S1", "N", "T3-3"):
                       "packages_loaded_median": statistics.median(r.get("packages_loaded", 0) for r in runs),
                       "seconds_median": statistics.median(r.get("seconds", 0) + r.get("load_seconds", 0) for r in runs),
                       "not_done": sum(r.get("status") != "DONE" for r in runs)})
-write("rq2_scope", scope)
+write("reuse_scope", scope)
 
 (OUT / "numbers.json").write_text(json.dumps(NUMBERS, indent=1, default=str), encoding="utf-8")
 print("wrote", OUT)

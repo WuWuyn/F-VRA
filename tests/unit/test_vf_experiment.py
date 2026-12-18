@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pyshare.evaluation import rq3
-from pyshare.evaluation.rq3 import LocalizationStageError, RQ3LocalizationResult
+from pyshare.evaluation import vf_localize
+from pyshare.evaluation.vf_localize import LocalizationStageError, VFLocalizationResult
 from pyshare.evaluation.vf_experiment import _normalized_source_bytes, _resolve_input_path, prepare_vf_inputs, run_vf_mode
 from pyshare.evaluation.vf_metrics import compute_vf_report, normalize_ground_truth
 
@@ -64,7 +64,7 @@ def _fake_localizer(case, config_id, *, inventory_cache=None, protocol=None):
         prediction = TARGET | {"rank": 1, "score": 1.0, "evidence": []}
         metadata = {}
     selected = lex_target if mode == "D_LEX" else TARGET
-    return RQ3LocalizationResult(
+    return VFLocalizationResult(
         case_id=case.case_id, cve_vf_group_id=case.cve_vf_group_id, config_id=config_id,
         runtime_mode="PATCH_PRESENT" if mode == "P_DUAL" and case.patch_available else "PATCH_ABSENT" if mode == "P_DUAL" else "DEFAULT",
         output_type="ranked", status="complete", candidate_ids=[selected["function_id"]],
@@ -231,14 +231,14 @@ def test_new_dual_protocol_caps_tracker_candidates_before_pairwise(tmp_path: Pat
         )
         for index in range(140)
     ]
-    monkeypatch.setattr(rq3, "load_inventory", lambda *args, **kwargs: (functions, "tree", "inventory"))
+    monkeypatch.setattr(vf_localize, "load_inventory", lambda *args, **kwargs: (functions, "tree", "inventory"))
     import pyshare.localization.code.tracker as tracker_module
     import pyshare.localization.retrieval.candidates as candidate_module
     import pyshare.localization.sources.patch as patch_module
 
     monkeypatch.setattr(tracker_module, "track_patch_candidates", lambda fs, patch, use_type_engine=False: {item.identity: {"tracked"} for item in fs})
     monkeypatch.setattr(candidate_module, "lexical_scores", lambda query, fs: {item.identity: 1.0 for item in fs})
-    monkeypatch.setattr(rq3, "_strict_semantic_scores", lambda query, fs, **kwargs: ({item.identity: 0.5 for item in fs}, "stub"))
+    monkeypatch.setattr(vf_localize, "_strict_semantic_scores", lambda query, fs, **kwargs: ({item.identity: 0.5 for item in fs}, "stub"))
     monkeypatch.setattr(candidate_module, "reciprocal_rank_fusion", lambda lexical, dense: {key: float(index) for index, key in enumerate(lexical)})
     monkeypatch.setattr(patch_module, "parse_patch_text", lambda text: object())
     pairwise_sizes = []
@@ -247,13 +247,13 @@ def test_new_dual_protocol_caps_tracker_candidates_before_pairwise(tmp_path: Pat
         pairwise_sizes.append(len(candidates))
         return ({item.identity: 1.0 / (index + 1) for index, item in enumerate(candidates)}, {"used": True})
 
-    monkeypatch.setattr(rq3, "_strict_pairwise", pairwise)
-    case = rq3.RQ3CaseInput(
+    monkeypatch.setattr(vf_localize, "_strict_pairwise", pairwise)
+    case = vf_localize.VFCaseInput(
         case_id="case", cve_vf_group_id="CVE::sample", cve_id="CVE", package="sample", repo_url="local",
         vulnerable_ref="ref", description="description", source_path=FIXTURE, patch_available=True,
         patch_text="diff", snapshot_id="snap",
     )
-    result = rq3.localize_case(case, "P_DUAL", protocol={"candidate_limit": 100})
+    result = vf_localize.localize_case(case, "P_DUAL", protocol={"candidate_limit": 100})
     assert pairwise_sizes == [100]
     assert result.candidate_count == 100
     assert result.raw_candidate_count == 140
@@ -271,17 +271,17 @@ def test_single_object_ground_truth_and_semantic_no_entity_fails_without_fallbac
 
     from pyshare.localization.ranking.methods.description import DescriptionEnrichment
 
-    monkeypatch.setattr(rq3, "load_inventory", lambda *args, **kwargs: ([], "tree", "inventory"))
+    monkeypatch.setattr(vf_localize, "load_inventory", lambda *args, **kwargs: ([], "tree", "inventory"))
     monkeypatch.setattr(
         "pyshare.localization.ranking.methods.description.enrich_description_with_llm_entities",
         lambda description: DescriptionEnrichment(status="used", text=description, entities={"weakness": "CWE-22"}, model="stub"),
     )
-    case = rq3.RQ3CaseInput(
+    case = vf_localize.VFCaseInput(
         case_id="case", cve_vf_group_id="CVE::sample", cve_id="CVE", package="sample", repo_url="local",
         vulnerable_ref="ref", description="description", source_path=FIXTURE,
     )
     with pytest.raises(LocalizationStageError, match="no usable attack_vector/root_cause") as captured:
-        rq3.localize_case(case, "D_SEM", protocol={"require_av_or_root_cause": True})
+        vf_localize.localize_case(case, "D_SEM", protocol={"require_av_or_root_cause": True})
     assert captured.value.metadata["entity_extraction"]["failed"] is True
 
 

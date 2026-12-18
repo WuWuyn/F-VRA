@@ -1,4 +1,4 @@
-"""Rank of every reference function in the CVE-to-function runs of output-rq3, with corrected name matching.
+"""Rank of every reference function in the CVE-to-function runs in data/localization/outputs, with corrected name matching.
 
   .venv/Scripts/python.exe report/localization.py
 
@@ -7,7 +7,7 @@ its import path (websockets.legacy.auth.check). The scorer in src/pyshare/evalua
 strings and so misses every package kept under src/ or a similar folder. Here a prediction is the labelled function
 when the file is the same and the name is the same once the module prefix taken from the path is removed.
 
-Also computes the baseline "every function the fixing patch changes" (P_MODIFIED of rq3.py), which was never run.
+Also computes the baseline "every function the fixing patch changes" (P_MODIFIED of vf_localize.py), which was never run.
 Writes data/ranks.json.gz; reads no network and calls no model.
 """
 from concurrent.futures import ProcessPoolExecutor
@@ -19,7 +19,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
-INPUT = REPO / "data/rq3/inputs/vf-input-aa79242b904b7c68"
+INPUT = REPO / "data/localization/inputs/vf-input-aa79242b904b7c68"
 OUT = Path(__file__).parent / "data/ranks.json.gz"
 MODES = ("D_LEX", "D_SEM", "P_DUAL_HIDDEN", "P_DUAL_PRESENT")
 
@@ -69,7 +69,7 @@ def shard(item: tuple[int, str]) -> list[dict]:
             row = json.loads(line)
             patches[row["case_id"]] = row["patch_text"]
     name, found = f"machine-00{number}-of-006", []
-    with zipfile.ZipFile(REPO / f"data/rq3/outputs/{name}-vf-cross-machine-v1.zip") as archive, \
+    with zipfile.ZipFile(REPO / f"data/localization/outputs/{name}-vf-cross-machine-v1.zip") as archive, \
             archive.open(f"{name}/{mode}.jsonl") as stream:
         for line in stream:
             row = json.loads(line)

@@ -87,10 +87,10 @@ numbers["D1"]["alerts"], numbers["D1"]["reachable"] = len(alerted), total
 save(figure, "d1-review-effort")
 
 # ---------------------------------------------------------------- D2: cost against F1
-cost = json.loads((HERE / "results/numbers.json").read_text(encoding="utf-8"))["rq2_cost"]
-main = {r["key"]: r for r in csv.DictReader(open(HERE / "results/rq1_main.csv", encoding="utf-8"))}
-scope = {(r["config"], r["scope"]): r for r in csv.DictReader(open(HERE / "results/rq2_scope.csv", encoding="utf-8"))}
-completed = {r["tool"] + "|" + r["subset"]: r for r in csv.DictReader(open(HERE / "results/rq1_completed.csv", encoding="utf-8"))}
+cost = json.loads((HERE / "results/numbers.json").read_text(encoding="utf-8"))["cost"]
+main = {r["key"]: r for r in csv.DictReader(open(HERE / "results/main.csv", encoding="utf-8"))}
+scope = {(r["config"], r["scope"]): r for r in csv.DictReader(open(HERE / "results/reuse_scope.csv", encoding="utf-8"))}
+completed = {r["tool"] + "|" + r["subset"]: r for r in csv.DictReader(open(HERE / "results/completed.csv", encoding="utf-8"))}
 points = [
     ("F-VRA, facts stored", cost["t1_link"]["median"], float(main["T1"]["f1"]), "o", "black"),
     ("F-VRA, from scratch", cost["t1_scratch"]["median"], float(main["T1"]["f1"]), "o", "white"),

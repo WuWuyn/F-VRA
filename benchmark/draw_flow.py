@@ -132,7 +132,7 @@ def selection() -> Figure:
     flow(fig, 706, 800, "466 repos", "1,899 pairs")
     stage(fig, 832, "scan", ["Source screen"], ["app code present?"], 57, "repos", ["no web, API or", "MCP app code"])
     flow(fig, 860, 954, "409 repos", "1,574 pairs")
-    stage(fig, 984, "person", ["Library check"], ["76 of 409 flagged;", "agent label + human check"], 33, "repos", ["32 libraries", "1 other"])
+    stage(fig, 984, "person", ["Library check"], ["76 of 409 flagged;", "labelled by codebook"], 33, "repos", ["32 libraries", "1 other"])
     flow(fig, 1010, 1104, "376 repos", "1,368 pairs")
     stage(fig, 1136, "kept", ["376 retained"], [], None, "", [])
     fig.line((1136, 140), (1136, 222), arrow=False)
@@ -153,8 +153,8 @@ def benchmark() -> Figure:
     stage(fig, xs[0], "folder", ["Main cohort"], ["315 CVEs", "105 packages"], None, "", [])
     stage(fig, xs[1], "pin", ["Resolve versions"], ["Linux x86-64 target"], 54, "pairs", ["49 other version used", "5 not installed on target"])
     stage(fig, xs[2], "box", ["Install packages"], ["releases before cutoff"], 8, "pairs", ["vulnerable package", "could not be built"])
-    stage(fig, xs[3], "target", ["Bind start & target"], ["vulnerable function (agent)", "+ entry points (scanner)"], 29, "queries", ["12 no function bound", "10 no entry point", "7 flaw absent in release"])
-    stage(fig, xs[4], "path", ["Label paths"], ["agent review +", "automatic checks"], 2, "queries", ["Python 2 code"])
+    stage(fig, xs[3], "target", ["Bind start & target"], ["vulnerable function", "+ entry points (scanner)"], 29, "queries", ["12 no function bound", "10 no entry point", "7 flaw absent in release"])
+    stage(fig, xs[4], "path", ["Label paths"], ["path or frontier", "+ automatic checks"], 2, "queries", ["Python 2 code"])
     for (a, b), top, below in zip(zip(xs, (*xs[1:], 1046)), ("1,363 pairs", "1,309 pairs", "1,301 queries", "1,272 queries", "1,270 queries"),
                                   ("371 repos", "362 repos", "362 repos", "358 repos", "358 repos")):
         flow(fig, a + 34, b - 34 if b != 1046 else b - 4, top, below)
@@ -171,8 +171,6 @@ def benchmark() -> Figure:
         fig.rect(1058, y - 11, 12, 12, fill, INK)
         fig.text(1078, y, f"{count} · {part}", 16, 700, "start")
         fig.text(1078, y + 19, name, 14, anchor="start")
-    fig.text(1135, 274, "Agent-reviewed labels;", 13, fill=GRAY)
-    fig.text(1135, 291, "no human review yet", 13, fill=GRAY)
     return fig
 
 

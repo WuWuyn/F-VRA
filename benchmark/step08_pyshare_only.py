@@ -2,29 +2,17 @@
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
-import os
-import sqlite3
-import time
 from collections import defaultdict
-from contextlib import closing
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from pyshare.core.models import ExternalNode
 from pyshare.evaluation import reachability_worker
-from pyshare.evaluation.reachability_run import _stage
 from pyshare.reachability.engine import ReachabilityQueryEngine
 
-from .common import Workspace, checksum, jsonl, read_json
-from .execution import call_worker, runtime
+from .common import read_json
 from .source_worker import SummaryCache, build_application, package_seeds
-
-
-STATUSES = {"COMPLETED": "completed", "TIMEOUT": "timeout", "MEMORY_LIMIT": "memory_limit",
-            "ERROR": "error", "SOURCE_MODULE_COLLISION": "input_error"}
 
 
 def scope_worker(request):
@@ -70,36 +58,6 @@ def scope_worker(request):
     return {"reachable": any(path.project_api in joined for path in engine.check_reachability().paths)}
 
 
-def publish(state):
-    temp = OUT / "progress.tmp"
-    temp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    for attempt in range(6):
-        try:
-            temp.replace(OUT / "progress.json")
-            return
-        except PermissionError:
-            if attempt == 5:
-                raise
-            time.sleep(0.05 * (attempt + 1))
-
-
-def display(state):
-    counts = state["counts"]
-    print(f"{state['status']} | scopes {state['finished_scopes']}/{state['plan']['scopes']}"
-          f" | queries {counts['processed']}/{state['plan']['queries']} | {state['phase']}")
-    counts = counts | {"no_hit": counts["completed"] - counts["reachable"], "input_error": counts.get("input_error", 0)}
-    fields = ("completed", "reachable", "no_hit", "timeout", "memory_limit", "error", "input_error", "unknown")
-    print("backend " + " ".join(f"{field:>12}" for field in fields))
-    print("PyShare " + " ".join(f"{counts[field]:12}" for field in fields), flush=True)
-
-
-def record(counts, outcome, n=1):
-    status = STATUSES[outcome["status"]]
-    counts["processed"] += n
-    counts[status] += n
-    counts["reachable" if status == "completed" and outcome["reachable"] else "unknown"] += n
-
-
 def resolve_package_shadows(source, root_files):
     """Resolve only pkg.py next to pkg/__init__.py in the temporary analysis tree."""
     app = source / "app"
@@ -128,39 +86,3 @@ def resolve_package_shadows(source, root_files):
     return bool(shadowed)
 
 
-def run_scope(work, scope, queries, state, *, report=publish):
-    plan = state["plan"]
-    memory = plan["memory_bytes"]
-    timeout = plan["timeout_seconds"]
-    with TemporaryDirectory(prefix="ps-original-", ignore_cleanup_errors=True) as tmp:
-        root = Path(tmp)
-        source = root / "source"
-        try:
-            _stage(scope, work.root, source)
-        except ValueError as exc:
-            # This specific check runs after the verified sources have been staged.
-            if not str(exc).startswith("more than one application source for module "):
-                raise
-            if not resolve_package_shadows(source, scope.get("root_files", {})):
-                record(state["counts"], {"status": "SOURCE_MODULE_COLLISION"}, len(queries))
-                return
-        common = {"source": str(source), "prepared": str(root / "prepared"), "options": plan["options"]}
-        prep = call_worker(root, common | {"mode": "prepare-aggregate-scope", "roots": scope["entry_points"],
-                           "package_roots": sorted(scope.get("package_roots") or {})},
-                           timeout=timeout, memory_bytes=memory)
-        if prep["status"] != "COMPLETED":
-            record(state["counts"], prep, len(queries))
-            return
-        state["prepared_scopes"] += 1
-        remaining = timeout - prep["wall_seconds"]
-        for query in queries:
-            if remaining <= 0:
-                record(state["counts"], {"status": "TIMEOUT"})
-                continue
-            with TemporaryDirectory(dir=root, ignore_cleanup_errors=True) as scratch:
-                result = call_worker(Path(scratch), common | {"mode": "count-aggregate-query",
-                                     "targets": [v["qualified_name"] for v in query["vf_anchors"]]},
-                                     timeout=remaining, memory_bytes=memory)
-            record(state["counts"], result)
-            state["phase"] = "scoring"
-            report(state)
