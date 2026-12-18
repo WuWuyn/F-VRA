@@ -63,7 +63,7 @@ data/
     path_labels/      * the path label of every query (step 7)
     calibration/      * the step 5 trial
   dataset/
-    pyshare-reachability-v16/   the reachability benchmark as released (folder and zip)
+    pyshare-reachability-v16/   the reachability benchmark as released
     pyshare-cve-vf/             the CVE-to-VF benchmark: cve_vf_benchmark.jsonl and its card
   evaluation/
     inputs/           frozen queries, scopes, entry points and labels, with digest.json
@@ -168,7 +168,7 @@ Run the scripts in this order; each reads the frozen answers and the outputs of 
 | D8 | `python report/localization_errors.py`, `python report/localization_absent.py` | `report/results/localization_errors.json`, `localization_absent.json`: which errors change a verdict, and why a localized function is not installed | 2 |
 | D9 | `python report/reuse_scale.py`, `graph_stats_v16.py`, `graph_scale_v16.py` | `report/data/reuse_scale.json`, `graph_*` | 1 |
 | D10 | `python report/dataset_figures.py`, `results_figures.py`, `discussion_figures.py`, `reuse_scale_figure.py` | `report/figures/{dataset,results,discussion,reuse}`, `report/results/discussion.json` | 1, 2 |
-| D11 | `python report/fvra_method.py`, `fvra_transform.py`, `research_framework_landscape.py`, `vsdx_export.py` | `report/figures/{framework,visio}`: the method and the research framework | |
+| D11 | `python report/fvra_method.py`, `fvra_transform.py`, `research_framework_landscape.py` | `report/figures/framework`: the method and the research framework | |
 
 `reuse_scale.py` reads the wheels through `data/evaluation/reuse/wheel_catalog.json.gz`, which keeps for
 each wheel installed during the evaluation its release and the content key of each import root.
@@ -271,9 +271,8 @@ only in `require_clean_source`. Run each module as `python -m benchmark.<module>
 | 5. Calibrate limits | `step05_calibrate --work <trial workspace> --worker-hours 0.5 --scheduled-slots 1 --memory-mib 16384` |
 | 6. Queries | `step06_queries --work data/benchmark/workspace --vf-bindings data/benchmark/vf_labels/provisional/vf-bindings.jsonl` |
 | 7. Path labels | the label, path and frontier of every query, in `data/benchmark/path_labels` |
-| Dataset | `build_dataset --out <empty folder> --readme benchmark/dataset-card.md --zip <name>.zip` |
+| Dataset | `build_dataset --out <empty folder> --readme benchmark/dataset-card.md` |
 | Export of every stage | `export_outputs --out <empty folder>` (gives `data/benchmark/steps`) |
-| Flow figures | `draw_flow --out benchmark/figures` |
 
 Without `--fetch`, steps 3 to 4.3 replay the responses frozen in the workspace, so a replay gives the same
 bytes; a fresh capture after the cutoff will not, because GitHub and PyPI have changed since. Step 5 ran
