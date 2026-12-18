@@ -1,0 +1,1 @@
+{"label": "onnxruntime-gpu a1c871e8", "peak_gib": 0.36, "roots": {"onnxruntime": {"built": true, "key": "43ea00434c2caccf6ace393025d92db6bd46858adee7b635a68be4c866755603", "seconds": 18.75}}, "seconds": 22.2, "status": "DONE"}

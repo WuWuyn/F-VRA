@@ -1,0 +1,1 @@
+{"label": "pytest-profiling 3dd8713a", "peak_gib": 0.04, "roots": {"pytest_profiling": {"built": true, "key": "77168f89922efb6a01bb141120aae08ad9370a5fb0839875315d3f73e70bb72f", "seconds": 0.04}}, "seconds": 0.6, "status": "DONE"}

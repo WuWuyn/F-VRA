@@ -1,0 +1,1 @@
+{"label": "quart-compress 41cd0cc8", "peak_gib": 0.05, "roots": {"quart_compress": {"built": true, "key": "89e98c824d2d364b7f1cac910c57bad35ad85512f8ba2bf08dac7a4ebb1c9e08", "seconds": 0.08}, "tests": {"built": true, "key": "add50e897e17be93a28fb3478040abdc8aeda5145905089d63e2838c970bdc6c", "seconds": 0.05}}, "seconds": 1.5, "status": "DONE"}

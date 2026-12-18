@@ -1,0 +1,1 @@
+{"label": "pyobjc-framework-mailkit d0a6961d", "peak_gib": 0.05, "roots": {"MailKit": {"built": true, "key": "4f1b93abb6d48f7602ac9e2fa9912abe5133f7439e0f893236cfbb09b93622cc", "seconds": 0.12}}, "seconds": 2.7, "status": "DONE"}

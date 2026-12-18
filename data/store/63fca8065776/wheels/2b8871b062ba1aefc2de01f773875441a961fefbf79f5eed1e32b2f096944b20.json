@@ -1,0 +1,1 @@
+{"label": "djangorestframework 2b8871b0", "peak_gib": 0.08, "roots": {"rest_framework": {"built": true, "key": "8bf277e102a74e279c9faa5b1f7bb65e31509c90afdcfdb9fa6f334a691cd683", "seconds": 4.11}, "tutorial": {"built": true, "key": "6e6721a3ae99b5160538929b767a19db7c8f0a21691ecafad179823ceba804ab", "seconds": 0.03}}, "seconds": 5.9, "status": "DONE"}

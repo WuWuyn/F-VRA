@@ -1,0 +1,146 @@
+{
+  "frame_cves": 1503,
+  "frame_packages": 366,
+  "frame_seen": 519,
+  "frame_seen_by_all": 353,
+  "frame_by_tool": {
+    "osv": 509,
+    "pip-audit": 488,
+    "semgrep": 489,
+    "snyk": 365
+  },
+  "query_statuses": {
+    "READY_FOR_REVIEW": 1240,
+    "SOURCE_PATH_COLLISION": 22,
+    "NO_ENTRY_POINT": 16,
+    "DEPENDENCY_SOURCE_INCOMPLETE": 4,
+    "VF_ABSENT_IN_RELEASE": 7,
+    "VF_BINDING_MISSING": 12
+  },
+  "ready_artifacts": {
+    "wheel": 1207,
+    "sdist": 33
+  },
+  "sources": {
+    "queries.jsonl": "40b5fca2136bb8215743c883d72a3f66b6ace0f15802fcc26facf2d0e6bb93d7",
+    "source_scopes.jsonl": "9c8265578d57955b1604de0dde973146af738d95af542e1fa13aa7f6de31cdd3",
+    "sample.jsonl": "7ff33a71100a1fc50b78da90a39e92ea2483ba8eee80dd73f2dad43667e23f0f",
+    "receipt.json": "2ac2afc7a9aacefb943f0ec981b5d8050eb00d100106fb6044ce8f72e5c3056d"
+  },
+  "ready": {
+    "queries": 1240,
+    "repos": 350,
+    "cves": 286,
+    "bindings": 1162,
+    "tools": {
+      "osv": {
+        "matched": 1234,
+        "no_python_output": 6,
+        "not_matched_with_python_output": 0,
+        "distinct_cves": 282,
+        "cve_vf_artifact_bindings": 1157
+      },
+      "pip-audit": {
+        "matched": 1171,
+        "no_python_output": 24,
+        "not_matched_with_python_output": 45,
+        "distinct_cves": 278,
+        "cve_vf_artifact_bindings": 1114
+      },
+      "semgrep": {
+        "matched": 1212,
+        "no_python_output": 5,
+        "not_matched_with_python_output": 23,
+        "distinct_cves": 280,
+        "cve_vf_artifact_bindings": 1140
+      },
+      "snyk": {
+        "matched": 633,
+        "no_python_output": 590,
+        "not_matched_with_python_output": 17,
+        "distinct_cves": 239,
+        "cve_vf_artifact_bindings": 727
+      }
+    },
+    "query_tool_counts": {
+      "0": 1,
+      "1": 4,
+      "2": 51,
+      "3": 592,
+      "4": 592
+    },
+    "common_python_queries": 648,
+    "common_hits": {
+      "osv": 648,
+      "pip-audit": 624,
+      "semgrep": 629,
+      "snyk": 631
+    },
+    "snyk_with_uv": {
+      "matched": 1210,
+      "no_python_output": 25,
+      "not_matched_with_python_output": 5,
+      "distinct_cves": 279,
+      "cve_vf_artifact_bindings": 1139
+    },
+    "all_four_with_uv": 1122
+  },
+  "pilot": {
+    "queries": 97,
+    "repos": 75,
+    "cves": 63,
+    "bindings": 125,
+    "tools": {
+      "osv": {
+        "matched": 95,
+        "no_python_output": 2,
+        "not_matched_with_python_output": 0,
+        "distinct_cves": 61,
+        "cve_vf_artifact_bindings": 123
+      },
+      "pip-audit": {
+        "matched": 93,
+        "no_python_output": 0,
+        "not_matched_with_python_output": 4,
+        "distinct_cves": 60,
+        "cve_vf_artifact_bindings": 121
+      },
+      "semgrep": {
+        "matched": 94,
+        "no_python_output": 2,
+        "not_matched_with_python_output": 1,
+        "distinct_cves": 61,
+        "cve_vf_artifact_bindings": 120
+      },
+      "snyk": {
+        "matched": 53,
+        "no_python_output": 42,
+        "not_matched_with_python_output": 2,
+        "distinct_cves": 43,
+        "cve_vf_artifact_bindings": 75
+      }
+    },
+    "query_tool_counts": {
+      "0": 0,
+      "1": 2,
+      "2": 2,
+      "3": 43,
+      "4": 50
+    },
+    "common_python_queries": 55,
+    "common_hits": {
+      "osv": 55,
+      "pip-audit": 52,
+      "semgrep": 54,
+      "snyk": 53
+    },
+    "snyk_with_uv": {
+      "matched": 95,
+      "no_python_output": 2,
+      "not_matched_with_python_output": 0,
+      "distinct_cves": 61,
+      "cve_vf_artifact_bindings": 123
+    },
+    "all_four_with_uv": 90
+  }
+}

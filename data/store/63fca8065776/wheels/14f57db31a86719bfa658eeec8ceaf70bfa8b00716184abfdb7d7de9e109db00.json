@@ -1,0 +1,1 @@
+{"label": "django-bootstrap-static 14f57db3", "peak_gib": 0.04, "roots": {"bootstrap": {"built": true, "key": "788b1b3062765e7e0f34e162a56c11abeb465244c6bfd8860333b08fc7e6049d", "seconds": 0.02}, "fontawesome": {"built": true, "key": "eddd321a5cc5e27f39d69085cbc883afcac02fcacdbabe01430283aeb91250b6", "seconds": 0.01}}, "seconds": 0.8, "status": "DONE"}

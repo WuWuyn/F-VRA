@@ -1,0 +1,1 @@
+{"label": "django-vite 4e46572b", "peak_gib": 0.05, "roots": {"django_vite": {"built": true, "key": "63fcf2769e74957e64ea3c611747394907ad35f11d07a199e75db5dfba306cc5", "seconds": 0.13}, "tests": {"built": true, "key": "85dd3290caa3d7a58c942988399593d1551dab262587f9a1e9b2ff76867f1a38", "seconds": 0.02}}, "seconds": 0.9, "status": "DONE"}

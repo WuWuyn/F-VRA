@@ -1,0 +1,1 @@
+{"label": "confluent-kafka 3e01607c", "peak_gib": 0.08, "roots": {"confluent_kafka": {"built": true, "key": "8397250642f64d934c819c6bec884fd860bb05cfdaccd08c942665ce5cd6b979", "seconds": 3.37}}, "seconds": 5.1, "status": "DONE"}

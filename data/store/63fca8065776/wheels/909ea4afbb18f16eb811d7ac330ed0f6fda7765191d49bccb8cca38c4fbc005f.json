@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-django 909ea4af", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "7983fc11544325805b1699d93d25ab6f286835cb081ed1b8d149e3768d54e084", "seconds": 0.11}}, "seconds": 0.7, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "pycodestyle cbc619d0", "peak_gib": 0.05, "roots": {"pep8": {"built": false, "key": "14b7e182d6f42fb98a3b6e87336f592b4c9ea667c7e3f3ae1401b705bbf222e3", "seconds": 0.01}, "pycodestyle": {"built": true, "key": "5d7367ccd5706b65199b3d8963f760a075e2af64d2de12f81d63f521c386bed4", "seconds": 0.29}}, "seconds": 1.0, "status": "DONE"}

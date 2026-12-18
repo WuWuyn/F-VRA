@@ -1,0 +1,1 @@
+{"label": "drf-serializer-cache b4b9347b", "peak_gib": 0.05, "roots": {"drf_serializer_cache": {"built": true, "key": "82c525f8bb433e593138e53f8c7df961b326d64d82e0d20a272ce991554e0e7c", "seconds": 0.04}, "tests": {"built": true, "key": "5fa08c6ed80fa425a7460189c0e5054d9843c26dd909d4a7716fde4399220320", "seconds": 0.13}}, "seconds": 1.6, "status": "DONE"}

@@ -80,6 +80,7 @@ class ReachabilityQueryEngine:
         *,
         max_depth: int = 25,
         max_paths: int = 100,
+        exact_targets: bool = False,
     ) -> None:
         if max_depth < 1:
             raise ValueError("max_depth must be at least 1")
@@ -90,6 +91,7 @@ class ReachabilityQueryEngine:
         self.vulnerabilities = vulnerabilities
         self.max_depth = max_depth
         self.max_paths = max_paths
+        self.exact_targets = exact_targets
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -162,7 +164,7 @@ class ReachabilityQueryEngine:
                 outer_reach: Set[str] = summary.outer_summary.get(api_key, set())
 
                 for target in sorted(inner_reach):
-                    vuln = self._match_vulnerability(target)
+                    vuln = self._match_summary_target(root, target)
                     if vuln is not None:
                         composed = self._extend_with_summary_path(
                             current_path,
@@ -249,6 +251,8 @@ class ReachabilityQueryEngine:
         """
         if target in self.vulnerabilities:
             return target
+        if self.exact_targets:
+            return None
 
         best: Optional[str] = None
         best_score = 0
@@ -262,6 +266,19 @@ class ReachabilityQueryEngine:
             if score > best_score:
                 best, best_score = vuln, score
         return best
+
+    def _match_summary_target(self, root: str, target: str) -> Optional[str]:
+        """Match an S_i target, which a package summary names relative to its import root.
+
+        A summary built from a package directory names its functions without the
+        import root (``core.vf`` inside ``lib``), while vulnerable targets carry
+        it (``lib.core.vf``). The root-qualified spelling is tried after the
+        name as written, so exact matching still sees the full name.
+        """
+        vuln = self._match_vulnerability(target)
+        if vuln is not None or not root:
+            return vuln
+        return self._match_vulnerability(f"{root}.{target}")
 
     def _resolve_api_key(self, target: str, summary: LibrarySummary) -> Optional[str]:
         keys = self._resolve_api_keys(target, summary)

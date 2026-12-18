@@ -1,0 +1,1 @@
+{"label": "django-mptt 75745b62", "peak_gib": 0.05, "roots": {"mptt": {"built": true, "key": "f7e5b4fe6d765498626bfd7488d1143b259b5b41b3d815ea95cc4c64a56b6b43", "seconds": 1.76}, "tests": {"built": true, "key": "3e6668557b59975da160c77933726bc8b965a2d241730dae6bea16702694d068", "seconds": 1.64}}, "seconds": 7.1, "status": "DONE"}

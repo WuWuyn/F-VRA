@@ -1,0 +1,1 @@
+{"label": "django-tinymce 4241eb20", "peak_gib": 0.05, "roots": {"tests": {"built": true, "key": "223588990b36619f0cac6b247bde5b043e67358eca0f41cfbe5aa9e5779abd46", "seconds": 0.27}, "tinymce": {"built": true, "key": "4af27478232767139f4ae93f8c3489e5193c06ae0e89339a97521968a816b247", "seconds": 0.18}}, "seconds": 3.9, "status": "DONE"}

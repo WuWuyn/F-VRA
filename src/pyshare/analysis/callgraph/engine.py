@@ -406,6 +406,21 @@ def _merge_function_summary(existing: Optional[FunctionSummary], incoming: Funct
 # LIBRARY INDEX  — exhaustive whole-library symbol table
 # ══════════════════════════════════════════════════════════════════
 
+def _direct_nested_defs(func_def: _FuncDef) -> Iterator[_FuncDef]:
+    """Functions defined directly in *func_def*'s body, including inside
+    ``if`` / ``for`` / ``try`` / ``with`` blocks, but not inside nested
+    functions, classes or lambdas."""
+    stack = list(reversed(func_def.body))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield node
+            continue
+        if isinstance(node, (ast.ClassDef, ast.Lambda)):
+            continue
+        stack.extend(reversed(list(ast.iter_child_nodes(node))))
+
+
 class LibraryIndex:
     """Scan *every* ``.py`` file under the library root and build symbol tables.
 
@@ -436,6 +451,13 @@ class LibraryIndex:
         self.function_params: Dict[str, List[str]] = {}
         self.skipped_files: List[dict] = []
         self.unresolved_public_exports: List[dict] = []
+        # Functions defined inside other functions: per file, (def, node, owning
+        # class of the outermost method or None). They are analysed as units of
+        # their own, named ``module.outer.inner`` like PyCG and PyFlow name them.
+        self.nested_defs: Dict[Path, List[Tuple[_FuncDef, FunctionNode, Optional[ClassInfo]]]] = {}
+        # id(def) -> nested functions its body can call by bare name: the ones it
+        # defines itself and those of its enclosing functions.
+        self.local_defs: Dict[int, Dict[str, FunctionNode]] = {}
         # All dotted suffixes of every first-party module — lets us tell a
         # library-internal import apart from a third-party / stdlib one
         # regardless of how the library is rooted (``requests.sessions`` ↔
@@ -578,6 +600,7 @@ class LibraryIndex:
                 self._index_func(fn)
                 if not node.name.startswith("_"):
                     self.public_api.append(fn)
+                self._collect_nested(path, mod, node, fn, None, {})
             elif isinstance(node, ast.ClassDef):
                 self._collect_class(path, mod, node)
 
@@ -605,8 +628,41 @@ class LibraryIndex:
                 self.functions.append(node)
                 if not sub.name.startswith("_") or sub.name == "__init__":
                     self.public_api.append(node)
+                self._collect_nested(path, mod, sub, node, info, {})
         self.classes.append(info)
         self._index_class(info)
+
+    def _collect_nested(self, path: Path, mod: str, parent_def: _FuncDef,
+                        parent: FunctionNode, owner: Optional[ClassInfo],
+                        inherited: Dict[str, FunctionNode]) -> None:
+        """Register the functions defined in *parent_def*'s body, recursively.
+
+        Only functions nested in functions are collected; classes defined inside
+        a function stay outside the index, as before.
+        """
+        children: List[Tuple[_FuncDef, FunctionNode]] = []
+        names: Dict[str, FunctionNode] = {}
+        for sub in _direct_nested_defs(parent_def):
+            if sub.name in names:
+                continue        # a redefinition shares the node identity of the first
+            node = self._make_func_node(
+                path,
+                function_name=f"{parent.function_name}.{sub.name}",
+                method_name=sub.name,
+                qualified=self._join(parent.qualified_name or parent.function_name, sub.name),
+                line=sub.lineno,
+                module=mod,
+                scope="",
+                def_node=sub,
+            )
+            names[sub.name] = node
+            children.append((sub, node))
+        visible = {**inherited, **names}
+        if visible:
+            self.local_defs[id(parent_def)] = visible
+        for sub, node in children:
+            self.nested_defs.setdefault(path, []).append((sub, node, owner))
+            self._collect_nested(path, mod, sub, node, owner, visible)
 
     def _collect_class_attribute_types(self) -> None:
         """Summarize constructor-written attributes for reuse by other methods.
@@ -1320,8 +1376,10 @@ class ASTCandidateGenerator(ast.NodeVisitor):
         self.enclosing = enclosing          # class owning this def (for super())
         self.sites: Dict[int, Iterable[Candidate]] = {}
         self.unresolved: Dict[int, ast.Call] = {}
+        self.local_defs: Dict[str, FunctionNode] = {}
 
     def generate(self, func_def: _FuncDef) -> Dict[int, Iterable[Candidate]]:
+        self.local_defs = getattr(self.index, "local_defs", {}).get(id(func_def), {})
         for stmt in func_def.body:
             self.visit(stmt)
         return self.sites
@@ -1414,6 +1472,11 @@ class ASTCandidateGenerator(ast.NodeVisitor):
         return out
 
     def _candidates_name(self, name: str, node: ast.Call) -> List[Candidate]:
+        # A function nested in this one or in an enclosing one shadows module names.
+        nested = self.local_defs.get(name)
+        if nested is not None:
+            return [Candidate(nested, owner=None, base_var=None,
+                              call_node=node, prunable=False)]
         # Constructor call ``Cls()``.
         ci = self.scope.classes.get(name)
         if ci is not None:
@@ -1556,6 +1619,7 @@ class AndersenPointsToAnalyzer:
         self.return_type_facts: List[dict] = []
         self.external_model_facts: List[dict] = []
         self.function_type_graph = FunctionTypeGraph(self.function_name, context=self.context_signature)
+        self._eval_memo: Optional[Dict[Tuple[int, int], Optional[PointsToSet]]] = None
 
     def compute(self, func_def: _FuncDef) -> Dict[int, Optional[PointsToSet]]:
         state: PointsToState = {}
@@ -1892,7 +1956,27 @@ class AndersenPointsToAnalyzer:
     # -- type evaluation of a right-hand side ---------------------
 
     def _eval_types(self, value: ast.expr, state: PointsToState) -> Optional[PointsToSet]:
-        """The set of classes an assigned RHS may produce, or ``None`` for top."""
+        """The set of classes an assigned RHS may produce, or ``None`` for top.
+
+        The call resolvers each evaluate a call's receiver again, so without a memo a chain
+        ``a.f().g().h()`` costs three evaluations per link. The state does not change during
+        one top-level evaluation, so every sub-expression is evaluated once per top-level call.
+        """
+        outermost = self._eval_memo is None
+        if outermost:
+            self._eval_memo = {}
+        key = (id(value), id(state))
+        try:
+            if key in self._eval_memo:
+                cached = self._eval_memo[key]
+            else:
+                cached = self._eval_memo[key] = self._eval_types_uncached(value, state)
+        finally:
+            if outermost:
+                self._eval_memo = None
+        return set(cached) if cached is not None else None
+
+    def _eval_types_uncached(self, value: ast.expr, state: PointsToState) -> Optional[PointsToSet]:
         if isinstance(value, ast.Call):
             dynamic_import = self._literal_dynamic_import_target(value)
             if dynamic_import is not None:
@@ -3163,6 +3247,9 @@ class LibraryAnalyzer:
         # never-called definitions are represented as nodes.
         for fn in self.index.functions:
             graph.add_node(fn)
+        for nested in self.index.nested_defs.values():
+            for _def, fn, _owner in nested:
+                graph.add_node(fn)
 
         module_nodes: Dict[Path, FunctionNode] = {}
         for path, scope in self.index.scopes.items():
@@ -3291,6 +3378,7 @@ class LibraryAnalyzer:
                         mnode = ci.methods.get(sub.name)
                         if mnode is not None:
                             yield sub, mnode, ci
+        yield from self.index.nested_defs.get(scope.file_path, ())
 
     # -- per-definition analysis (Layer 1 -> Layer 2) -------------
 

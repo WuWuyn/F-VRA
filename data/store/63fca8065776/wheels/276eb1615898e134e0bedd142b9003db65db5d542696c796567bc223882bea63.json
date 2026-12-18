@@ -1,0 +1,1 @@
+{"label": "pyobjc-framework-opendirectory 276eb161", "peak_gib": 0.05, "roots": {"CFOpenDirectory": {"built": true, "key": "a8ed6ea1f7d8227f2a4556781f3b16b3455ecfe354806a3edf0e6e192c419837", "seconds": 0.1}, "OpenDirectory": {"built": true, "key": "ec1d4858e5abe8474a0b8c9c59e88ac121ee4e20b0d74c54b459f5946a54dea1", "seconds": 0.06}}, "seconds": 2.5, "status": "DONE"}

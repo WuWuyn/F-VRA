@@ -1,0 +1,1 @@
+{"label": "crytic-compile 10f99c5f", "peak_gib": 0.06, "roots": {"crytic_compile": {"built": true, "key": "95a202a30e7bf25e82e017949dc132704ba0217c7fba3f91c2309a76f0f15636", "seconds": 1.18}}, "seconds": 2.1, "status": "DONE"}

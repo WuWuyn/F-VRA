@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-openai ac4e3c16", "peak_gib": 0.06, "roots": {"opentelemetry": {"built": true, "key": "371bcb02b61bf7a135a37f00e689feacd9abac91e330426a18ec11185562787d", "seconds": 0.92}}, "seconds": 1.7, "status": "DONE"}

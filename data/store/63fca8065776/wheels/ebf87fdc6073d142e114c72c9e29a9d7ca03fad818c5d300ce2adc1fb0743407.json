@@ -1,0 +1,1 @@
+{"label": "jupyter-core ebf87fdc", "peak_gib": 0.05, "roots": {"jupyter": {"built": false, "key": "33a6c58cd909505cdbd35098356bbe989a1fe95ac456a02db0f0c43ba9bd859f", "seconds": 0.01}, "jupyter_core": {"built": true, "key": "fb612c73912552b52097569948bf4faa333b6af658247d0f7ee6fe3261097580", "seconds": 0.94}}, "seconds": 2.5, "status": "DONE"}

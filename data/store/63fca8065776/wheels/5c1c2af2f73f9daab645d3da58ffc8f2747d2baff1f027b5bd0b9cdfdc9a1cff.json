@@ -1,0 +1,1 @@
+{"label": "python-foreman 5c1c2af2", "peak_gib": 0.04, "roots": {"foreman": {"built": true, "key": "eec14ead228fdca9fd6e900ac9d688cbf96e72b312ddbf469b8492494129c461", "seconds": 0.02}, "foreman_plugins": {"built": true, "key": "94af31c544612fd378a435902b62adf26da07d14d577e91d8efe05ac3b2351c0", "seconds": 0.01}}, "seconds": 0.6, "status": "DONE"}

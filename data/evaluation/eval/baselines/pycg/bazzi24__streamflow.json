@@ -1,0 +1,1 @@
+{"answers": {"9916483fb3c3695ff4d74937e1c31e0653d1e45e1150307a14112e04abd26540": {"path": [], "reason": "ERROR", "verdict": "UNKNOWN"}}, "carried_from": "v15", "error": "SyntaxError: name 'MYSQL_HOST' is used prior to global declaration", "package_bytes": 103048, "peak_gib": 0.05, "stage_seconds": 0.42, "status": "ERROR", "total_seconds": 4.4}

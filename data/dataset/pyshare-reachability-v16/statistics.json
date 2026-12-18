@@ -1,0 +1,1348 @@
+{
+  "counts": {
+    "queries": 1270,
+    "repositories": 358,
+    "cves": 285,
+    "cve_package_pairs": 285,
+    "packages": 99,
+    "package_versions": 302,
+    "vulnerable_artifacts": 304,
+    "vulnerable_function_bindings": 1176,
+    "distinct_function_names": 375,
+    "entry_points": 41523,
+    "environment_package_rows": 33577,
+    "environment_distinct_packages": 3427,
+    "environment_distinct_wheels": 10533
+  },
+  "labels": {
+    "REACHABLE": 480,
+    "UNREACHABLE_IN_SCOPE": 790
+  },
+  "excluded": {
+    "NO_ENTRY_POINT": 10,
+    "OUT_OF_SCOPE_PYTHON2": 2,
+    "VF_ABSENT_IN_RELEASE": 7,
+    "VF_BINDING_MISSING": 12
+  },
+  "by": {
+    "dependency_type": {
+      "direct": {
+        "queries": 958,
+        "REACHABLE": 434,
+        "UNREACHABLE_IN_SCOPE": 524,
+        "reachable_share": 0.453
+      },
+      "transitive": {
+        "queries": 312,
+        "REACHABLE": 46,
+        "UNREACHABLE_IN_SCOPE": 266,
+        "reachable_share": 0.1474
+      }
+    },
+    "dependency_depth": {
+      "1": {
+        "queries": 914,
+        "REACHABLE": 413,
+        "UNREACHABLE_IN_SCOPE": 501,
+        "reachable_share": 0.4519
+      },
+      "2": {
+        "queries": 227,
+        "REACHABLE": 38,
+        "UNREACHABLE_IN_SCOPE": 189,
+        "reachable_share": 0.1674
+      },
+      "unknown": {
+        "queries": 84,
+        "REACHABLE": 22,
+        "UNREACHABLE_IN_SCOPE": 62,
+        "reachable_share": 0.2619
+      },
+      "3": {
+        "queries": 45,
+        "REACHABLE": 7,
+        "UNREACHABLE_IN_SCOPE": 38,
+        "reachable_share": 0.1556
+      }
+    },
+    "severity": {
+      "MODERATE": {
+        "queries": 637,
+        "REACHABLE": 237,
+        "UNREACHABLE_IN_SCOPE": 400,
+        "reachable_share": 0.3721
+      },
+      "HIGH": {
+        "queries": 388,
+        "REACHABLE": 159,
+        "UNREACHABLE_IN_SCOPE": 229,
+        "reachable_share": 0.4098
+      },
+      "LOW": {
+        "queries": 175,
+        "REACHABLE": 57,
+        "UNREACHABLE_IN_SCOPE": 118,
+        "reachable_share": 0.3257
+      },
+      "CRITICAL": {
+        "queries": 70,
+        "REACHABLE": 27,
+        "UNREACHABLE_IN_SCOPE": 43,
+        "reachable_share": 0.3857
+      }
+    },
+    "weakness_group": {
+      "other_weakness": {
+        "queries": 370,
+        "REACHABLE": 148,
+        "UNREACHABLE_IN_SCOPE": 222,
+        "reachable_share": 0.4
+      },
+      "resource_consumption": {
+        "queries": 245,
+        "REACHABLE": 120,
+        "UNREACHABLE_IN_SCOPE": 125,
+        "reachable_share": 0.4898
+      },
+      "access_control": {
+        "queries": 188,
+        "REACHABLE": 89,
+        "UNREACHABLE_IN_SCOPE": 99,
+        "reachable_share": 0.4734
+      },
+      "injection": {
+        "queries": 161,
+        "REACHABLE": 44,
+        "UNREACHABLE_IN_SCOPE": 117,
+        "reachable_share": 0.2733
+      },
+      "path_resolution": {
+        "queries": 158,
+        "REACHABLE": 51,
+        "UNREACHABLE_IN_SCOPE": 107,
+        "reachable_share": 0.3228
+      },
+      "external_reference": {
+        "queries": 148,
+        "REACHABLE": 28,
+        "UNREACHABLE_IN_SCOPE": 120,
+        "reachable_share": 0.1892
+      }
+    },
+    "package": {
+      "authlib": {
+        "queries": 187,
+        "REACHABLE": 43,
+        "UNREACHABLE_IN_SCOPE": 144,
+        "reachable_share": 0.2299
+      },
+      "aiohttp": {
+        "queries": 130,
+        "REACHABLE": 52,
+        "UNREACHABLE_IN_SCOPE": 78,
+        "reachable_share": 0.4
+      },
+      "django": {
+        "queries": 114,
+        "REACHABLE": 62,
+        "UNREACHABLE_IN_SCOPE": 52,
+        "reachable_share": 0.5439
+      },
+      "pyjwt": {
+        "queries": 92,
+        "REACHABLE": 20,
+        "UNREACHABLE_IN_SCOPE": 72,
+        "reachable_share": 0.2174
+      },
+      "python-multipart": {
+        "queries": 59,
+        "REACHABLE": 33,
+        "UNREACHABLE_IN_SCOPE": 26,
+        "reachable_share": 0.5593
+      },
+      "fastmcp": {
+        "queries": 54,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 54,
+        "reachable_share": 0.0
+      },
+      "flask-cors": {
+        "queries": 45,
+        "REACHABLE": 30,
+        "UNREACHABLE_IN_SCOPE": 15,
+        "reachable_share": 0.6667
+      },
+      "werkzeug": {
+        "queries": 44,
+        "REACHABLE": 24,
+        "UNREACHABLE_IN_SCOPE": 20,
+        "reachable_share": 0.5455
+      },
+      "starlette": {
+        "queries": 30,
+        "REACHABLE": 25,
+        "UNREACHABLE_IN_SCOPE": 5,
+        "reachable_share": 0.8333
+      },
+      "social-auth-app-django": {
+        "queries": 28,
+        "REACHABLE": 21,
+        "UNREACHABLE_IN_SCOPE": 7,
+        "reachable_share": 0.75
+      },
+      "strawberry-graphql": {
+        "queries": 24,
+        "REACHABLE": 5,
+        "UNREACHABLE_IN_SCOPE": 19,
+        "reachable_share": 0.2083
+      },
+      "django-allauth": {
+        "queries": 23,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 23,
+        "reachable_share": 0.0
+      },
+      "wagtail": {
+        "queries": 23,
+        "REACHABLE": 12,
+        "UNREACHABLE_IN_SCOPE": 11,
+        "reachable_share": 0.5217
+      },
+      "mako": {
+        "queries": 21,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 17,
+        "reachable_share": 0.1905
+      },
+      "nicegui": {
+        "queries": 20,
+        "REACHABLE": 9,
+        "UNREACHABLE_IN_SCOPE": 11,
+        "reachable_share": 0.45
+      },
+      "mistune": {
+        "queries": 19,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 17,
+        "reachable_share": 0.1053
+      },
+      "litestar": {
+        "queries": 16,
+        "REACHABLE": 7,
+        "UNREACHABLE_IN_SCOPE": 9,
+        "reachable_share": 0.4375
+      },
+      "sqladmin": {
+        "queries": 14,
+        "REACHABLE": 12,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.8571
+      },
+      "python-dotenv": {
+        "queries": 13,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 13,
+        "reachable_share": 0.0
+      },
+      "mcp": {
+        "queries": 12,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 8,
+        "reachable_share": 0.3333
+      },
+      "scrapy": {
+        "queries": 12,
+        "REACHABLE": 5,
+        "UNREACHABLE_IN_SCOPE": 7,
+        "reachable_share": 0.4167
+      },
+      "urllib3": {
+        "queries": 12,
+        "REACHABLE": 6,
+        "UNREACHABLE_IN_SCOPE": 6,
+        "reachable_share": 0.5
+      },
+      "gradio": {
+        "queries": 12,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 8,
+        "reachable_share": 0.3333
+      },
+      "fastapi-users": {
+        "queries": 11,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 11,
+        "reachable_share": 0.0
+      },
+      "weasyprint": {
+        "queries": 11,
+        "REACHABLE": 9,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.8182
+      },
+      "requests": {
+        "queries": 10,
+        "REACHABLE": 7,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.7
+      },
+      "twisted": {
+        "queries": 10,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 9,
+        "reachable_share": 0.1
+      },
+      "gunicorn": {
+        "queries": 10,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 8,
+        "reachable_share": 0.2
+      },
+      "curl-cffi": {
+        "queries": 9,
+        "REACHABLE": 8,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.8889
+      },
+      "flask-httpauth": {
+        "queries": 9,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 8,
+        "reachable_share": 0.1111
+      },
+      "djangorestframework": {
+        "queries": 9,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 9,
+        "reachable_share": 0.0
+      },
+      "mlflow": {
+        "queries": 9,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 8,
+        "reachable_share": 0.1111
+      },
+      "waitress": {
+        "queries": 8,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 4,
+        "reachable_share": 0.5
+      },
+      "flask": {
+        "queries": 8,
+        "REACHABLE": 8,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "lxml-html-clean": {
+        "queries": 8,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 4,
+        "reachable_share": 0.5
+      },
+      "marshmallow": {
+        "queries": 7,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 5,
+        "reachable_share": 0.2857
+      },
+      "webob": {
+        "queries": 7,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 7,
+        "reachable_share": 0.0
+      },
+      "bentoml": {
+        "queries": 7,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 7,
+        "reachable_share": 0.0
+      },
+      "h11": {
+        "queries": 6,
+        "REACHABLE": 5,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.8333
+      },
+      "django-select2": {
+        "queries": 6,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.6667
+      },
+      "mitmproxy": {
+        "queries": 5,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.4
+      },
+      "flask-reuploaded": {
+        "queries": 4,
+        "REACHABLE": 3,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.75
+      },
+      "python-jose": {
+        "queries": 4,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 4,
+        "reachable_share": 0.0
+      },
+      "slippers": {
+        "queries": 4,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 4,
+        "reachable_share": 0.0
+      },
+      "spotipy": {
+        "queries": 4,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.25
+      },
+      "yt-dlp": {
+        "queries": 4,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.25
+      },
+      "django-mdeditor": {
+        "queries": 4,
+        "REACHABLE": 4,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "gitpython": {
+        "queries": 4,
+        "REACHABLE": 3,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.75
+      },
+      "pymysql": {
+        "queries": 3,
+        "REACHABLE": 3,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "django-ses": {
+        "queries": 3,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.0
+      },
+      "fastapi-sso": {
+        "queries": 3,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.3333
+      },
+      "mem0ai": {
+        "queries": 3,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.0
+      },
+      "vllm": {
+        "queries": 3,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.6667
+      },
+      "setuptools": {
+        "queries": 3,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.0
+      },
+      "django-celery-results": {
+        "queries": 3,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.6667
+      },
+      "gdown": {
+        "queries": 3,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.3333
+      },
+      "jupyter-server": {
+        "queries": 3,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.0
+      },
+      "pdfminer-six": {
+        "queries": 3,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.3333
+      },
+      "monai": {
+        "queries": 3,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.0
+      },
+      "flask-appbuilder": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "dtale": {
+        "queries": 2,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.5
+      },
+      "pipecat-ai": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "kedro": {
+        "queries": 2,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "markdown": {
+        "queries": 2,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "deepdiff": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "aiosend": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "asyncssh": {
+        "queries": 2,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.5
+      },
+      "tornado": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "google-cloud-aiplatform": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "rembg": {
+        "queries": 2,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.5
+      },
+      "eventlet": {
+        "queries": 2,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "sentry-sdk": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "lmdeploy": {
+        "queries": 2,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.5
+      },
+      "cbor2": {
+        "queries": 2,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "label-studio": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "mssql-django": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "mesop": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "fastapi-api-key": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "unstructured": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "lightrag-hku": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "pydantic": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "cairosvg": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "django-filter": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "dynaconf": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "django-grappelli": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "marimo": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "piccolo": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "websockets": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "django-debug-toolbar": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "datasette": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "microdot": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "oauthlib": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "pipenv": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "python-socketio": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "parsl": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "pyrofork": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "future": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "joserfc": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "openhands-ai": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      }
+    },
+    "framework": {
+      "fastapi": {
+        "queries": 417,
+        "REACHABLE": 173,
+        "UNREACHABLE_IN_SCOPE": 244,
+        "reachable_share": 0.4149
+      },
+      "mcp": {
+        "queries": 398,
+        "REACHABLE": 85,
+        "UNREACHABLE_IN_SCOPE": 313,
+        "reachable_share": 0.2136
+      },
+      "django": {
+        "queries": 330,
+        "REACHABLE": 134,
+        "UNREACHABLE_IN_SCOPE": 196,
+        "reachable_share": 0.4061
+      },
+      "flask": {
+        "queries": 204,
+        "REACHABLE": 117,
+        "UNREACHABLE_IN_SCOPE": 87,
+        "reachable_share": 0.5735
+      },
+      "starlette": {
+        "queries": 51,
+        "REACHABLE": 29,
+        "UNREACHABLE_IN_SCOPE": 22,
+        "reachable_share": 0.5686
+      },
+      "streamlit": {
+        "queries": 49,
+        "REACHABLE": 12,
+        "UNREACHABLE_IN_SCOPE": 37,
+        "reachable_share": 0.2449
+      },
+      "quart": {
+        "queries": 30,
+        "REACHABLE": 18,
+        "UNREACHABLE_IN_SCOPE": 12,
+        "reachable_share": 0.6
+      },
+      "gradio": {
+        "queries": 19,
+        "REACHABLE": 10,
+        "UNREACHABLE_IN_SCOPE": 9,
+        "reachable_share": 0.5263
+      },
+      "litestar": {
+        "queries": 18,
+        "REACHABLE": 8,
+        "UNREACHABLE_IN_SCOPE": 10,
+        "reachable_share": 0.4444
+      },
+      "bottle": {
+        "queries": 6,
+        "REACHABLE": 3,
+        "UNREACHABLE_IN_SCOPE": 3,
+        "reachable_share": 0.5
+      },
+      "pyramid": {
+        "queries": 2,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.0
+      },
+      "cherrypy": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      },
+      "aiohttp": {
+        "queries": 1,
+        "REACHABLE": 1,
+        "UNREACHABLE_IN_SCOPE": 0,
+        "reachable_share": 1.0
+      },
+      "sanic": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      }
+    },
+    "mcp_server": {
+      "False": {
+        "queries": 858,
+        "REACHABLE": 395,
+        "UNREACHABLE_IN_SCOPE": 463,
+        "reachable_share": 0.4604
+      },
+      "True": {
+        "queries": 412,
+        "REACHABLE": 85,
+        "UNREACHABLE_IN_SCOPE": 327,
+        "reachable_share": 0.2063
+      }
+    },
+    "cve_year": {
+      "2026": {
+        "queries": 798,
+        "REACHABLE": 274,
+        "UNREACHABLE_IN_SCOPE": 524,
+        "reachable_share": 0.3434
+      },
+      "2025": {
+        "queries": 290,
+        "REACHABLE": 113,
+        "UNREACHABLE_IN_SCOPE": 177,
+        "reachable_share": 0.3897
+      },
+      "2024": {
+        "queries": 131,
+        "REACHABLE": 67,
+        "UNREACHABLE_IN_SCOPE": 64,
+        "reachable_share": 0.5115
+      },
+      "2023": {
+        "queries": 29,
+        "REACHABLE": 15,
+        "UNREACHABLE_IN_SCOPE": 14,
+        "reachable_share": 0.5172
+      },
+      "2022": {
+        "queries": 13,
+        "REACHABLE": 6,
+        "UNREACHABLE_IN_SCOPE": 7,
+        "reachable_share": 0.4615
+      },
+      "2020": {
+        "queries": 5,
+        "REACHABLE": 3,
+        "UNREACHABLE_IN_SCOPE": 2,
+        "reachable_share": 0.6
+      },
+      "2021": {
+        "queries": 3,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.6667
+      },
+      "2018": {
+        "queries": 1,
+        "REACHABLE": 0,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.0
+      }
+    },
+    "vf_count": {
+      "1": {
+        "queries": 923,
+        "REACHABLE": 372,
+        "UNREACHABLE_IN_SCOPE": 551,
+        "reachable_share": 0.403
+      },
+      "2": {
+        "queries": 262,
+        "REACHABLE": 63,
+        "UNREACHABLE_IN_SCOPE": 199,
+        "reachable_share": 0.2405
+      },
+      "3-5": {
+        "queries": 82,
+        "REACHABLE": 43,
+        "UNREACHABLE_IN_SCOPE": 39,
+        "reachable_share": 0.5244
+      },
+      "6-10": {
+        "queries": 3,
+        "REACHABLE": 2,
+        "UNREACHABLE_IN_SCOPE": 1,
+        "reachable_share": 0.6667
+      }
+    },
+    "entry_points": {
+      "21-50": {
+        "queries": 325,
+        "REACHABLE": 121,
+        "UNREACHABLE_IN_SCOPE": 204,
+        "reachable_share": 0.3723
+      },
+      "101-300": {
+        "queries": 301,
+        "REACHABLE": 140,
+        "UNREACHABLE_IN_SCOPE": 161,
+        "reachable_share": 0.4651
+      },
+      "51-100": {
+        "queries": 295,
+        "REACHABLE": 123,
+        "UNREACHABLE_IN_SCOPE": 172,
+        "reachable_share": 0.4169
+      },
+      "6-20": {
+        "queries": 181,
+        "REACHABLE": 41,
+        "UNREACHABLE_IN_SCOPE": 140,
+        "reachable_share": 0.2265
+      },
+      ">300": {
+        "queries": 87,
+        "REACHABLE": 41,
+        "UNREACHABLE_IN_SCOPE": 46,
+        "reachable_share": 0.4713
+      },
+      "1-5": {
+        "queries": 81,
+        "REACHABLE": 14,
+        "UNREACHABLE_IN_SCOPE": 67,
+        "reachable_share": 0.1728
+      }
+    },
+    "environment_incomplete": {
+      "False": {
+        "queries": 732,
+        "REACHABLE": 239,
+        "UNREACHABLE_IN_SCOPE": 493,
+        "reachable_share": 0.3265
+      },
+      "True": {
+        "queries": 538,
+        "REACHABLE": 241,
+        "UNREACHABLE_IN_SCOPE": 297,
+        "reachable_share": 0.448
+      }
+    },
+    "path_collision_scope": {
+      "False": {
+        "queries": 1147,
+        "REACHABLE": 421,
+        "UNREACHABLE_IN_SCOPE": 726,
+        "reachable_share": 0.367
+      },
+      "True": {
+        "queries": 123,
+        "REACHABLE": 59,
+        "UNREACHABLE_IN_SCOPE": 64,
+        "reachable_share": 0.4797
+      }
+    }
+  },
+  "cves": {
+    "severity": {
+      "MODERATE": {
+        "cves": 119,
+        "with_reachable": 73
+      },
+      "HIGH": {
+        "cves": 110,
+        "with_reachable": 64
+      },
+      "LOW": {
+        "cves": 37,
+        "with_reachable": 19
+      },
+      "CRITICAL": {
+        "cves": 19,
+        "with_reachable": 9
+      }
+    },
+    "weakness_group": {
+      "other_weakness": {
+        "cves": 85,
+        "with_reachable": 62
+      },
+      "resource_consumption": {
+        "cves": 59,
+        "with_reachable": 39
+      },
+      "injection": {
+        "cves": 58,
+        "with_reachable": 23
+      },
+      "path_resolution": {
+        "cves": 36,
+        "with_reachable": 16
+      },
+      "access_control": {
+        "cves": 26,
+        "with_reachable": 17
+      },
+      "external_reference": {
+        "cves": 21,
+        "with_reachable": 8
+      }
+    },
+    "package_type": {
+      "web_http": {
+        "cves": 171,
+        "with_reachable": 114
+      },
+      "other": {
+        "cves": 108,
+        "with_reachable": 48
+      },
+      "data": {
+        "cves": 3,
+        "with_reachable": 1
+      },
+      "unclassified": {
+        "cves": 2,
+        "with_reachable": 1
+      },
+      "parsing_serialization": {
+        "cves": 1,
+        "with_reachable": 1
+      }
+    }
+  },
+  "concentration": {
+    "queries_per_repository": {
+      "n": 358,
+      "min": 1,
+      "p25": 1,
+      "median": 2.0,
+      "p75": 4,
+      "p95": 13,
+      "max": 33,
+      "mean": 3.55,
+      "total": 1270
+    },
+    "queries_per_cve": {
+      "n": 285,
+      "min": 1,
+      "p25": 1,
+      "median": 2,
+      "p75": 6,
+      "p95": 16,
+      "max": 29,
+      "mean": 4.46,
+      "total": 1270
+    },
+    "top10_repository_share": 0.2016,
+    "repositories_with_one_query": 177,
+    "repositories_with_reachable": 178,
+    "repositories_mixed": 86,
+    "cve_packages_with_reachable": 165,
+    "cve_packages_mixed": 91
+  },
+  "repositories": {
+    "stars": {
+      "n": 358,
+      "min": 0,
+      "p25": 4,
+      "median": 14.0,
+      "p75": 68,
+      "p95": 1077,
+      "max": 27731,
+      "mean": 265.96,
+      "total": 95212
+    },
+    "python_bytes": {
+      "n": 358,
+      "min": 30477,
+      "p25": 140293,
+      "median": 313018.0,
+      "p75": 940754,
+      "p95": 4297514,
+      "max": 9181949,
+      "mean": 889484.9,
+      "total": 318435593
+    },
+    "ast_nodes": {
+      "n": 358,
+      "min": 3187,
+      "p25": 17087,
+      "median": 36003.5,
+      "p75": 100092,
+      "p95": 402586,
+      "max": 1087452,
+      "mean": 97340.72,
+      "total": 34847976
+    },
+    "installed_packages": {
+      "n": 358,
+      "min": 3,
+      "p25": 59,
+      "median": 81.0,
+      "p75": 116,
+      "p95": 209,
+      "max": 375,
+      "mean": 93.79,
+      "total": 33577
+    },
+    "entry_points": {
+      "n": 358,
+      "min": 1,
+      "p25": 26,
+      "median": 64.0,
+      "p75": 136,
+      "p95": 461,
+      "max": 928,
+      "mean": 115.99,
+      "total": 41523
+    },
+    "slice_packages": {
+      "n": 358,
+      "min": 1,
+      "p25": 1,
+      "median": 2.0,
+      "p75": 4,
+      "p95": 23,
+      "max": 102,
+      "mean": 5.19,
+      "total": 1858
+    },
+    "with_package_entry_points": 288,
+    "python_version": {
+      "3.12": 233,
+      "3.13": 34,
+      "3.11": 31,
+      "3.14": 29,
+      "3.10": 18,
+      "3.9": 8,
+      "3.8": 5
+    },
+    "install_status": {
+      "INSTALLED": 213,
+      "INSTALLED_PARTIAL": 145
+    },
+    "frameworks": {
+      "fastapi": 122,
+      "django": 111,
+      "mcp": 82,
+      "flask": 61,
+      "streamlit": 11,
+      "starlette": 10,
+      "litestar": 7,
+      "gradio": 5,
+      "bottle": 2,
+      "cherrypy": 1,
+      "aiohttp": 1,
+      "sanic": 1,
+      "quart": 1,
+      "pyramid": 1
+    },
+    "mcp_servers": 80,
+    "licenses": {
+      "MIT": 140,
+      "none": 74,
+      "Apache-2.0": 49,
+      "GPL-3.0": 31,
+      "NOASSERTION": 23,
+      "AGPL-3.0": 23,
+      "BSD-3-Clause": 9,
+      "MPL-2.0": 3,
+      "BSD-2-Clause": 3,
+      "GPL-2.0": 2,
+      "EUPL-1.2": 1
+    },
+    "missing_reasons": {
+      "NO_COMPATIBLE_WHEEL": 313,
+      "NOT_FROM_INDEX": 59,
+      "SDIST_ONLY": 52,
+      "NO_RELEASE_FILES": 45,
+      "NOT_IN_LOCK": 17,
+      "HASH_NOT_IN_LOCK": 5
+    }
+  },
+  "entry_points": {
+    "location": {
+      "application": 23014,
+      "package": 18509
+    },
+    "types": {
+      "web": 31010,
+      "hook": 5636,
+      "main": 2678,
+      "mcp": 1728,
+      "cli": 471
+    },
+    "package_owner": {
+      "django": 7122,
+      "wagtail": 6930,
+      "djangorestframework": 824,
+      "whitenoise": 723,
+      "fastapi": 467,
+      "starlette": 465,
+      "django-cors-headers": 334,
+      "drf-spectacular": 139,
+      "sqladmin": 120,
+      "django-silk": 114
+    }
+  },
+  "vulnerable_functions": {
+    "per_query": {
+      "n": 1270,
+      "min": 1,
+      "p25": 1,
+      "median": 1.0,
+      "p75": 2,
+      "p95": 3,
+      "max": 10,
+      "mean": 1.4,
+      "total": 1780
+    },
+    "lines": {
+      "n": 1176,
+      "min": 2,
+      "p25": 10,
+      "median": 20.0,
+      "p75": 42,
+      "p95": 145,
+      "max": 474,
+      "mean": 42.79,
+      "total": 50317
+    },
+    "agent_decision_by_query": {
+      "CONFIRMED": 1143,
+      "UNSURE": 15,
+      "REMAPPED": 112
+    },
+    "releases": {
+      "CONFIRMED": 748,
+      "UNSURE": 12,
+      "REMAPPED": 67
+    }
+  },
+  "paths": {
+    "calls": {
+      "n": 480,
+      "min": 0,
+      "p25": 4,
+      "median": 8.0,
+      "p75": 15,
+      "p95": 25,
+      "max": 39,
+      "mean": 9.65,
+      "total": 4634
+    },
+    "calls_histogram": {
+      "0": 42,
+      "1": 29,
+      "2": 11,
+      "3": 34,
+      "4": 25,
+      "5": 37,
+      "6": 36,
+      "7": 22,
+      "8": 21,
+      "9": 12,
+      "10": 22,
+      "11": 20,
+      "12": 11,
+      "13": 8,
+      "14": 15,
+      "15": 24,
+      "16": 23,
+      "17": 13,
+      "18": 8,
+      "19": 8,
+      "20": 11,
+      "21": 4,
+      "22": 6,
+      "23": 7,
+      "24": 7,
+      "25": 12,
+      "26": 1,
+      "27": 3,
+      "28": 4,
+      "30": 1,
+      "33": 2,
+      "39": 1
+    },
+    "edge_kinds": {
+      "implicit": 1552,
+      "call": 3082
+    },
+    "with_implicit": 308,
+    "package_folders_crossed": {
+      "0": 56,
+      "1": 219,
+      "2": 69,
+      "3": 87,
+      "4": 30,
+      "5": 16,
+      "6": 2,
+      "7": 1
+    },
+    "first_call_in": {
+      "application": 302,
+      "package": 136,
+      "entry point is the VF": 42
+    },
+    "in_slice": {
+      "True": 390,
+      "False": 90
+    },
+    "top_folders": {
+      "starlette": 89,
+      "django": 85,
+      "uvicorn": 62,
+      "aiohttp": 52,
+      "mcp": 43,
+      "authlib": 39,
+      "fastapi": 36,
+      "python_multipart": 33,
+      "werkzeug": 26,
+      "flask": 24,
+      "social_core": 21,
+      "social_django": 21,
+      "wagtail": 19,
+      "jwt": 19,
+      "flask_cors": 15
+    }
+  },
+  "review_flags": {
+    "near_miss": 61,
+    "vf_concern": 12,
+    "outside_scope_note": 157,
+    "vf_unsure": 15,
+    "carried_from_v15": 339,
+    "near_miss_kinds": {
+      "import_time": 20,
+      "other": 23,
+      "server_call": 19
+    }
+  }
+}

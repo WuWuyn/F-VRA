@@ -1,0 +1,1 @@
+{"label": "django-taggit ab776264", "peak_gib": 0.05, "roots": {"sample_taggit": {"built": true, "key": "3a8966c83acda0878cdf46eaf72b7c4c13328e6a7c0cd75efaf5c39179e9f687", "seconds": 0.07}, "taggit": {"built": true, "key": "154b69cb38d41f50b288a77a0608dc653634ea7d938214ec85f5243f3a99d938", "seconds": 0.29}}, "seconds": 1.2, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "django-request-logging 4d9e5208", "peak_gib": 0.05, "roots": {"request_logging": {"built": true, "key": "0149ffabef919a6f76390503211ac9a5684c59d7cdefccb96b3c64d0439af60d", "seconds": 0.13}}, "seconds": 0.7, "status": "DONE"}

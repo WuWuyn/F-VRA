@@ -1,0 +1,1 @@
+{"label": "django-auth-ldap 2d869955", "peak_gib": 0.05, "roots": {"django_auth_ldap": {"built": true, "key": "cce6295fc6fef3a1b20f42772e593688041c4ae6e5091912807abacd76e9d5f9", "seconds": 0.28}}, "seconds": 0.8, "status": "DONE"}

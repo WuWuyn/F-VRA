@@ -1,0 +1,1 @@
+{"label": "update-checker cbba6476", "peak_gib": 0.04, "roots": {"update_checker": {"built": true, "key": "adb586fd03acac95a47cba8d4526332981521ed0f9762db6b4159b7ce0d4bf21", "seconds": 0.04}, "update_checker_test": {"built": true, "key": "dcf3a8955ee52ff4df4c4ed9cd15c97ebbc142b3f037a3f32daca2921b0dbbd3", "seconds": 0.02}}, "seconds": 0.6, "status": "DONE"}

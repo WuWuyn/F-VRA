@@ -1,0 +1,1 @@
+{"label": "prometheus-fastapi-instrumentator 96030c43", "peak_gib": 0.05, "roots": {"prometheus_fastapi_instrumentator": {"built": true, "key": "50eaa0881098d176f4b571b63af0f345596ec90c704be79f5f1f618ba25fe86b", "seconds": 0.29}}, "seconds": 2.5, "status": "DONE"}

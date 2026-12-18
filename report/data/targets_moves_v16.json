@@ -1,0 +1,54 @@
+{
+ "Changed by the fix": {
+  "gained right": 15,
+  "gained wrong": 33,
+  "lost right": 8,
+  "lost wrong": 1,
+  "f1": 0.6369770580296895
+ },
+ "Patch present, top 1": {
+  "lost right": 47,
+  "gained wrong": 7,
+  "lost wrong": 10,
+  "gained right": 1,
+  "f1": 0.5604900459418071
+ },
+ "Patch present, top 3": {
+  "gained wrong": 49,
+  "gained right": 10,
+  "lost right": 15,
+  "lost wrong": 5,
+  "f1": 0.6045883940620782
+ },
+ "Patch present, top 5": {
+  "gained wrong": 84,
+  "gained right": 27,
+  "lost right": 10,
+  "lost wrong": 4,
+  "f1": 0.6157697121401752
+ },
+ "Patch hidden, top 1": {
+  "lost right": 52,
+  "gained wrong": 7,
+  "lost wrong": 10,
+  "gained right": 1,
+  "f1": 0.5493827160493827
+ },
+ "Patch hidden, top 3": {
+  "gained wrong": 38,
+  "gained right": 17,
+  "lost right": 10,
+  "lost wrong": 7,
+  "f1": 0.6378378378378379
+ },
+ "Patch hidden, top 5": {
+  "gained wrong": 77,
+  "gained right": 29,
+  "lost right": 8,
+  "lost wrong": 6,
+  "f1": 0.6297229219143577
+ },
+ "Reference functions": {
+  "f1": 0.6524216524216523
+ }
+}

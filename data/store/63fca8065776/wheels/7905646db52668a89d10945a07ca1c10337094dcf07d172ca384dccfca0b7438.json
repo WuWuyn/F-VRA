@@ -1,0 +1,1 @@
+{"label": "jsonpatch 7905646d", "peak_gib": 0.05, "roots": {"jsonpatch": {"built": true, "key": "f690dd92b0b3bddd8bd22eff1669d31b65cece6ee50279908f5bbcc0d96d5506", "seconds": 0.22}, "jsonpatch_cli": {"built": true, "key": "6d8c255d544cf3f6d3be399207ee1e8b56f8514b12b85a2eea4b6044886d29c1", "seconds": 0.02}}, "seconds": 0.8, "status": "DONE"}

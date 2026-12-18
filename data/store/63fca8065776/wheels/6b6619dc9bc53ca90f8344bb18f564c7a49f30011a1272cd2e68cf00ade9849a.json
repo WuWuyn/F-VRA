@@ -1,0 +1,1 @@
+{"label": "pyrsistent 6b6619dc", "peak_gib": 0.05, "roots": {"_pyrsistent_version": {"built": true, "key": "40452a8bb53235c3362918016941688fd0dd28388c43ba997974a0ead98db83f", "seconds": 0.02}, "pyrsistent": {"built": true, "key": "be61cf1b894e27c7b31ef0fdc2f4e21223d2379ef511f08783b6235327c67a09", "seconds": 0.63}}, "seconds": 1.4, "status": "DONE"}

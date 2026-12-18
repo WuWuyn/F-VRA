@@ -1,0 +1,1 @@
+{"label": "mysql-connector-python c20a85a6", "peak_gib": 0.08, "roots": {"mysql": {"built": true, "key": "41b27254075d4346a28704c1244e017294dff668fe58bd0834a5990aaec42cfd", "seconds": 2.45}, "mysqlx": {"built": true, "key": "d737e32248583162ae4c7e5bbb0794792a658d57c6baa647f216fde5be054c9d", "seconds": 2.55}}, "seconds": 6.5, "status": "DONE"}

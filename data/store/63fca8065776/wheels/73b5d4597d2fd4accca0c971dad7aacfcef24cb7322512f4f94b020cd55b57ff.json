@@ -1,0 +1,1 @@
+{"label": "django-cryptography-django5 73b5d459", "peak_gib": 0.05, "roots": {"django_cryptography": {"built": true, "key": "e1869aaf06042861dc123662341944dfd1396c489c7c76a53fca94a26fc3ea4a", "seconds": 0.19}, "tests": {"built": true, "key": "124706e9c333ca024ef00eb6e6dd8466418ae4bb3e0c6bdbffd8cc1de44e515a", "seconds": 0.18}}, "seconds": 1.2, "status": "DONE"}

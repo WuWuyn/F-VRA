@@ -1,0 +1,286 @@
+cve_id,package,published,severity,weakness_group,cwes,ghsa,package_type,queries,repositories,versions,reachable,unreachable_in_scope
+CVE-2018-1000518,websockets,2018-06-26T16:00:00.000Z,HIGH,resource_consumption,CWE-400,GHSA-6g87-ff9q-v847,web_http,1,1,1,0,1
+CVE-2020-15225,django-filter,2021-04-29T00:00:00.000Z,HIGH,other_weakness,CWE-681,GHSA-x7gm-rfgv-w973,web_http,1,1,1,1,0
+CVE-2020-17495,django-celery-results,2020-08-11T20:54:27.000Z,HIGH,other_weakness,CWE-312,GHSA-fvx8-v524-8579,web_http,3,3,2,2,1
+CVE-2020-25626,djangorestframework,2020-09-30T19:24:45.000Z,MODERATE,injection,CWE-20 CWE-79,GHSA-fx83-3ph3-9j2q,web_http,1,1,1,0,1
+CVE-2021-21330,aiohttp,2021-02-26T02:15:15.000Z,LOW,external_reference,CWE-601,GHSA-v6wp-4m6f-gcjg,web_http,1,1,1,0,1
+CVE-2021-30459,django-debug-toolbar,2021-04-14T17:27:00.000Z,HIGH,injection,CWE-89,GHSA-pghf-347x-c2gj GHSA-pghf-347x-c2gj GHSA-pghf-347x-c2gj,web_http,1,1,1,1,0
+CVE-2021-46898,django-grappelli,2023-10-22T00:00:00.000Z,MODERATE,external_reference,CWE-601,GHSA-9x43-5qcq-h79q,web_http,1,1,1,1,0
+CVE-2022-21668,pipenv,2022-01-10T20:20:16.000Z,HIGH,injection,CWE-20 CWE-77,GHSA-qc9x-gjcv-465w,other,1,1,1,0,1
+CVE-2022-22818,django,2022-02-03T00:00:00.000Z,MODERATE,injection,CWE-79,GHSA-95rw-fx8r-36v6 GHSA-95rw-fx8r-36v6 GHSA-95rw-fx8r-36v6,web_http,1,1,1,0,1
+CVE-2022-23833,django,2022-02-03T00:00:00.000Z,HIGH,other_weakness,CWE-835,GHSA-6cw3-g6wv-c2xv GHSA-6cw3-g6wv-c2xv GHSA-6cw3-g6wv-c2xv,web_http,1,1,1,1,0
+CVE-2022-24761,waitress,2022-03-17T12:40:10.000Z,HIGH,other_weakness,CWE-444,GHSA-4f7p-27jc-3c36,web_http,1,1,1,1,0
+CVE-2022-28346,django,2022-04-12T00:00:00.000Z,CRITICAL,injection,CWE-89,GHSA-2gwj-7jmv-h26r GHSA-2gwj-7jmv-h26r GHSA-2gwj-7jmv-h26r,web_http,1,1,1,1,0
+CVE-2022-28347,django,2022-04-12T00:00:00.000Z,CRITICAL,injection,CWE-89,GHSA-w24h-v9qh-8gxj GHSA-w24h-v9qh-8gxj GHSA-w24h-v9qh-8gxj,web_http,1,1,1,0,1
+CVE-2022-34265,django,2022-07-04T00:00:00.000Z,CRITICAL,injection,CWE-89,GHSA-p64x-8rxx-wf6q GHSA-p64x-8rxx-wf6q,web_http,1,1,1,1,0
+CVE-2022-36087,oauthlib,2022-09-09T00:00:00.000Z,MODERATE,external_reference,CWE-20 CWE-601,GHSA-3pgj-pg6c-r5p7,web_http,1,1,1,0,1
+CVE-2022-36359,django,2022-08-03T00:00:00.000Z,HIGH,other_weakness,CWE-494,GHSA-8x94-hmjh-97hq GHSA-8x94-hmjh-97hq,web_http,1,1,1,1,0
+CVE-2022-40023,mako,2022-09-07T00:00:00.000Z,HIGH,resource_consumption,CWE-1333,GHSA-v973-fxgf-6xhp,web_http,1,1,1,1,0
+CVE-2022-40897,setuptools,2022-12-22T00:00:00.000Z,HIGH,resource_consumption,CWE-1333,GHSA-r9hx-vwmv-q579,other,1,1,1,0,1
+CVE-2022-40899,future,2022-12-22T00:00:00.000Z,HIGH,resource_consumption,CWE-400,GHSA-v3c5-jqr6-7qm8,other,1,1,1,0,1
+CVE-2022-41323,django,2022-10-16T00:00:00.000Z,HIGH,resource_consumption,CWE-1333,GHSA-qrw5-5h28-6cmg GHSA-qrw5-5h28-6cmg GHSA-qrw5-5h28-6cmg,web_http,1,1,1,0,1
+CVE-2023-23969,django,2023-02-01T00:00:00.000Z,HIGH,resource_consumption,CWE-400 CWE-770,GHSA-q2jf-h9jm-m7p4 GHSA-q2jf-h9jm-m7p4 GHSA-q2jf-h9jm-m7p4,web_http,1,1,1,0,1
+CVE-2023-24580,django,2023-02-15T00:00:00.000Z,HIGH,resource_consumption,CWE-400,GHSA-2hrw-hx67-34x6 GHSA-2hrw-hx67-34x6 GHSA-2hrw-hx67-34x6,web_http,1,1,1,1,0
+CVE-2023-27586,cairosvg,2023-03-20T15:23:31.106Z,HIGH,external_reference,CWE-20 CWE-918,GHSA-rwmf-w63j-p7gv,other,1,1,1,0,1
+CVE-2023-28117,sentry-sdk,2023-03-22T19:37:18.748Z,HIGH,other_weakness,CWE-201 CWE-209,GHSA-29pr-6jr8-q5jm,web_http,2,2,2,0,2
+CVE-2023-29483,eventlet,2024-04-11T00:00:00.000Z,MODERATE,other_weakness,CWE-696,GHSA-3rq5-2g8h-59hc,other,1,1,1,1,0
+CVE-2023-31047,django,2023-05-07T00:00:00.000Z,CRITICAL,other_weakness,CWE-20,GHSA-r3xc-prgr-mg9p GHSA-r3xc-prgr-mg9p GHSA-r3xc-prgr-mg9p,web_http,1,1,1,0,1
+CVE-2023-33185,django-ses,2023-05-26T20:03:33.725Z,LOW,other_weakness,CWE-347,GHSA-qg36-9jxh-fj25,web_http,3,3,3,0,3
+CVE-2023-36053,django,2023-07-03T00:00:00.000Z,HIGH,resource_consumption,CWE-1333,GHSA-jh3w-4vvf-mjgr GHSA-jh3w-4vvf-mjgr GHSA-jh3w-4vvf-mjgr,web_http,1,1,1,1,0
+CVE-2023-40267,gitpython,2023-08-11T00:00:00.000Z,CRITICAL,injection,CWE-78,GHSA-pr76-5cm5-w9cj,other,1,1,1,0,1
+CVE-2023-40590,gitpython,2023-08-28T17:24:09.965Z,HIGH,other_weakness,CWE-426,GHSA-wfm5-v35h-vwf4,other,1,1,1,1,0
+CVE-2023-41040,gitpython,2023-08-30T21:07:42.263Z,MODERATE,path_resolution,CWE-22,GHSA-cwvm-v4w8-q58c,other,1,1,1,1,0
+CVE-2023-41164,django,2023-11-03T00:00:00.000Z,MODERATE,resource_consumption,CWE-400 CWE-1284,GHSA-7h4p-27mh-hmrw GHSA-7h4p-27mh-hmrw GHSA-7h4p-27mh-hmrw,web_http,1,1,1,1,0
+CVE-2023-41885,piccolo,2023-09-12T20:03:27.585Z,MODERATE,other_weakness,CWE-203 CWE-204,GHSA-h7cm-mrvq-wcfr,data,1,1,1,0,1
+CVE-2023-43665,django,2023-11-03T00:00:00.000Z,HIGH,resource_consumption,CWE-400 CWE-1284,GHSA-h8gc-pgj2-vjm3 GHSA-h8gc-pgj2-vjm3 GHSA-h8gc-pgj2-vjm3,web_http,1,1,1,1,0
+CVE-2023-43804,urllib3,2023-10-04T16:01:50.447Z,HIGH,other_weakness,CWE-200,GHSA-v845-jxx5-vc9f GHSA-v845-jxx5-vc9f,web_http,2,2,2,1,1
+CVE-2023-45803,urllib3,2023-10-17T19:43:45.404Z,MODERATE,other_weakness,CWE-200,GHSA-g4mx-q9vg-27p4 GHSA-g4mx-q9vg-27p4,web_http,2,2,2,1,1
+CVE-2023-46136,werkzeug,2023-10-24T23:48:56.960Z,MODERATE,resource_consumption,CWE-400 CWE-787,GHSA-hrfv-mqp8-q5rw GHSA-hrfv-mqp8-q5rw,web_http,2,2,2,0,2
+CVE-2023-46445,asyncssh,2023-11-14T00:00:00.000Z,MODERATE,other_weakness,CWE-345 CWE-349 CWE-354,GHSA-cfc2-wr2v-gxm5,other,1,1,1,1,0
+CVE-2023-46695,django,2023-11-02T00:00:00.000Z,HIGH,resource_consumption,CWE-400 CWE-770,GHSA-qmf9-6jqf-j8fq GHSA-qmf9-6jqf-j8fq GHSA-qmf9-6jqf-j8fq,web_http,1,1,1,1,0
+CVE-2023-47627,aiohttp,2023-11-14T20:48:48.076Z,MODERATE,other_weakness,CWE-444,GHSA-gfw2-4jvh-wgfg,web_http,1,1,1,1,0
+CVE-2023-47641,aiohttp,2023-11-14T20:44:08.989Z,LOW,other_weakness,CWE-444,GHSA-xx9p-xxvh-7g8j,web_http,1,1,1,1,0
+CVE-2023-49081,aiohttp,2023-11-30T06:56:26.348Z,MODERATE,other_weakness,CWE-20,GHSA-q3qx-c6g2-7pw2,web_http,1,1,1,1,0
+CVE-2023-49082,aiohttp,2023-11-29T20:07:29.341Z,MODERATE,other_weakness,CWE-20,GHSA-qvrw-v9rv-5rjx,web_http,1,1,1,1,0
+CVE-2024-1135,gunicorn,2024-04-16T00:00:14.938Z,HIGH,other_weakness,CWE-444,GHSA-w3h3-4rj7-4ph4,web_http,5,5,3,1,4
+CVE-2024-1681,flask-cors,2024-04-19T19:37:27.998Z,MODERATE,other_weakness,CWE-117,GHSA-84pr-m4jr-85g5,other,7,7,2,6,1
+CVE-2024-1892,scrapy,2024-02-28T00:00:14.092Z,HIGH,resource_consumption,CWE-1333,GHSA-cc65-xxvf-f7r9 GHSA-cc65-xxvf-f7r9,web_http,2,2,2,0,2
+CVE-2024-1968,scrapy,2024-05-20T08:03:43.129Z,MODERATE,other_weakness,CWE-200,GHSA-4qqq-9vqf-3h3f,web_http,2,2,2,1,1
+CVE-2024-21520,djangorestframework,2024-06-26T05:00:02.490Z,LOW,injection,CWE-79,GHSA-gw84-84pc-xp82,web_http,8,8,5,0,8
+CVE-2024-22190,gitpython,2024-01-11T01:23:17.944Z,HIGH,other_weakness,CWE-426,GHSA-2mqj-m65w-jghx,other,1,1,1,1,0
+CVE-2024-23334,aiohttp,2024-01-29T22:41:39.584Z,HIGH,path_resolution,CWE-22,GHSA-5h86-8mv2-jq9f,web_http,1,1,1,0,1
+CVE-2024-23829,aiohttp,2024-01-29T22:41:35.032Z,MODERATE,other_weakness,CWE-444,GHSA-8qpw-xqxj-h4r2,web_http,1,1,1,1,0
+CVE-2024-24680,django,2024-02-06T00:00:00.000Z,HIGH,resource_consumption,CWE-770,GHSA-xxj9-f6rv-m3x4 GHSA-xxj9-f6rv-m3x4 GHSA-xxj9-f6rv-m3x4,web_http,1,1,1,0,1
+CVE-2024-26164,mssql-django,2024-03-12T16:57:56.375Z,HIGH,other_weakness,CWE-20,GHSA-vmqv-47j8-gwv8,web_http,1,1,1,1,0
+CVE-2024-27306,aiohttp,2024-04-18T14:23:25.325Z,MODERATE,injection,CWE-79,GHSA-7gpw-8wmc-pm8g,web_http,1,1,1,0,1
+CVE-2024-27351,django,2024-03-15T00:00:00.000Z,MODERATE,resource_consumption,CWE-1333,GHSA-vm8q-m57g-pff3 GHSA-vm8q-m57g-pff3 GHSA-vm8q-m57g-pff3,web_http,1,1,1,1,0
+CVE-2024-30251,aiohttp,2024-05-02T13:55:06.135Z,HIGH,other_weakness,CWE-835,GHSA-5m98-qgg9-wh84,web_http,1,1,1,0,1
+CVE-2024-32879,social-auth-app-django,2024-04-24T19:42:14.642Z,MODERATE,path_resolution,CWE-178 CWE-303,GHSA-2gr8-3wc7-xhj3,web_http,5,5,4,4,1
+CVE-2024-33664,python-jose,2024-04-25T00:00:00.000Z,MODERATE,resource_consumption,CWE-400,GHSA-cjwg-qfpm-7377,other,4,4,1,0,4
+CVE-2024-34069,werkzeug,2024-05-06T14:44:38.780Z,HIGH,other_weakness,CWE-352,GHSA-2g68-c3qc-8985,web_http,5,5,4,1,4
+CVE-2024-35195,requests,2024-05-20T20:14:48.206Z,MODERATE,other_weakness,CWE-670,GHSA-9wx4-h78v-vm56,web_http,1,1,1,1,0
+CVE-2024-3572,scrapy,2024-04-16T00:00:14.499Z,HIGH,resource_consumption,CWE-409,GHSA-7j7m-v7m3-jqm7 GHSA-7j7m-v7m3-jqm7,web_http,2,2,2,1,1
+CVE-2024-3574,scrapy,2024-04-16T00:00:15.109Z,HIGH,other_weakness,CWE-200,GHSA-cw9j-q3vf-hrrv GHSA-cw9j-q3vf-hrrv,web_http,2,2,2,1,1
+CVE-2024-36039,pymysql,2024-05-21T00:00:00.000Z,CRITICAL,injection,CWE-89,GHSA-v9hf-5j83-6xpp,data,3,3,2,3,0
+CVE-2024-37568,authlib,2024-06-09T00:00:00.000Z,HIGH,access_control,CWE-284 CWE-327 CWE-347,GHSA-5357-c2jx-v7qh,web_http,1,1,1,0,1
+CVE-2024-3772,pydantic,2024-04-15T01:42:07.888Z,MODERATE,resource_consumption,CWE-1333,GHSA-mr82-8j83-vxmv GHSA-mr82-8j83-vxmv,other,1,1,1,1,0
+CVE-2024-38519,yt-dlp,2024-07-02T13:47:36.399Z,HIGH,other_weakness,CWE-434 CWE-669,GHSA-79w7-vh3h-8g4j,other,1,1,1,0,1
+CVE-2024-39317,wagtail,2024-07-11T15:23:22.307Z,HIGH,resource_consumption,CWE-1333,GHSA-jmp3-39vp-fwg8 GHSA-jmp3-39vp-fwg8 GHSA-jmp3-39vp-fwg8,web_http,3,3,2,3,0
+CVE-2024-41671,twisted,2024-07-29T14:37:08.484Z,MODERATE,other_weakness,CWE-444,GHSA-c8m8-j448-xjx7,other,1,1,1,1,0
+CVE-2024-41810,twisted,2024-07-29T15:41:40.289Z,MODERATE,injection,CWE-79,GHSA-cf56-g6w6-pqq2,other,1,1,1,0,1
+CVE-2024-42353,webob,2024-08-14T20:12:30.077Z,MODERATE,external_reference,CWE-601,GHSA-mg3v-6m49-jhp3,web_http,2,2,1,0,2
+CVE-2024-45231,django,2024-10-08T00:00:00.000Z,MODERATE,other_weakness,CWE-203 CWE-204,GHSA-rrqc-c2jx-6jgv GHSA-rrqc-c2jx-6jgv GHSA-rrqc-c2jx-6jgv,web_http,1,1,1,0,1
+CVE-2024-47081,requests,2025-06-09T17:57:47.731Z,MODERATE,access_control,CWE-522,GHSA-9hjg-9r4m-mvj7,web_http,3,3,2,3,0
+CVE-2024-47082,strawberry-graphql,2024-09-25T17:48:24.065Z,MODERATE,other_weakness,CWE-352,GHSA-79gp-q4wv-33fr,other,2,2,2,2,0
+CVE-2024-47874,starlette,2024-10-15T15:45:03.555Z,HIGH,resource_consumption,CWE-770,GHSA-f96h-pmfr-66vw,web_http,4,4,3,2,2
+CVE-2024-49766,werkzeug,2024-10-25T19:22:36.380Z,MODERATE,path_resolution,CWE-22,GHSA-f9vj-2wh5-fj8j,web_http,5,5,4,3,2
+CVE-2024-49768,waitress,2024-10-29T14:32:25.164Z,CRITICAL,other_weakness,CWE-367 CWE-444,GHSA-9298-4cf8-g4wj,web_http,3,3,2,1,2
+CVE-2024-49769,waitress,2024-10-29T14:18:40.951Z,HIGH,other_weakness,CWE-772,GHSA-3f84-rpwh-47g6,web_http,4,4,3,2,2
+CVE-2024-52304,aiohttp,2024-11-18T20:12:48.612Z,MODERATE,other_weakness,CWE-444,GHSA-8495-4g3g-x7pr,web_http,1,1,1,1,0
+CVE-2024-6221,flask-cors,2024-08-18T18:58:20.551Z,HIGH,access_control,CWE-284,GHSA-hxwh-jpp2-84pm,other,5,5,2,4,1
+CVE-2024-6345,setuptools,2024-07-15T00:00:14.545Z,HIGH,injection,CWE-94,GHSA-cx63-2mw6-8hw5,other,1,1,1,0,1
+CVE-2024-6827,gunicorn,2025-03-20T10:09:55.725Z,HIGH,other_weakness,CWE-444,GHSA-hc5x-x2vx-497g,web_http,5,5,3,1,4
+CVE-2024-6839,flask-cors,2025-03-20T10:09:42.595Z,MODERATE,path_resolution,CWE-41,GHSA-7rxf-gvfg-47g4,other,11,11,5,4,7
+CVE-2024-6844,flask-cors,2025-03-20T10:10:51.818Z,MODERATE,access_control,CWE-346,GHSA-8vgw-p6qm-5gr7,other,11,11,5,8,3
+CVE-2024-6866,flask-cors,2025-03-20T10:10:59.521Z,MODERATE,path_resolution,CWE-178,GHSA-43qf-4rqw-9q2g,other,11,11,5,8,3
+CVE-2025-13030,django-mdeditor,2026-04-30T05:00:05.820Z,LOW,access_control,CWE-306,GHSA-qp2c-xqv6-phh6,web_http,4,4,1,4,0
+CVE-2025-13372,django,2025-12-02T15:13:35.692Z,MODERATE,injection,CWE-89,GHSA-rqw2-ghq9-44m7 GHSA-rqw2-ghq9-44m7 GHSA-rqw2-ghq9-44m7,web_http,2,2,2,2,0
+CVE-2025-13473,django,2026-02-03T14:32:26.240Z,LOW,other_weakness,CWE-208,GHSA-2mcm-79hx-8fxw GHSA-2mcm-79hx-8fxw GHSA-2mcm-79hx-8fxw,web_http,2,2,2,0,2
+CVE-2025-14287,mlflow,2026-03-15T09:27:36.706Z,HIGH,injection,CWE-94,GHSA-xch3-2f9x-wh9f,other,1,1,1,0,1
+CVE-2025-14546,fastapi-sso,2025-12-19T05:00:02.151Z,MODERATE,access_control,CWE-285,GHSA-hp6r-r9vc-q8wx,other,3,3,1,1,2
+CVE-2025-14550,django,2026-02-03T14:38:15.875Z,LOW,resource_consumption,CWE-407,GHSA-33mw-q7rj-mjwj GHSA-33mw-q7rj-mjwj GHSA-33mw-q7rj-mjwj,web_http,2,2,2,0,2
+CVE-2025-15031,mlflow,2026-03-18T22:06:47.300Z,HIGH,path_resolution,CWE-22,GHSA-fhff-qmm8-h2fp,other,1,1,1,0,1
+CVE-2025-15036,mlflow,2026-03-30T01:16:06.400Z,CRITICAL,path_resolution,CWE-22 CWE-29,GHSA-vhcx-3pq2-4fvc,other,1,1,1,0,1
+CVE-2025-15379,mlflow,2026-03-30T07:16:57.610Z,CRITICAL,injection,CWE-77 CWE-78,GHSA-r23q-823p-vmf7,other,1,1,1,0,1
+CVE-2025-22151,strawberry-graphql,2025-01-09T18:51:18.221Z,LOW,other_weakness,CWE-351 CWE-843,GHSA-5xh2-23cc-5jc6,other,2,2,2,0,2
+CVE-2025-26699,django,2025-03-06T00:00:00.000Z,MODERATE,resource_consumption,CWE-770,GHSA-p3fp-8748-vqfq GHSA-p3fp-8748-vqfq GHSA-p3fp-8748-vqfq,web_http,1,1,1,0,1
+CVE-2025-32873,django,2025-05-08T00:00:00.000Z,MODERATE,resource_consumption,CWE-770,GHSA-8j24-cjrq-gr2m GHSA-8j24-cjrq-gr2m GHSA-8j24-cjrq-gr2m,web_http,1,1,1,1,0
+CVE-2025-32962,flask-appbuilder,2025-05-16T13:51:55.581Z,MODERATE,external_reference,CWE-601,GHSA-99pm-ch96-ccp2,web_http,1,1,1,0,1
+CVE-2025-43859,h11,2025-04-24T18:15:53.328Z,CRITICAL,other_weakness,CWE-444,GHSA-vqfr-h8mv-ghfj,web_http,6,6,2,5,1
+CVE-2025-47273,setuptools,2025-05-17T15:46:11.399Z,HIGH,path_resolution,CWE-22,GHSA-5rjg-fvgr-3xxf,other,1,1,1,0,1
+CVE-2025-47783,label-studio,2025-05-14T23:01:17.213Z,HIGH,injection,CWE-79,GHSA-8jhr-wpcm-hh4h,other,1,1,1,0,1
+CVE-2025-48383,django-select2,2025-05-27T15:03:10.062Z,HIGH,external_reference,CWE-402 CWE-918,GHSA-wjrh-hj83-3wh7,web_http,6,6,6,4,2
+CVE-2025-48432,django,2025-06-05T00:00:00.000Z,MODERATE,other_weakness,CWE-117,GHSA-7xr5-9hcq-chf9 GHSA-7xr5-9hcq-chf9 GHSA-7xr5-9hcq-chf9,web_http,2,2,2,2,0
+CVE-2025-50181,urllib3,2025-06-19T01:08:00.340Z,MODERATE,external_reference,CWE-601,GHSA-pq67-6m6q-mj2v,web_http,2,2,2,1,1
+CVE-2025-53365,mcp,2025-07-04T22:03:46.893Z,HIGH,other_weakness,CWE-248,GHSA-j975-95f5-7wqh,other,2,2,1,2,0
+CVE-2025-53366,mcp,2025-07-04T22:05:02.975Z,HIGH,other_weakness,CWE-248,GHSA-3qhf-m339-9g5v,other,2,2,1,2,0
+CVE-2025-53643,aiohttp,2025-07-14T20:17:18.247Z,LOW,other_weakness,CWE-444,GHSA-9548-qrrj-x5pj,web_http,2,2,2,1,1
+CVE-2025-54121,starlette,2025-07-21T20:06:03.818Z,MODERATE,resource_consumption,CWE-770,GHSA-2c2j-9gv5-cj73,web_http,6,6,4,5,1
+CVE-2025-57833,django,2025-09-03T00:00:00.000Z,HIGH,injection,CWE-89,GHSA-6w2r-r2m5-xq5w GHSA-6w2r-r2m5-xq5w GHSA-6w2r-r2m5-xq5w,web_http,3,3,3,3,0
+CVE-2025-58065,flask-appbuilder,2025-09-11T17:55:48.520Z,MODERATE,access_control,CWE-287,GHSA-765j-9r45-w2q2,web_http,1,1,1,0,1
+CVE-2025-58068,eventlet,2025-08-29T21:12:24.534Z,MODERATE,other_weakness,CWE-444,GHSA-hw6f-rjfj-j7j7,other,1,1,1,1,0
+CVE-2025-58755,monai,2025-09-08T23:35:41.506Z,HIGH,path_resolution,CWE-22,GHSA-x6ww-pf9m-m73m,other,1,1,1,0,1
+CVE-2025-58756,monai,2025-09-08T23:39:55.508Z,HIGH,other_weakness,CWE-502,GHSA-6vm5-6jv9-rjpj,other,1,1,1,0,1
+CVE-2025-59420,authlib,2025-09-22T17:28:53.869Z,HIGH,access_control,CWE-345 CWE-863,GHSA-9ggr-2464-2j32,web_http,7,7,6,3,4
+CVE-2025-59681,django,2025-10-01T00:00:00.000Z,HIGH,injection,CWE-89,GHSA-hpr9-3m2g-3j9p GHSA-hpr9-3m2g-3j9p GHSA-hpr9-3m2g-3j9p,web_http,2,2,2,2,0
+CVE-2025-61765,python-socketio,2025-10-06T16:04:22.559Z,MODERATE,other_weakness,CWE-502,GHSA-g8c6-8fjj-2r4m,web_http,1,1,1,1,0
+CVE-2025-61783,social-auth-app-django,2025-10-09T20:57:20.734Z,MODERATE,access_control,CWE-290 CWE-303,GHSA-wv4w-6qv2-qqfg,web_http,23,23,7,17,6
+CVE-2025-61920,authlib,2025-10-10T19:25:07.679Z,HIGH,resource_consumption,CWE-20 CWE-400 CWE-770,GHSA-pq5p-34cr-23v9,web_http,9,9,7,4,5
+CVE-2025-62706,authlib,2025-10-22T21:31:10.997Z,MODERATE,resource_consumption,CWE-400 CWE-770,GHSA-g7f3-828f-7h7m,web_http,9,9,7,4,5
+CVE-2025-64340,fastmcp,2026-04-03T15:16:13.930Z,MODERATE,injection,CWE-78,GHSA-m8x7-r2rg-vh5g,other,29,29,19,0,29
+CVE-2025-64458,django,2025-11-05T15:07:17.031Z,HIGH,resource_consumption,CWE-407,GHSA-qw25-v68c-qjf3 GHSA-qw25-v68c-qjf3 GHSA-qw25-v68c-qjf3,web_http,3,3,3,3,0
+CVE-2025-64459,django,2025-11-05T15:09:58.239Z,CRITICAL,injection,CWE-89,GHSA-frmv-pr5f-9mcr GHSA-frmv-pr5f-9mcr GHSA-frmv-pr5f-9mcr,web_http,3,3,3,3,0
+CVE-2025-64460,django,2025-12-02T15:15:34.451Z,MODERATE,resource_consumption,CWE-407,GHSA-vrcr-9hj9-jcg6 GHSA-vrcr-9hj9-jcg6 GHSA-vrcr-9hj9-jcg6,web_http,2,2,2,2,0
+CVE-2025-64481,datasette,2025-11-07T20:35:39.827Z,LOW,external_reference,CWE-601,GHSA-w832-gg5g-x44m GHSA-w832-gg5g-x44m,data,1,1,1,0,1
+CVE-2025-64512,pdfminer-six,2025-11-10T21:58:37.950Z,HIGH,other_weakness,CWE-502,GHSA-wf5f-4jwr-ppcp,parsing_serialization,3,3,3,1,2
+CVE-2025-64712,unstructured,2026-02-04T17:34:51.426Z,CRITICAL,path_resolution,CWE-22 CWE-73,GHSA-gm8q-m8mv-jj5m,other,1,1,1,0,1
+CVE-2025-65430,django-allauth,2025-12-15T00:00:00.000Z,MODERATE,other_weakness,CWE-613,GHSA-qhmc-3mvr-f2j4,web_http,2,2,2,0,2
+CVE-2025-65431,django-allauth,2025-12-15T00:00:00.000Z,MODERATE,access_control,CWE-287,GHSA-8m3c-c723-h4p4,web_http,14,14,10,0,14
+CVE-2025-66040,spotipy,2025-11-26T23:14:44.795Z,LOW,injection,CWE-79,GHSA-r77h-rpp9-w2xm,unclassified,4,4,3,1,3
+CVE-2025-66221,werkzeug,2025-11-29T02:28:34.524Z,MODERATE,path_resolution,CWE-67,GHSA-hgf8-39gv-g3f2,web_http,10,10,6,6,4
+CVE-2025-66416,mcp,2025-12-02T18:14:28.310Z,HIGH,access_control,CWE-350 CWE-1188,GHSA-9h52-p55h-vw2f,other,8,8,6,0,8
+CVE-2025-66418,urllib3,2025-12-05T16:02:15.271Z,HIGH,resource_consumption,CWE-770,GHSA-gm62-xv2j-4w53,web_http,2,2,2,1,1
+CVE-2025-66469,nicegui,2025-12-08T23:54:37.955Z,MODERATE,injection,CWE-79,GHSA-72qc-wxch-74mg,other,1,1,1,0,1
+CVE-2025-66470,nicegui,2025-12-09T00:11:14.690Z,MODERATE,injection,CWE-79,GHSA-2m4f-cg75-76w2,other,1,1,1,1,0
+CVE-2025-66471,urllib3,2025-12-05T16:06:08.531Z,HIGH,resource_consumption,CWE-409,GHSA-2xpw-w6gg-jr37,web_http,2,2,2,1,1
+CVE-2025-66645,nicegui,2025-12-09T21:41:32.049Z,HIGH,path_resolution,CWE-22,GHSA-hxp3-63hc-5366,other,1,1,1,0,1
+CVE-2025-67720,pyrofork,2025-12-11T01:25:46.459Z,MODERATE,path_resolution,CWE-22,GHSA-6h2f-wjhf-4wjx,other,1,1,1,0,1
+CVE-2025-68158,authlib,2026-01-08T17:58:17.724Z,MODERATE,other_weakness,CWE-352,GHSA-fg6f-75jq-6523,web_http,14,14,8,2,12
+CVE-2025-68480,marshmallow,2025-12-22T21:20:15.958Z,MODERATE,resource_consumption,CWE-405,GHSA-428g-f7cq-pgp5 GHSA-428g-f7cq-pgp5,other,7,7,7,2,5
+CVE-2025-68481,fastapi-users,2025-12-19T20:14:07.636Z,MODERATE,access_control,CWE-285 CWE-352,GHSA-5j53-63w8-8625,web_http,11,11,5,0,11
+CVE-2025-68616,weasyprint,2026-01-19T15:20:23.702Z,HIGH,external_reference,CWE-601 CWE-918,GHSA-983w-rhvv-gwmv,web_http,11,11,8,9,2
+CVE-2025-69223,aiohttp,2026-01-05T22:00:17.715Z,HIGH,resource_consumption,CWE-409 CWE-770,GHSA-6mq8-rvhq-8wgg,web_http,7,7,4,5,2
+CVE-2025-69225,aiohttp,2026-01-05T23:16:19.158Z,LOW,other_weakness,CWE-444,GHSA-mqqc-3gqh-h2x8,web_http,7,7,4,0,7
+CVE-2025-69226,aiohttp,2026-01-05T22:52:38.467Z,LOW,path_resolution,CWE-22 CWE-202,GHSA-54jq-c3m8-4m76,web_http,7,7,4,0,7
+CVE-2025-69227,aiohttp,2026-01-05T23:19:31.396Z,MODERATE,other_weakness,CWE-835,GHSA-jj3x-wxrx-4x23,web_http,7,7,4,0,7
+CVE-2025-69228,aiohttp,2026-01-05T23:30:33.440Z,MODERATE,resource_consumption,CWE-770,GHSA-6jhg-hg63-jvvf,web_http,7,7,4,0,7
+CVE-2025-69229,aiohttp,2026-01-05T23:37:52.955Z,MODERATE,resource_consumption,CWE-770,GHSA-g84x-mcqj-x9qq,web_http,7,7,4,5,2
+CVE-2025-69230,aiohttp,2026-01-05T23:47:38.873Z,LOW,resource_consumption,CWE-779,GHSA-fh55-r93g-j68g,web_http,5,5,2,4,1
+CVE-2025-69534,markdown,2026-03-05T00:00:00.000Z,MODERATE,resource_consumption,CWE-248 CWE-400,GHSA-5wmx-573v-2qwq,web_http,2,2,2,2,0
+CVE-2026-0596,mlflow,2026-03-31T14:25:27.716Z,CRITICAL,injection,CWE-78,GHSA-rvhj-8chj-8v3c,other,1,1,1,0,1
+CVE-2026-105782,scrapy,2026-10-05T23:08:55.749Z,HIGH,external_reference,CWE-470,GHSA-cwxj-rr6w-m6w7,web_http,4,4,4,2,2
+CVE-2026-10803,mlflow,2026-06-04T11:45:10.363Z,LOW,other_weakness,CWE-327,GHSA-5qmp-p3c4-72qj,other,1,1,1,0,1
+CVE-2026-1287,django,2026-02-03T14:36:03.630Z,HIGH,injection,CWE-89,GHSA-gvg8-93h5-g6qq GHSA-gvg8-93h5-g6qq GHSA-gvg8-93h5-g6qq,web_http,2,2,2,2,0
+CVE-2026-1312,django,2026-02-03T14:36:23.257Z,MODERATE,injection,CWE-89,GHSA-6426-9fv3-65x8 GHSA-6426-9fv3-65x8 GHSA-6426-9fv3-65x8,web_http,2,2,2,2,0
+CVE-2026-2033,mlflow,2026-02-20T22:12:06.040Z,HIGH,path_resolution,CWE-22,GHSA-q2r8-vmq7-fpx2,other,1,1,1,1,0
+CVE-2026-21441,urllib3,2026-01-07T22:09:01.936Z,HIGH,resource_consumption,CWE-409,GHSA-38jv-5279-wg99,web_http,2,2,2,1,1
+CVE-2026-21851,monai,2026-01-07T22:27:19.410Z,MODERATE,path_resolution,CWE-22,GHSA-9rg3-9pvr-6p27,other,1,1,1,0,1
+CVE-2026-21860,werkzeug,2026-01-08T18:34:05.390Z,MODERATE,path_resolution,CWE-67,GHSA-87hc-h4r5-73f7,web_http,10,10,6,6,4
+CVE-2026-21871,nicegui,2026-01-08T09:49:55.136Z,MODERATE,injection,CWE-79,GHSA-7grm-h62g-5m97,other,1,1,1,0,1
+CVE-2026-21872,nicegui,2026-01-08T09:50:02.801Z,MODERATE,injection,CWE-79,GHSA-m7j5-rq9j-6jj9,other,1,1,1,0,1
+CVE-2026-21873,nicegui,2026-01-08T09:50:23.361Z,HIGH,injection,CWE-79,GHSA-mhpg-c27v-6mxr,other,1,1,1,0,1
+CVE-2026-21874,nicegui,2026-01-08T09:50:47.247Z,MODERATE,other_weakness,CWE-772,GHSA-mp55-g7pj-rvm2,other,1,1,1,1,0
+CVE-2026-21892,parsl,2026-01-08T14:02:15.819Z,MODERATE,injection,CWE-89,GHSA-f2mf-q878-gh58,other,1,1,1,0,1
+CVE-2026-22815,aiohttp,2026-04-01T20:08:08.800Z,MODERATE,resource_consumption,CWE-400 CWE-770,GHSA-w2fm-2cpv-w7v5,web_http,7,7,4,5,2
+CVE-2026-23996,fastapi-api-key,2026-01-21T22:29:24.107Z,LOW,other_weakness,CWE-208,GHSA-95c6-p277-p87g,web_http,1,1,1,0,1
+CVE-2026-24123,bentoml,2026-01-26T22:14:39.709Z,HIGH,path_resolution,CWE-22,GHSA-6r62-w2q3-48hf,other,1,1,1,0,1
+CVE-2026-24486,python-multipart,2026-01-27T00:34:06.229Z,HIGH,path_resolution,CWE-22,GHSA-wp53-j4wj-2cfg,web_http,14,14,2,0,14
+CVE-2026-2472,google-cloud-aiplatform,2026-02-20T19:29:12.162Z,HIGH,injection,CWE-79,GHSA-qv8j-hgpc-vrq8,other,2,2,2,0,2
+CVE-2026-25478,litestar,2026-02-09T18:46:56.445Z,HIGH,access_control,CWE-942,GHSA-2p2x-hpg8-cqp2,web_http,2,2,1,2,0
+CVE-2026-25479,litestar,2026-02-09T18:48:19.971Z,MODERATE,other_weakness,CWE-185,GHSA-93ph-p7v4-hwh4,web_http,2,2,1,2,0
+CVE-2026-25480,litestar,2026-02-09T18:49:34.305Z,MODERATE,other_weakness,CWE-20 CWE-176,GHSA-vxqx-rh46-q2pg,web_http,2,2,1,0,2
+CVE-2026-25516,nicegui,2026-02-06T21:12:19.501Z,MODERATE,injection,CWE-79,GHSA-v82v-c5x8-w282,other,1,1,1,1,0
+CVE-2026-25517,wagtail,2026-02-04T20:48:19.160Z,MODERATE,access_control,CWE-862,GHSA-4qvv-g3vr-m348 GHSA-4qvv-g3vr-m348 GHSA-4qvv-g3vr-m348 GHSA-4qvv-g3vr-m348 GHSA-4qvv-g3vr-m348,web_http,9,9,8,9,0
+CVE-2026-25645,requests,2026-03-25T17:02:48.402Z,MODERATE,other_weakness,CWE-377,GHSA-gc5v-m9x4-r6x2,web_http,6,6,4,3,3
+CVE-2026-25673,django,2026-03-03T14:28:28.601Z,HIGH,resource_consumption,CWE-400 CWE-770,GHSA-8p8v-wh79-9r56 GHSA-8p8v-wh79-9r56 GHSA-8p8v-wh79-9r56,web_http,3,3,3,2,1
+CVE-2026-25674,django,2026-03-03T14:28:37.751Z,LOW,other_weakness,CWE-362,GHSA-mjgh-79qc-68w3 GHSA-mjgh-79qc-68w3 GHSA-mjgh-79qc-68w3,web_http,3,3,3,3,0
+CVE-2026-2614,mlflow,2026-05-11T19:02:46.025Z,HIGH,path_resolution,CWE-22,GHSA-42h5-h8qh-vv9v,other,1,1,1,0,1
+CVE-2026-26209,cbor2,2026-03-23T18:53:10.268Z,HIGH,other_weakness,CWE-674,GHSA-3c37-wwvx-h642,other,2,2,2,2,0
+CVE-2026-26331,yt-dlp,2026-02-24T02:23:40.858Z,HIGH,injection,CWE-78,GHSA-g3gw-q23r-pgqm,other,3,3,3,1,2
+CVE-2026-27124,fastmcp,2026-04-03T15:22:17.028Z,HIGH,external_reference,CWE-441,GHSA-rww4-4w9c-7733,other,7,7,4,0,7
+CVE-2026-27156,nicegui,2026-02-24T17:00:21.628Z,MODERATE,injection,CWE-79,GHSA-78qv-3mpx-9cqq,other,1,1,1,1,0
+CVE-2026-27167,gradio,2026-02-27T21:40:57.917Z,LOW,access_control,CWE-522 CWE-798,GHSA-h3h8-3v2v-rg7m,other,3,3,2,0,3
+CVE-2026-27194,dtale,2026-02-21T04:25:38.628Z,HIGH,injection,CWE-74,GHSA-c87c-78rc-vmv2,other,1,1,1,1,0
+CVE-2026-27199,werkzeug,2026-02-21T05:15:53.335Z,MODERATE,path_resolution,CWE-67,GHSA-29vq-49wr-vm6x,web_http,12,12,7,8,4
+CVE-2026-27205,flask,2026-02-21T05:21:17.214Z,LOW,other_weakness,CWE-524,GHSA-68rp-wp8r-4726,web_http,8,8,4,8,0
+CVE-2026-27641,flask-reuploaded,2026-02-25T03:54:54.391Z,CRITICAL,injection,CWE-22 CWE-1336,GHSA-65mp-fq8v-56jr,web_http,4,4,3,3,1
+CVE-2026-27893,vllm,2026-03-26T23:56:53.579Z,HIGH,other_weakness,CWE-693,GHSA-7972-pg2x-xr59,other,1,1,1,1,0
+CVE-2026-27905,bentoml,2026-03-03T22:45:40.434Z,HIGH,path_resolution,CWE-22 CWE-59,GHSA-m6w7-qv66-g3mf,other,1,1,1,0,1
+CVE-2026-27932,joserfc,2026-03-03T22:48:21.306Z,HIGH,resource_consumption,CWE-770,GHSA-w5r5-m38g-f9f9,web_http,1,1,1,1,0
+CVE-2026-27962,authlib,2026-03-16T17:34:38.946Z,CRITICAL,other_weakness,CWE-347,GHSA-wvwj-cvrp-7pv5,web_http,21,21,11,9,12
+CVE-2026-27982,django-allauth,2026-03-05T05:31:25.711Z,MODERATE,external_reference,CWE-601,GHSA-2jpr-83rg-v67j,web_http,7,7,7,0,7
+CVE-2026-28222,wagtail,2026-03-05T18:58:20.719Z,MODERATE,injection,CWE-79,GHSA-p5cm-246w-84jm GHSA-p5cm-246w-84jm GHSA-p5cm-246w-84jm GHSA-p5cm-246w-84jm,web_http,11,11,9,0,11
+CVE-2026-28348,lxml-html-clean,2026-03-05T19:49:26.385Z,MODERATE,other_weakness,CWE-116,GHSA-hw26-mmpg-fqfg,other,4,4,2,2,2
+CVE-2026-28350,lxml-html-clean,2026-03-05T19:49:55.662Z,MODERATE,other_weakness,CWE-116,GHSA-xvp8-3mhv-424c,other,4,4,2,2,2
+CVE-2026-28414,gradio,2026-02-27T21:43:28.453Z,HIGH,path_resolution,CWE-22 CWE-36,GHSA-39mp-8hj3-5c49,other,3,3,2,2,1
+CVE-2026-28415,gradio,2026-02-27T21:44:51.956Z,MODERATE,external_reference,CWE-200 CWE-284 CWE-330 CWE-601,GHSA-pfjf-5gxr-995x,other,3,3,2,0,3
+CVE-2026-28416,gradio,2026-02-27T21:47:04.975Z,HIGH,external_reference,CWE-918,GHSA-jmh7-g254-2cq9,other,3,3,2,2,1
+CVE-2026-28490,authlib,2026-03-16T17:37:57.425Z,HIGH,other_weakness,CWE-203 CWE-327,GHSA-7432-952r-cw78,web_http,21,21,11,9,12
+CVE-2026-28498,authlib,2026-03-16T18:03:28.821Z,HIGH,other_weakness,CWE-354 CWE-573,GHSA-m344-f55w-2m6j,web_http,21,21,11,5,16
+CVE-2026-28684,python-dotenv,2026-04-20T16:25:12.302Z,MODERATE,path_resolution,CWE-59 CWE-61,GHSA-mf9w-mj56-hr94,web_http,13,13,4,0,13
+CVE-2026-28802,authlib,2026-03-06T06:44:26.402Z,HIGH,other_weakness,CWE-347,GHSA-7wc2-qxgw-g8gg,web_http,9,9,2,3,6
+CVE-2026-31958,tornado,2026-03-11T19:27:23.380Z,HIGH,resource_consumption,CWE-400,GHSA-qjxf-f2mg-c6mc,other,2,2,2,0,2
+CVE-2026-32597,pyjwt,2026-03-12T21:41:50.427Z,HIGH,access_control,CWE-345 CWE-863,GHSA-752w-5fwx-jx9f,other,14,14,4,5,9
+CVE-2026-32871,fastmcp,2026-04-02T14:52:39.978Z,CRITICAL,external_reference,CWE-918,GHSA-vv7q-7jx5-f767,other,18,18,10,0,18
+CVE-2026-33033,django,2026-04-07T14:22:48.624Z,MODERATE,resource_consumption,CWE-407,GHSA-5mf9-h53q-7mhq GHSA-5mf9-h53q-7mhq GHSA-5mf9-h53q-7mhq,web_http,4,4,4,4,0
+CVE-2026-33034,django,2026-04-07T14:22:59.942Z,HIGH,resource_consumption,CWE-770,GHSA-933h-hp56-hf7m GHSA-933h-hp56-hf7m GHSA-933h-hp56-hf7m,web_http,4,4,4,4,0
+CVE-2026-33054,mesop,2026-03-20T06:57:35.948Z,CRITICAL,path_resolution,CWE-22,GHSA-8qvf-mr4w-9x2c,other,1,1,1,0,1
+CVE-2026-33079,mistune,2026-05-06T17:25:09.026Z,HIGH,resource_consumption,CWE-1333,GHSA-8mp2-v27r-99xp,web_http,5,5,3,2,3
+CVE-2026-33154,dynaconf,2026-03-20T20:22:59.090Z,HIGH,injection,CWE-78 CWE-94 CWE-1336,GHSA-pxrr-hq57-q35p,web_http,1,1,1,1,0
+CVE-2026-33155,deepdiff,2026-03-20T20:25:53.405Z,HIGH,resource_consumption,CWE-400 CWE-770,GHSA-54jj-px8x-5w5q,other,2,2,2,0,2
+CVE-2026-33332,nicegui,2026-03-24T19:20:53.386Z,MODERATE,resource_consumption,CWE-20 CWE-770,GHSA-w5g8-5849-vj76,other,2,2,2,1,1
+CVE-2026-33718,openhands-ai,2026-03-27T00:12:24.752Z,HIGH,injection,CWE-78,GHSA-7h8w-hj9j-8rjw,other,1,1,1,0,1
+CVE-2026-33744,bentoml,2026-03-27T00:45:08.108Z,HIGH,injection,CWE-94,GHSA-jfjg-vc52-wqvf,other,1,1,1,0,1
+CVE-2026-33752,curl-cffi,2026-04-06T15:01:44.844Z,HIGH,external_reference,CWE-918,GHSA-qw2m-4pqf-rmpp,other,9,9,3,8,1
+CVE-2026-34231,slippers,2026-03-31T15:33:17.644Z,MODERATE,injection,CWE-79,GHSA-w7rv-gfp4-j9j3,web_http,4,4,1,0,4
+CVE-2026-34513,aiohttp,2026-04-01T20:06:13.718Z,LOW,resource_consumption,CWE-770,GHSA-hcc4-c3v8-rx92,web_http,7,7,4,5,2
+CVE-2026-34514,aiohttp,2026-04-01T20:09:50.936Z,LOW,injection,CWE-113,GHSA-2vrm-gr82-f7m5,web_http,7,7,4,5,2
+CVE-2026-34516,aiohttp,2026-04-01T20:13:04.893Z,MODERATE,resource_consumption,CWE-770,GHSA-m5qp-6w8w-w647,web_http,7,7,4,1,6
+CVE-2026-34517,aiohttp,2026-04-01T20:14:15.830Z,LOW,resource_consumption,CWE-770,GHSA-3wq7-rqq7-wx6j,web_http,7,7,4,0,7
+CVE-2026-34518,aiohttp,2026-04-01T20:15:22.426Z,LOW,other_weakness,CWE-200,GHSA-966j-vmvw-g2g9,web_http,7,7,4,5,2
+CVE-2026-34519,aiohttp,2026-04-01T20:26:25.553Z,LOW,injection,CWE-113,GHSA-mwh4-6h8g-pg8w,web_http,6,6,3,0,6
+CVE-2026-34520,aiohttp,2026-04-01T20:27:48.350Z,LOW,injection,CWE-113,GHSA-63hf-3vf5-4wqf,web_http,7,7,4,5,2
+CVE-2026-34531,flask-httpauth,2026-04-01T20:44:10.740Z,MODERATE,access_control,CWE-287,GHSA-p44q-vqpr-4xmg,web_http,9,9,4,1,8
+CVE-2026-34755,vllm,2026-04-06T15:38:53.201Z,MODERATE,resource_consumption,CWE-770,GHSA-pq5c-rjhq-qp7p,other,1,1,1,0,1
+CVE-2026-34756,vllm,2026-04-06T15:40:03.448Z,MODERATE,resource_consumption,CWE-770,GHSA-3mwp-wvh9-7528,other,1,1,1,1,0
+CVE-2026-34993,aiohttp,2026-06-02T18:29:15.847Z,MODERATE,other_weakness,CWE-502,GHSA-jg22-mg44-37j8,web_http,8,8,5,0,8
+CVE-2026-35043,bentoml,2026-04-06T17:10:24.466Z,HIGH,injection,CWE-78,GHSA-fgv4-6jr3-jgfw,other,1,1,1,0,1
+CVE-2026-35044,bentoml,2026-04-06T17:13:43.133Z,HIGH,injection,CWE-1336,GHSA-v959-cwq9-7hr6,other,1,1,1,0,1
+CVE-2026-35052,dtale,2026-04-06T17:32:28.227Z,MODERATE,injection,CWE-79,GHSA-436g-fhfc-9g5w,other,1,1,1,0,1
+CVE-2026-35167,kedro,2026-04-06T17:43:21.922Z,HIGH,path_resolution,CWE-22,GHSA-6326-w46w-ppjw,other,1,1,1,1,0
+CVE-2026-35171,kedro,2026-04-06T17:45:45.664Z,CRITICAL,injection,CWE-94 CWE-502,GHSA-9cqf-439c-j96r,other,1,1,1,1,0
+CVE-2026-35192,django,2026-05-05T14:50:29.984Z,LOW,access_control,CWE-539,GHSA-7h2m-m8vj-598h GHSA-7h2m-m8vj-598h,web_http,3,3,3,3,0
+CVE-2026-35193,django,2026-06-03T13:16:38.456Z,LOW,other_weakness,CWE-524,GHSA-qpc8-7fxc-cm4p GHSA-qpc8-7fxc-cm4p,web_http,4,4,4,1,3
+CVE-2026-35523,strawberry-graphql,2026-04-07T15:58:17.694Z,HIGH,access_control,CWE-306,GHSA-vpwc-v33q-mq89,other,6,6,6,3,3
+CVE-2026-3902,django,2026-04-07T14:22:07.190Z,HIGH,access_control,CWE-290,GHSA-mvfq-ggxm-9mc5 GHSA-mvfq-ggxm-9mc5 GHSA-mvfq-ggxm-9mc5,web_http,4,4,4,0,4
+CVE-2026-39413,lightrag-hku,2026-04-08T19:41:23.909Z,MODERATE,other_weakness,CWE-347,GHSA-8ffj-4hx4-9pgf,other,1,1,1,0,1
+CVE-2026-39844,nicegui,2026-04-08T20:13:31.935Z,MODERATE,path_resolution,CWE-22,GHSA-w8wv-vfpc-hw2w,other,3,3,3,1,2
+CVE-2026-39987,marimo,2026-04-09T17:16:55.639Z,CRITICAL,access_control,CWE-306,GHSA-2679-6mx9-h9xc,web_http,1,1,1,0,1
+CVE-2026-40086,rembg,2026-04-10T16:16:28.850Z,MODERATE,path_resolution,CWE-22 CWE-73,GHSA-3wqj-33cg-xc48,other,2,2,2,1,1
+CVE-2026-40110,jupyter-server,2026-05-05T21:29:31.323Z,HIGH,other_weakness,CWE-625 CWE-777,GHSA-24qx-w28j-9m6p,other,3,3,2,0,3
+CVE-2026-40347,python-multipart,2026-04-17T23:56:50.777Z,MODERATE,resource_consumption,CWE-400 CWE-834,GHSA-mj87-hwqh-73pj,web_http,22,22,4,16,6
+CVE-2026-40491,gdown,2026-04-18T01:36:47.659Z,MODERATE,path_resolution,CWE-22,GHSA-76hw-p97h-883f,other,3,3,1,1,2
+CVE-2026-40606,mitmproxy,2026-04-21T17:43:21.041Z,MODERATE,injection,CWE-90,GHSA-527g-3w9m-29hv,web_http,5,5,3,2,3
+CVE-2026-40610,bentoml,2026-05-22T19:47:51.660Z,MODERATE,path_resolution,CWE-59,GHSA-mcfx-4vc6-qgxv,other,1,1,1,0,1
+CVE-2026-41205,mako,2026-04-23T18:52:24.194Z,HIGH,path_resolution,CWE-22,GHSA-v92g-xgxw-vvmm,web_http,10,10,3,3,7
+CVE-2026-4137,mlflow,2026-05-18T20:26:23.104Z,HIGH,other_weakness,CWE-378,GHSA-f2m9-wcf4-cwwx,other,1,1,1,0,1
+CVE-2026-41425,authlib,2026-04-24T19:14:37.904Z,MODERATE,other_weakness,CWE-352,GHSA-jj8c-mmj3-mmgv,web_http,26,26,13,4,22
+CVE-2026-41479,authlib,2026-06-22T20:35:13.699Z,MODERATE,external_reference,CWE-601,GHSA-w8p2-r796-3vmq GHSA-w8p2-r796-3vmq,web_http,22,22,10,0,22
+CVE-2026-42304,twisted,2026-05-13T20:20:29.149Z,HIGH,resource_consumption,CWE-400 CWE-407,GHSA-grgv-6hw6-v9g4,other,8,8,3,0,8
+CVE-2026-42561,python-multipart,2026-05-13T20:55:11.767Z,HIGH,resource_consumption,CWE-770,GHSA-pp6c-gr5w-3c5g,web_http,23,23,5,17,6
+CVE-2026-4277,django,2026-04-07T14:22:25.547Z,LOW,access_control,CWE-862,GHSA-pwjp-ccjc-ghwg GHSA-pwjp-ccjc-ghwg GHSA-pwjp-ccjc-ghwg,web_http,4,4,4,0,4
+CVE-2026-42874,microdot,2026-05-11T19:04:26.708Z,LOW,injection,CWE-113,GHSA-7wc8-wvc4-m498,web_http,1,1,1,0,1
+CVE-2026-4292,django,2026-04-07T14:22:38.254Z,LOW,access_control,CWE-862,GHSA-mmwr-2jhp-mc7j GHSA-mmwr-2jhp-mc7j GHSA-mmwr-2jhp-mc7j,web_http,4,4,4,4,0
+CVE-2026-44307,mako,2026-05-12T21:53:52.826Z,HIGH,path_resolution,CWE-22,GHSA-2h4p-vjrc-8xpq,web_http,10,10,3,0,10
+CVE-2026-44346,bentoml,2026-05-27T17:22:47.101Z,HIGH,injection,CWE-78 CWE-94,GHSA-w2pm-x38x-jp44,other,1,1,1,0,1
+CVE-2026-44681,authlib,2026-05-27T19:20:44.122Z,MODERATE,external_reference,CWE-601 CWE-863,GHSA-r95x-qfjj-fjj2 GHSA-r95x-qfjj-fjj2,web_http,27,27,14,0,27
+CVE-2026-44716,pipecat-ai,2026-06-09T23:07:25.868Z,HIGH,path_resolution,CWE-22,GHSA-3363-2ph6-35wh,other,2,2,1,0,2
+CVE-2026-44889,webob,2026-06-22T21:30:11.789Z,MODERATE,external_reference,CWE-601,GHSA-fh3h-vg37-cc95,web_http,5,5,2,0,5
+CVE-2026-44896,mistune,2026-05-26T20:33:38.696Z,MODERATE,injection,CWE-79,GHSA-58cw-g322-p94v,web_http,5,5,3,0,5
+CVE-2026-44897,mistune,2026-05-26T20:40:42.290Z,MODERATE,injection,CWE-79,GHSA-v87v-83h2-53w7,web_http,5,5,3,0,5
+CVE-2026-44898,mistune,2026-05-26T20:41:53.805Z,MODERATE,injection,CWE-79,GHSA-6269-cqxg-mhhv,web_http,2,2,1,0,2
+CVE-2026-44899,mistune,2026-05-26T20:36:40.461Z,MODERATE,injection,CWE-79,GHSA-ccfx-mfmx-2fx9,web_http,2,2,1,0,2
+CVE-2026-45309,asyncssh,2026-07-17T18:40:02.428Z,MODERATE,path_resolution,CWE-22,GHSA-g794-3fmp-753h,other,1,1,1,0,1
+CVE-2026-45553,nicegui,2026-06-02T15:34:39.897Z,HIGH,other_weakness,CWE-200,GHSA-jfrm-rx66-g536,other,3,3,3,0,3
+CVE-2026-45554,nicegui,2026-06-02T15:35:07.125Z,MODERATE,resource_consumption,CWE-248 CWE-770,GHSA-pq7c-x8g4-rvp6,other,3,3,3,3,0
+CVE-2026-46432,lmdeploy,2026-06-09T23:05:38.876Z,HIGH,injection,CWE-94,GHSA-m549-qq94-fvhg,other,2,2,2,1,1
+CVE-2026-46645,sqladmin,2026-06-10T22:23:57.397Z,MODERATE,access_control,CWE-862,GHSA-54mc-gghv-4cfj,web_http,14,14,8,12,2
+CVE-2026-47265,aiohttp,2026-06-02T18:32:50.926Z,MODERATE,access_control,CWE-346,GHSA-hg6j-4rv6-33pg,web_http,8,8,5,5,3
+CVE-2026-47706,strawberry-graphql,2026-06-04T14:06:48.220Z,MODERATE,resource_consumption,CWE-400 CWE-674,GHSA-qfwv-87qj-98xq,other,7,7,7,0,7
+CVE-2026-47707,strawberry-graphql,2026-06-04T14:12:49.083Z,MODERATE,resource_consumption,CWE-400,GHSA-fr49-mhgj-crfc,other,7,7,7,0,7
+CVE-2026-48060,litestar,2026-07-28T19:02:40.207Z,HIGH,injection,CWE-79,GHSA-542p-wvx7-72m4,web_http,5,5,4,0,5
+CVE-2026-48061,litestar,2026-08-03T20:47:34.673Z,MODERATE,other_weakness,CWE-348 CWE-807,GHSA-3qmc-cj7q-62hv,web_http,5,5,4,3,2
+CVE-2026-48522,pyjwt,2026-05-28T15:00:30.186Z,MODERATE,external_reference,CWE-441 CWE-918,GHSA-993g-76c3-p5m4,other,16,16,5,1,15
+CVE-2026-48523,pyjwt,2026-05-28T15:10:19.141Z,MODERATE,other_weakness,CWE-347,GHSA-jq35-7prp-9v3f,other,15,15,4,4,11
+CVE-2026-48524,pyjwt,2026-05-28T15:07:35.162Z,LOW,other_weakness,CWE-460 CWE-755,GHSA-fhv5-28vv-h8m8,other,16,16,5,1,15
+CVE-2026-48525,pyjwt,2026-05-28T15:11:12.483Z,MODERATE,resource_consumption,CWE-400,GHSA-w7vc-732c-9m39,other,15,15,4,4,11
+CVE-2026-48526,pyjwt,2026-05-28T15:09:09.258Z,HIGH,access_control,CWE-287 CWE-347,GHSA-xgmm-8j9v-c9wx,other,16,16,5,5,11
+CVE-2026-48587,django,2026-06-03T13:16:47.811Z,LOW,other_weakness,CWE-1023,GHSA-923m-gv2p-w5qp GHSA-923m-gv2p-w5qp,web_http,9,9,8,1,8
+CVE-2026-48710,starlette,2026-05-26T21:54:54.393Z,MODERATE,other_weakness,CWE-444 CWE-1289,GHSA-86qp-5c8j-p5mr,web_http,20,20,10,18,2
+CVE-2026-5766,django,2026-05-05T14:49:19.715Z,MODERATE,other_weakness,CWE-130,GHSA-w26r-rmm8-9c29 GHSA-w26r-rmm8-9c29,web_http,3,3,3,3,0
+CVE-2026-6873,django,2026-06-03T13:16:03.924Z,LOW,other_weakness,CWE-347,GHSA-h7pc-vwp9-298g GHSA-h7pc-vwp9-298g,web_http,9,9,8,0,9
+CVE-2026-6907,django,2026-05-05T14:50:02.594Z,LOW,other_weakness,CWE-524,GHSA-5hrc-gvxj-w55p GHSA-5hrc-gvxj-w55p,web_http,3,3,3,1,2
+CVE-2026-70646,aiosend,2026-08-06T14:38:52.556Z,HIGH,resource_consumption,CWE-400,GHSA-7m8f-hgjq-8gc9,other,2,2,2,0,2
+CVE-2026-7597,mem0ai,2026-05-01T21:15:11.399Z,LOW,other_weakness,CWE-20,GHSA-xqxw-r767-67m7,unclassified,3,3,3,0,3
+CVE-2026-7666,django,2026-06-03T13:16:15.446Z,LOW,other_weakness,CWE-319,GHSA-mm6v-q8q9-pgcf GHSA-mm6v-q8q9-pgcf,web_http,4,4,4,3,1
+CVE-2026-8404,django,2026-06-03T13:16:29.593Z,LOW,path_resolution,CWE-178,GHSA-8cjm-8mp7-r2xf GHSA-8cjm-8mp7-r2xf,web_http,9,9,8,1,8

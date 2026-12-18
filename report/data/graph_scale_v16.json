@@ -1,0 +1,41 @@
+{
+ "environment": {
+  "median": 43576.0,
+  "p25": 29914.0,
+  "p75": 68973.0,
+  "n": 1270
+ },
+ "vulnerable_package": {
+  "median": 1252.0,
+  "p25": 186.0,
+  "p75": 1476.0,
+  "n": 1239
+ },
+ "application": {
+  "median": 274.0,
+  "p25": 133.0,
+  "p75": 703.0,
+  "n": 1270
+ },
+ "entry_points": {
+  "median": 61.0,
+  "p25": 24.0,
+  "p75": 122.0,
+  "n": 1270
+ },
+ "path": {
+  "median": 8.0,
+  "p25": 4.0,
+  "p75": 15.0,
+  "n": 480
+ },
+ "targets": {
+  "median": 1.0,
+  "p25": 1.0,
+  "p75": 2.0,
+  "n": 1270
+ },
+ "application_share_median": 0.007231280843804256,
+ "target_share_median": 2.9442072721919622e-05,
+ "vulnerable_package_missing": 31
+}

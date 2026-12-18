@@ -1,0 +1,1 @@
+{"label": "nvidia-ml-py 58907de3", "peak_gib": 0.06, "roots": {"example": {"built": false, "key": "3af2c4f70cf648daa250847c080e2582f8d010c4de716c1c15ff9cfd142a3e2b", "seconds": 0.01}, "pynvml": {"built": true, "key": "5d54e46383c5e094b352a3287d584bd2dcbeb553a9efbff10c7c29ce61ff79de", "seconds": 0.94}}, "seconds": 1.6, "status": "DONE"}

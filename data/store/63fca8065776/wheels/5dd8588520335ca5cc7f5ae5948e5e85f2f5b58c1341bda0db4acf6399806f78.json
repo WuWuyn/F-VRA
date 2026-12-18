@@ -1,0 +1,1 @@
+{"label": "aws-secretsmanager-caching 5dd85885", "peak_gib": 0.05, "roots": {"aws_secretsmanager_caching": {"built": true, "key": "8a8815473e75c74f464a5c35b14560920b276658a26209948cf8a2ed4010376c", "seconds": 0.09}}, "seconds": 0.7, "status": "DONE"}

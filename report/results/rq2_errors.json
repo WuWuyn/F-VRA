@@ -1,0 +1,196 @@
+{
+ "queries": 1236,
+ "reachable": 457,
+ "choices": {
+  "Changed by the fix": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 15,
+    "gained: E3 non-reference function reached | unreachable": 33,
+    "kept negative, hit | reachable": 196,
+    "kept negative, hit | unreachable": 709,
+    "kept negative, miss | reachable": 5,
+    "kept negative, miss | unreachable": 8,
+    "kept negative, targets not installed | reachable": 12,
+    "kept negative, targets not installed | unreachable": 13,
+    "kept positive, other function | reachable": 3,
+    "kept positive, same function | reachable": 218,
+    "kept positive, same function | unreachable": 15,
+    "lost: E1 targets not installed | reachable": 6,
+    "lost: E1 targets not installed | unreachable": 1,
+    "lost: E2b no reference function | reachable": 2
+   },
+   "gained_location": {
+    "other module | FP": 22,
+    "other module | TP": 5,
+    "same class as a reference function | FP": 9,
+    "same class as a reference function | TP": 9,
+    "same module | FP": 2,
+    "same module | TP": 1
+   }
+  },
+  "Patch present, top 1": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 1,
+    "gained: E3 non-reference function reached | unreachable": 7,
+    "kept negative, hit | reachable": 127,
+    "kept negative, hit | unreachable": 463,
+    "kept negative, miss | reachable": 88,
+    "kept negative, miss | unreachable": 252,
+    "kept negative, targets not installed | reachable": 12,
+    "kept negative, targets not installed | unreachable": 41,
+    "kept positive, other function | reachable": 48,
+    "kept positive, other function | unreachable": 5,
+    "kept positive, same function | reachable": 134,
+    "kept positive, same function | unreachable": 1,
+    "lost: E1 targets not installed | reachable": 12,
+    "lost: E1 targets not installed | unreachable": 5,
+    "lost: E2a partial hit, reached function missing | reachable": 7,
+    "lost: E2a partial hit, reached function missing | unreachable": 3,
+    "lost: E2b no reference function | reachable": 28,
+    "lost: E2b no reference function | unreachable": 2
+   },
+   "gained_location": {
+    "other module | FP": 6,
+    "other module | TP": 1,
+    "same class as a reference function | FP": 1
+   }
+  },
+  "Patch present, top 3": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 10,
+    "gained: E3 non-reference function reached | unreachable": 49,
+    "kept negative, hit | reachable": 174,
+    "kept negative, hit | unreachable": 547,
+    "kept negative, miss | reachable": 40,
+    "kept negative, miss | unreachable": 148,
+    "kept negative, targets not installed | reachable": 4,
+    "kept negative, targets not installed | unreachable": 19,
+    "kept positive, other function | reachable": 39,
+    "kept positive, other function | unreachable": 7,
+    "kept positive, same function | reachable": 175,
+    "kept positive, same function | unreachable": 4,
+    "lost: E1 targets not installed | reachable": 1,
+    "lost: E1 targets not installed | unreachable": 4,
+    "lost: E2a partial hit, reached function missing | reachable": 3,
+    "lost: E2a partial hit, reached function missing | unreachable": 1,
+    "lost: E2b no reference function | reachable": 11
+   },
+   "gained_location": {
+    "other module | FP": 41,
+    "other module | TP": 9,
+    "same class as a reference function | FP": 7,
+    "same class as a reference function | TP": 1,
+    "same module | FP": 1
+   }
+  },
+  "Patch present, top 5": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 27,
+    "gained: E3 non-reference function reached | unreachable": 84,
+    "kept negative, hit | reachable": 166,
+    "kept negative, hit | unreachable": 551,
+    "kept negative, miss | reachable": 31,
+    "kept negative, miss | unreachable": 111,
+    "kept negative, targets not installed | reachable": 4,
+    "kept negative, targets not installed | unreachable": 17,
+    "kept positive, other function | reachable": 37,
+    "kept positive, other function | unreachable": 6,
+    "kept positive, same function | reachable": 182,
+    "kept positive, same function | unreachable": 6,
+    "lost: E1 targets not installed | reachable": 1,
+    "lost: E1 targets not installed | unreachable": 4,
+    "lost: E2a partial hit, reached function missing | reachable": 3,
+    "lost: E2b no reference function | reachable": 6
+   },
+   "gained_location": {
+    "other module | FP": 72,
+    "other module | TP": 18,
+    "same class as a reference function | FP": 10,
+    "same class as a reference function | TP": 8,
+    "same module | FP": 2,
+    "same module | TP": 1
+   }
+  },
+  "Patch hidden, top 1": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 1,
+    "gained: E3 non-reference function reached | unreachable": 7,
+    "kept negative, hit | reachable": 117,
+    "kept negative, hit | unreachable": 428,
+    "kept negative, miss | reachable": 96,
+    "kept negative, miss | unreachable": 286,
+    "kept negative, targets not installed | reachable": 14,
+    "kept negative, targets not installed | unreachable": 42,
+    "kept positive, other function | reachable": 67,
+    "kept positive, other function | unreachable": 3,
+    "kept positive, same function | reachable": 110,
+    "kept positive, same function | unreachable": 3,
+    "lost: E1 targets not installed | reachable": 12,
+    "lost: E1 targets not installed | unreachable": 6,
+    "lost: E2a partial hit, reached function missing | reachable": 6,
+    "lost: E2a partial hit, reached function missing | unreachable": 1,
+    "lost: E2b no reference function | reachable": 34,
+    "lost: E2b no reference function | unreachable": 3
+   },
+   "gained_location": {
+    "other module | FP": 6,
+    "other module | TP": 1,
+    "same class as a reference function | FP": 1
+   }
+  },
+  "Patch hidden, top 3": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 17,
+    "gained: E3 non-reference function reached | unreachable": 38,
+    "kept negative, hit | reachable": 163,
+    "kept negative, hit | unreachable": 537,
+    "kept negative, miss | reachable": 43,
+    "kept negative, miss | unreachable": 169,
+    "kept negative, targets not installed | reachable": 5,
+    "kept negative, targets not installed | unreachable": 19,
+    "kept positive, other function | reachable": 52,
+    "kept positive, other function | unreachable": 5,
+    "kept positive, same function | reachable": 167,
+    "kept positive, same function | unreachable": 4,
+    "lost: E1 targets not installed | unreachable": 4,
+    "lost: E2a partial hit, reached function missing | reachable": 2,
+    "lost: E2a partial hit, reached function missing | unreachable": 2,
+    "lost: E2b no reference function | reachable": 8,
+    "lost: E2b no reference function | unreachable": 1
+   },
+   "gained_location": {
+    "other module | FP": 32,
+    "other module | TP": 13,
+    "same class as a reference function | FP": 6,
+    "same class as a reference function | TP": 4
+   }
+  },
+  "Patch hidden, top 5": {
+   "effects": {
+    "gained: E3 non-reference function reached | reachable": 29,
+    "gained: E3 non-reference function reached | unreachable": 77,
+    "kept negative, hit | reachable": 157,
+    "kept negative, hit | unreachable": 526,
+    "kept negative, miss | reachable": 37,
+    "kept negative, miss | unreachable": 144,
+    "kept negative, targets not installed | reachable": 5,
+    "kept negative, targets not installed | unreachable": 16,
+    "kept positive, other function | reachable": 40,
+    "kept positive, other function | unreachable": 5,
+    "kept positive, same function | reachable": 181,
+    "kept positive, same function | unreachable": 5,
+    "lost: E1 targets not installed | unreachable": 4,
+    "lost: E2a partial hit, reached function missing | reachable": 2,
+    "lost: E2a partial hit, reached function missing | unreachable": 2,
+    "lost: E2b no reference function | reachable": 6
+   },
+   "gained_location": {
+    "other module | FP": 66,
+    "other module | TP": 23,
+    "same class as a reference function | FP": 11,
+    "same class as a reference function | TP": 5,
+    "same module | TP": 1
+   }
+  }
+ }
+}

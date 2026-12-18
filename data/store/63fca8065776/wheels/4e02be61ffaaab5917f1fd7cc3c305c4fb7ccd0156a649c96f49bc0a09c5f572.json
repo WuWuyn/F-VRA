@@ -1,0 +1,1 @@
+{"label": "django-cors-headers 4e02be61", "peak_gib": 0.05, "roots": {"corsheaders": {"built": true, "key": "26e0c617e58f1c3b1ae5b49448f1a3f15468b5369cc7607010cc1ea27356a374", "seconds": 0.06}}, "seconds": 0.6, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "nvidia-cudnn-cu12 30ac3869", "peak_gib": 0.58, "roots": {"nvidia": {"built": false, "key": "c4e697aed79d2481da86a56ecfb8faeb76a1058bf6f3d34e71ae0c43e2319064", "seconds": 0.01}}, "seconds": 2.6, "status": "DONE"}

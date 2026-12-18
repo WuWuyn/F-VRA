@@ -1,0 +1,1 @@
+{"label": "dagster-k8s 5841cd96", "peak_gib": 0.05, "roots": {"dagster_k8s": {"built": true, "key": "e421e557f630cf9a321835a6b271f6e73448b8df10644514aaa7e790b61c3688", "seconds": 0.74}}, "seconds": 1.7, "status": "DONE"}

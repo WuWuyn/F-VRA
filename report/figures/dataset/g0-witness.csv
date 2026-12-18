@@ -1,0 +1,14 @@
+step,function,package,edge_kind,x,y
+1,src.gearbox.main.get_app,,entry,-11.705428123474121,-335.5381164550781
+2,fastapi.applications.FastAPI.__init__,fastapi,constructor,-286.8660583496094,-294.80316162109375
+3,fastapi.applications.FastAPI.setup,fastapi,receiver,-287.28228759765625,-295.190185546875
+4,starlette.applications.Starlette.add_route,starlette,receiver,-42.81624984741211,-279.8432922363281
+5,starlette.routing.Router.add_route,starlette,receiver,-43.313724517822266,-279.1651306152344
+6,starlette.routing.Route.__init__,starlette,constructor,-42.93722915649414,-277.87896728515625
+7,starlette.routing.request_response,starlette,name,-44.97124481201172,-265.9800109863281
+8,fastapi.routing.get_request_handler.app,fastapi,callback,-284.1839294433594,-298.75262451171875
+9,starlette.requests.Request.form,starlette,receiver,-32.39380645751953,-252.1070556640625
+10,starlette.requests.Request._get_form,starlette,receiver,-31.578834533691406,-252.61334228515625
+11,starlette.formparsers.MultiPartParser.parse,starlette,receiver,-32.245059967041016,-252.85488891601562
+12,python_multipart.multipart.MultipartParser.write,python_multipart,receiver,-177.99574279785156,248.0481414794922
+13,python_multipart.multipart.MultipartParser._internal_write,python_multipart,receiver,-176.3488311767578,248.5270233154297

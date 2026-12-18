@@ -1,0 +1,1 @@
+{"label": "mypy-boto3-bedrock-runtime b2d16eae", "peak_gib": 0.05, "roots": {"mypy_boto3_bedrock_runtime": {"built": true, "key": "24bddd126ea646a3462ed927988564b9afe8e96084cea64176f4c11bff4e376a", "seconds": 0.09}}, "seconds": 0.7, "status": "DONE"}

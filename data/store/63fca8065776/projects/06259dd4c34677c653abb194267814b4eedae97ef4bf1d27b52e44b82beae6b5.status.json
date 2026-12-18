@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 2387, "label": "league-infrastructure/code-server-spawner", "packages": 132, "packages_built_here": 0, "packages_over_budget": ["ansible_collections"], "peak_gib": 1.51, "seconds": 333.6, "status": "DONE", "unreadable_files": []}

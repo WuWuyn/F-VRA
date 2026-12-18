@@ -1,4 +1,6 @@
-# Frozen reachability receipts bind exact source bytes.
-/src/pyshare/engine/** -text
-/tools/**/*.py -text
+# Byte-exact data: hashed in their manifests, index.json or docs/golden-sha256.txt.
 /vendor/pyflow/** -text
+/data/** -text
+/benchmark/protocol-v16.json -text
+# The F-VRA linker: run folders are named by the SHA-256 of these bytes (evaluation/run_eval.py code_id).
+/src/pyshare/fvra/** -text

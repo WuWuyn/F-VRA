@@ -1,0 +1,1 @@
+{"label": "django-navutils 2b41a23e", "peak_gib": 0.05, "roots": {"navutils": {"built": true, "key": "965a62ef2173a5a1a70c903da3318f8a0213a9a35f357b705e183d64c5289384", "seconds": 0.09}, "tests": {"built": true, "key": "556fc79a1ea1b55450fe32abbd1a4cb93422e73069070133f4a4f8ed4b2aa5b2", "seconds": 0.09}}, "seconds": 0.8, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "open-clip-torch e1f5b3ec", "peak_gib": 0.06, "roots": {"open_clip": {"built": true, "key": "547715d355684937846fff2e4b8f9b788ee804c5a8c2c654ff8f14c919df73e3", "seconds": 1.98}, "open_clip_train": {"built": true, "key": "9625485e5819c6ba8b77f876f45d98d6a1723b6d98e461cfac6ad611867c900c", "seconds": 0.62}}, "seconds": 3.7, "status": "DONE"}

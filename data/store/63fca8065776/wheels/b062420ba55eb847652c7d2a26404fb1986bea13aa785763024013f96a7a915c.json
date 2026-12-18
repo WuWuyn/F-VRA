@@ -1,0 +1,1 @@
+{"label": "qdrant-client b062420b", "peak_gib": 0.1, "roots": {"qdrant_client": {"built": true, "key": "d5299457208f6f6982efcbbb619483bb7010e991713a621a0c02ca71f70a6944", "seconds": 4.79}, "qdrant_openapi_client": {"built": true, "key": "de2e1f66717ea99c81cadd033d7e1787a0765387d89987b0e5989d7baf70bf1b", "seconds": 0.01}}, "seconds": 6.1, "status": "DONE"}

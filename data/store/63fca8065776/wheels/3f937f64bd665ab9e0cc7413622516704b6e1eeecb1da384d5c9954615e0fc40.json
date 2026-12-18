@@ -1,0 +1,1 @@
+{"label": "perf-ssr 3f937f64", "peak_gib": 0.05, "roots": {"PERF": {"built": true, "key": "d4f513b4100d5ee73f092f3acc8d536b5369a502f72bc4dfbb2c6749b6650e0c", "seconds": 0.35}}, "seconds": 0.9, "status": "DONE"}

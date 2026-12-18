@@ -1,0 +1,1 @@
+{"answers": {"314b23d6d67aab039368a14f151f7828581e61a07f868846ee803b996b192e69": {"path": [], "reason": "MEMORY_LIMIT", "verdict": "UNKNOWN"}}, "carried_from": "v15", "package_bytes": 32133, "peak_gib": 10.23, "stage_seconds": 0.3, "status": "MEMORY_LIMIT", "total_seconds": 52.3}

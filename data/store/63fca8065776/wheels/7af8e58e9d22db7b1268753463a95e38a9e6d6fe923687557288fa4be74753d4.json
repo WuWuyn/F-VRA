@@ -1,0 +1,1 @@
+{"label": "sqlalchemy-bigquery 7af8e58e", "peak_gib": 0.05, "roots": {"sqlalchemy_bigquery": {"built": true, "key": "2af31ce7ed636ad94488ad5f3d8adf9ec765af2e749b1bacf274dc42b666888f", "seconds": 0.31}, "sqlalchemy_bigquery_vendored": {"built": true, "key": "e481bd2dc503241b43dc91df3c4a17f5c8f80d9e316a4f41af6ef7c97f7bb257", "seconds": 0.01}}, "seconds": 1.1, "status": "DONE"}

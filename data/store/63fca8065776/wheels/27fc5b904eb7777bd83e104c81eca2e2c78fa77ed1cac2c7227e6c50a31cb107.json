@@ -1,0 +1,1 @@
+{"label": "dagster-docker 27fc5b90", "peak_gib": 0.05, "roots": {"dagster_docker": {"built": true, "key": "98770e6833fd40d0359bdf9aac52f9cd92ec866e5f30bcf76c13358a947d65bb", "seconds": 0.2}}, "seconds": 1.2, "status": "DONE"}

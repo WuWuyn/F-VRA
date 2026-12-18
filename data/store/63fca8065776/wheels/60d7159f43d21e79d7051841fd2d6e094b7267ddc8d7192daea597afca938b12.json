@@ -1,0 +1,1 @@
+{"label": "pytest-async-sqlalchemy 60d7159f", "peak_gib": 0.04, "roots": {"pytest_async_sqlalchemy": {"built": true, "key": "81467919db9637529e886ab1fce81a7a50cb3aa9194650a69436c16dbffbd39a", "seconds": 0.03}}, "seconds": 0.6, "status": "DONE"}

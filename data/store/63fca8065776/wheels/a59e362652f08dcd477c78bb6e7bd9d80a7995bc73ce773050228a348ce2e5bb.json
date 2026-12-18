@@ -1,0 +1,1 @@
+{"label": "setuptools a59e3626", "peak_gib": 0.16, "roots": {"_distutils_hack": {"built": false, "key": "50a58a09008b34b50cf9ddb3ad338d2df94e300535e0253571065537eddda9e7", "seconds": 0.01}, "setuptools": {"built": true, "key": "c5a38aba5718181507d553b1e5022b457a820a2af5840dd41f7689daa7b4d6db", "seconds": 29.81}}, "seconds": 41.0, "status": "DONE"}

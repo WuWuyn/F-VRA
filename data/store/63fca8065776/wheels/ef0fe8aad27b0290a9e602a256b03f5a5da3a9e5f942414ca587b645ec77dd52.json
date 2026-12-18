@@ -1,0 +1,1 @@
+{"label": "uvicorn-worker ef0fe8aa", "peak_gib": 0.05, "roots": {"uvicorn_worker": {"built": true, "key": "83b08e60c521f5ab596fef5263d6a4d6eea4fd921deef07899aa5e5ab7596dfa", "seconds": 0.03}}, "seconds": 0.5, "status": "DONE"}

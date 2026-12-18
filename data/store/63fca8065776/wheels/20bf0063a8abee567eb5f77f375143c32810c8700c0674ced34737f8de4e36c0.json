@@ -1,0 +1,1 @@
+{"label": "django-redis 20bf0063", "peak_gib": 0.05, "roots": {"django_redis": {"built": false, "key": "f759a85a27b5b2784058e222aa6d5c7bf6e011a1fe551752ab58a58decf7c084", "seconds": 0.01}}, "seconds": 0.7, "status": "DONE"}

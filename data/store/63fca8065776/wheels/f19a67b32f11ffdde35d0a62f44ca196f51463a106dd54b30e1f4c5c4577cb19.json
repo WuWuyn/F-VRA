@@ -1,0 +1,1 @@
+{"label": "cufile-python f19a67b3", "peak_gib": 0.05, "roots": {"cufile": {"built": true, "key": "a80c506bf74677c3eb722c0551e184ca45fa8aeff45766e33b21a7f6d7a4274f", "seconds": 0.04}, "tests": {"built": true, "key": "75c3100a058c1b09e5cc60fd4d8ec48d067461f5c7f051769eed514fa87f630c", "seconds": 0.03}}, "seconds": 0.6, "status": "DONE"}

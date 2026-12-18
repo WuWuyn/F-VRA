@@ -1,0 +1,1 @@
+{"label": "grpcio 176d60a5", "peak_gib": 0.05, "roots": {"grpc": {"built": false, "key": "f26760a681c9f9cc2ecf98af7aa8766e155ff2d9e848fce7cc31e662b310fdb9", "seconds": 2.16}}, "seconds": 5.9, "status": "DONE"}

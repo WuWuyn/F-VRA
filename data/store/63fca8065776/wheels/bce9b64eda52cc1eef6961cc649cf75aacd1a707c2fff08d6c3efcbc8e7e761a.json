@@ -1,0 +1,1 @@
+{"label": "django-formtools bce9b64e", "peak_gib": 0.05, "roots": {"formtools": {"built": true, "key": "1290bdec01c69e0b6311e18098ed043af7120fd522408451fa23d04551dbb0e0", "seconds": 0.61}, "tests": {"built": true, "key": "ca397faf9658a184a5e319fbccc359b42dbec1db39f0b501101c8123cb5c50e5", "seconds": 0.7}}, "seconds": 3.6, "status": "DONE"}

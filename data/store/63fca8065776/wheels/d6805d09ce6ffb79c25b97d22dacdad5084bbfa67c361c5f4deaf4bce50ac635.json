@@ -1,0 +1,1 @@
+{"label": "django-s3-storage d6805d09", "peak_gib": 0.05, "roots": {"django_s3_storage": {"built": true, "key": "773bd3c22bbeeba7e8ed86fd19ae68c8d5ff1aa075133ae9dbe57d38923d1752", "seconds": 0.13}}, "seconds": 0.7, "status": "DONE"}

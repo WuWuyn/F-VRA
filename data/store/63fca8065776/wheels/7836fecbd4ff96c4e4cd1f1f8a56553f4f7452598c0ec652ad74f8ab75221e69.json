@@ -1,0 +1,1 @@
+{"label": "flask-jsonrpc 7836fecb", "peak_gib": 0.05, "roots": {"buildtools": {"built": true, "key": "49807e7b34b46e952fae277f4adbd372c4c30e5dfa7ef06dfa5c59e910431be6", "seconds": 0.02}, "flask_jsonrpc": {"built": true, "key": "ebed56afc0a258d12afcca3256796f53c3f4c31cba52397712bb73598093f06e", "seconds": 0.2}}, "seconds": 0.9, "status": "DONE"}

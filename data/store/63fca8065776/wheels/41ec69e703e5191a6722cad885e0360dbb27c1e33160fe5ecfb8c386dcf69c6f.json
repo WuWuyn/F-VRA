@@ -1,0 +1,1 @@
+{"label": "django-reversion-compare 41ec69e7", "peak_gib": 0.05, "roots": {"reversion_compare": {"built": true, "key": "32127f15c3354b222f293d9333573960e7d4038230d9a13e1427df770f03d509", "seconds": 0.28}, "reversion_compare_project": {"built": true, "key": "e3b4b891f031e14723c9b85a1c8d17b9c6b98cc26fad62a35a26fb5cf00caf94", "seconds": 0.17}}, "seconds": 1.5, "status": "DONE"}

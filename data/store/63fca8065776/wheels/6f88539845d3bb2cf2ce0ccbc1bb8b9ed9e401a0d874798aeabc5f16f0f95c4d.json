@@ -1,0 +1,1 @@
+{"label": "pycurl 6f885398", "peak_gib": 0.05, "roots": {"curl": {"built": true, "key": "2f4277d0daa1d1e5e93cbfff3c7abd4139784ff0a6f106b7cbcd884b2f04b76c", "seconds": 0.05}, "pycurl": {"built": true, "key": "fb7f08a9e05246387e0ca8c01005dc1aed0c230639bbf176300781f2c465c288", "seconds": 0.06}}, "seconds": 0.7, "status": "DONE"}

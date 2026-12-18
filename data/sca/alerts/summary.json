@@ -1,0 +1,108 @@
+{
+  "labels": "v16",
+  "queries": 1272,
+  "label_counts": {
+    "UNREACHABLE_IN_SCOPE": 790,
+    "REACHABLE": 480,
+    "UNKNOWN": 2
+  },
+  "tools": {
+    "osv": {
+      "alerts": 1266,
+      "reachable": 476,
+      "unreachable": 788,
+      "unknown": 2,
+      "missed_reachable": 4,
+      "precision": 0.37658227848101267,
+      "recall": 0.9916666666666667,
+      "f1": 0.5458715596330275,
+      "not_scanned": 6
+    },
+    "pip-audit": {
+      "alerts": 1226,
+      "reachable": 471,
+      "unreachable": 753,
+      "unknown": 2,
+      "missed_reachable": 9,
+      "precision": 0.38480392156862747,
+      "recall": 0.98125,
+      "f1": 0.5528169014084507,
+      "not_scanned": 6
+    },
+    "semgrep": {
+      "alerts": 1254,
+      "reachable": 467,
+      "unreachable": 785,
+      "unknown": 2,
+      "missed_reachable": 13,
+      "precision": 0.3730031948881789,
+      "recall": 0.9729166666666667,
+      "f1": 0.5392609699769053,
+      "not_scanned": 6
+    },
+    "snyk": {
+      "alerts": 1262,
+      "reachable": 474,
+      "unreachable": 786,
+      "unknown": 2,
+      "missed_reachable": 6,
+      "precision": 0.3761904761904762,
+      "recall": 0.9875,
+      "f1": 0.5448275862068965,
+      "not_scanned": 6
+    }
+  },
+  "at_least": {
+    "1": {
+      "alerts": 1266,
+      "reachable": 476,
+      "unreachable": 788,
+      "unknown": 2,
+      "missed_reachable": 4,
+      "precision": 0.37658227848101267,
+      "recall": 0.9916666666666667,
+      "f1": 0.5458715596330275
+    },
+    "2": {
+      "alerts": 1266,
+      "reachable": 476,
+      "unreachable": 788,
+      "unknown": 2,
+      "missed_reachable": 4,
+      "precision": 0.37658227848101267,
+      "recall": 0.9916666666666667,
+      "f1": 0.5458715596330275
+    },
+    "3": {
+      "alerts": 1263,
+      "reachable": 475,
+      "unreachable": 786,
+      "unknown": 2,
+      "missed_reachable": 5,
+      "precision": 0.3766851704996035,
+      "recall": 0.9895833333333334,
+      "f1": 0.5456634118322803
+    },
+    "4": {
+      "alerts": 1213,
+      "reachable": 461,
+      "unreachable": 750,
+      "unknown": 2,
+      "missed_reachable": 19,
+      "precision": 0.38067712634186623,
+      "recall": 0.9604166666666667,
+      "f1": 0.5452395032525134
+    }
+  },
+  "tools_alerting": {
+    "0": 6,
+    "2": 3,
+    "3": 50,
+    "4": 1213
+  },
+  "inputs": {
+    "evaluation/inputs/queries.jsonl": "497989a861a38d37e3a2e20b39434e557a63cd46b754e31dd8b97bf4ee7d326c",
+    "evaluation/inputs/labels.json": "446f7d0c337bea9fae43b201fcdef364502ab1bdf88c19a29d55396caffd83a6",
+    "sca/scans/coverage/summary.json": "c5e340f440e97668bea7d967f7cba50f46d69822a98090016a5ada6d1568d6b3"
+  }
+}

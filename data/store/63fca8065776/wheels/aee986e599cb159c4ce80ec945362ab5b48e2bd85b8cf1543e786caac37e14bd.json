@@ -1,0 +1,1 @@
+{"label": "django-db-queue aee986e5", "peak_gib": 0.05, "roots": {"django_dbq": {"built": true, "key": "dd20d1266a614aeed49ff17bf7051cd173a0ea19a9d0073d9735d50007f715e1", "seconds": 0.44}}, "seconds": 3.5, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 152, "label": "lnbits/webshop", "packages": 95, "packages_built_here": 0, "packages_over_budget": ["nostr_sdk"], "peak_gib": 0.12, "seconds": 24.1, "status": "DONE", "unreadable_files": []}

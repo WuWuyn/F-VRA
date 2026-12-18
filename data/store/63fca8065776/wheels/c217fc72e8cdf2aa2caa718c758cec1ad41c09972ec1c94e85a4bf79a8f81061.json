@@ -1,0 +1,1 @@
+{"label": "docker-image-py c217fc72", "peak_gib": 0.05, "roots": {"docker_image": {"built": true, "key": "e2439657de3976e852eb92fcb7dc896cf24715392e01e99e27d72fedddfd1a49", "seconds": 0.09}}, "seconds": 0.6, "status": "DONE"}

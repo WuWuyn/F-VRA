@@ -1,14 +1,11 @@
-import json
 from pathlib import Path
 from textwrap import dedent
 
 import pytest
-from typer.testing import CliRunner
 
 from pyshare.analysis.callgraph.project_builder import build_project_graph
 from pyshare.analysis.package.callgraph import LibraryAnalyzer
 from pyshare.analysis.package.summary import build_library_summary
-from pyshare.cli.main import app
 from pyshare.core.models import ExternalNode, LibrarySummary, Verdict
 from pyshare.reachability.engine import ReachabilityQueryEngine
 from pyshare.reachability.service import check_transitive_reachability
@@ -162,57 +159,64 @@ def test_reachability_keeps_internal_and_external_method_targets(mixed_receiver_
     ]
 
 
-def test_scan_cli_reaches_target_from_package_source(mixed_receiver_project):
-    project, package_root = mixed_receiver_project
-    target = "reader_ext.RemoteReader._parse"
-    result = CliRunner().invoke(app, [
-        "scan", "--cve", "CVE-FIXTURE", "--project", str(project),
-        "--vf", target, "--package-source", f"reader_ext={package_root / 'reader_ext'}",
-        "--explain", "--format", "json",
-    ])
+def test_pyshare_worker_reaches_package_internal_and_nested_targets(tmp_path):
+    from pyshare.evaluation.reachability_worker import _pyshare
 
-    assert result.exit_code == 0, result.output
-    report = json.loads(result.stdout)
-    assert report["verdict"] == "reachable"
-    assert report["hit_set"] == [target]
-    assert report["call_chain"] == ["app.run", "reader_ext.RemoteReader.read", target]
+    _write_tree(tmp_path, {
+        "app/main.py": (
+            "from lib import core\n"
+            "def view_flat():\n"
+            "    core.flat()\n"
+            "def view_nested():\n"
+            "    core.outer()\n"
+            "def create_app():\n"
+            "    def handler():\n"
+            "        core.vf()\n"
+            "    return handler\n"
+        ),
+        "deps/lib/__init__.py": "",
+        "deps/lib/core.py": (
+            "def vf():\n    return 1\n"
+            "def flat():\n    vf()\n"
+            "def outer():\n"
+            "    def inner():\n"
+            "        vf()\n"
+            "    inner()\n"
+        ),
+    })
+    options = {"max_depth": 25}
 
+    def hits(root):
+        return _pyshare(tmp_path, ["main.py"], {root}, {"lib.core.vf"}, options)
 
-def test_scan_cli_uses_file_targets_and_package_reports(tmp_path, mixed_receiver_project):
-    project, _ = mixed_receiver_project
-    other_project = tmp_path / "unrelated"
-    other_project.mkdir()
-    (other_project / "app.py").write_text("def run():\n    return 0\n", encoding="utf-8")
-    portfolio = tmp_path / "portfolio.yml"
-    portfolio.write_text(json.dumps({"projects": [
-        {"path": str(project)}, {"path": str(other_project)},
-    ]}), encoding="utf-8")
-    target = "reader_ext.RemoteReader._parse"
-    vf_file = tmp_path / "targets.json"
-    vf_file.write_text(json.dumps([target]), encoding="utf-8")
-    package_report = tmp_path / "package-report.json"
-    package_report.write_text(json.dumps({"edges_detail": [{
-        "caller": "reader_ext.RemoteReader.read", "callee": target, "callee_type": "internal",
-    }]}), encoding="utf-8")
-    output = tmp_path / "scan.json"
-
-    result = CliRunner().invoke(app, [
-        "scan", "--cve", "CVE-FIXTURE", "--portfolio", str(portfolio),
-        "--vf-file", str(vf_file), "--package-report", f"reader_ext={package_report}",
-        "--explain", "--format", "json", "--output", str(output), "--fail-on-affected",
-    ])
-
-    assert result.exit_code == 1, result.output
-    reports = json.loads(output.read_text(encoding="utf-8"))
-    assert [report["verdict"] for report in reports] == ["reachable", "not_reachable"]
-    assert reports[0]["call_chain"] == ["app.run", "reader_ext.RemoteReader.read", target]
+    for root in ("main.view_flat", "main.view_nested", "main.create_app.handler"):
+        result = hits(root)
+        assert result["matched_entry_points"] == [root]
+        assert result["vf_hits"] == ["lib.core.vf"]
+        assert result["vf_nodes"] == ["lib.core.vf"]
 
 
-def test_scan_cli_reports_unknown_without_target_names(tmp_path):
-    result = CliRunner().invoke(app, [
-        "scan", "--cve", "CVE-FIXTURE", "--project", str(tmp_path), "--format", "json",
-    ])
+def _write_tree(root, files):
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
 
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["verdict"] == "unknown"
-    assert "--vf or --vf-file" in result.stderr
+
+def test_package_summary_handles_long_method_chains_in_linear_time(tmp_path):
+    # Each call resolver re-evaluates the receiver, so a chain of 40 links took 3**40 steps
+    # before sub-expressions were memoized; pygments has such chains and never finished.
+    import time
+
+    from pyshare.reachability.service import load_package_source_summaries
+
+    package = tmp_path / "chain"
+    package.mkdir()
+    chain = "text" + "".join(f".replace('{index}', '')" for index in range(40))
+    (package / "__init__.py").write_text(
+        f"def clean(text):\n    return {chain}\n", encoding="utf-8"
+    )
+    started = time.perf_counter()
+    summaries = load_package_source_summaries([f"chain={package}"])
+    assert "chain" in summaries
+    assert time.perf_counter() - started < 30

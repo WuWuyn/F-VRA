@@ -1,0 +1,1 @@
+{"label": "pip-requirements-parser 4659bc2a", "peak_gib": 0.05, "roots": {"packaging_legacy_version": {"built": true, "key": "809628db55b894f7b782dd2f9ed54685863285ba04481d22063f830ca12e631a", "seconds": 0.05}, "pip_requirements_parser": {"built": true, "key": "d253c45f25286c5ad8726422b1817c5082806c680dbaed54e093e99fbc8a7358", "seconds": 1.02}}, "seconds": 3.0, "status": "DONE"}

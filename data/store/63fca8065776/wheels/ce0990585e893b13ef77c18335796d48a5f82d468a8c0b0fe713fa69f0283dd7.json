@@ -1,0 +1,1 @@
+{"label": "pyobjc-framework-launchservices ce099058", "peak_gib": 0.04, "roots": {"LaunchServices": {"built": true, "key": "3a48f874b8fde30a68519c38878523b6280188b3fde6e4db11c51c483d3cd535", "seconds": 0.03}}, "seconds": 1.5, "status": "DONE"}

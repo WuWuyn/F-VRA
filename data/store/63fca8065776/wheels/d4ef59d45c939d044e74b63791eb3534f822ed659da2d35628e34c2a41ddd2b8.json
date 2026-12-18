@@ -1,0 +1,1 @@
+{"label": "torch-einops-utils d4ef59d4", "peak_gib": 0.05, "roots": {"torch_einops_utils": {"built": true, "key": "4499251bbac7ce0ca34b1396792b01f78168e1a2acf7faf66a22c6097f9c5bd4", "seconds": 0.76}}, "seconds": 1.5, "status": "DONE"}

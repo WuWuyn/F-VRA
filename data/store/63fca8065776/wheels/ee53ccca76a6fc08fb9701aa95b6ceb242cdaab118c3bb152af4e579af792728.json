@@ -1,0 +1,1 @@
+{"label": "nvidia-cublas-cu12 ee53ccca", "peak_gib": 0.43, "roots": {"nvidia": {"built": false, "key": "3b5bf4251dac05f29ff9b696e9537f2d68352a90451020a7c494132a110348e9", "seconds": 0.01}}, "seconds": 1.8, "status": "DONE"}

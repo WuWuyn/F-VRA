@@ -1,0 +1,1 @@
+{"label": "grpc-interceptor 0035f332", "peak_gib": 0.05, "roots": {"grpc_interceptor": {"built": true, "key": "9241cd0fb6b1236f1bf734c22cf8c86296950ab140fce4c2ffa0fb72bdf99e42", "seconds": 0.13}}, "seconds": 0.7, "status": "DONE"}

@@ -1,0 +1,984 @@
+{
+ "by_package": {
+  "authlib": {
+   "T1": {
+    "n": 187,
+    "reach": 43,
+    "tp": 9,
+    "fp": 1,
+    "precision": 90.0,
+    "recall": 20.9,
+    "f1": 34.0
+   },
+   "S1": {
+    "n": 187,
+    "reach": 43,
+    "tp": 9,
+    "fp": 1,
+    "precision": 90.0,
+    "recall": 20.9,
+    "f1": 34.0
+   },
+   "pyflow": {
+    "n": 187,
+    "reach": 43,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "pycg": {
+    "n": 187,
+    "reach": 43,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 187,
+    "reach": 43,
+    "tp": 31,
+    "fp": 35,
+    "precision": 47.0,
+    "recall": 72.1,
+    "f1": 56.9
+   },
+   "sca:any": {
+    "n": 187,
+    "reach": 43,
+    "tp": 43,
+    "fp": 144,
+    "precision": 23.0,
+    "recall": 100.0,
+    "f1": 37.4
+   }
+  },
+  "aiohttp": {
+   "T1": {
+    "n": 130,
+    "reach": 52,
+    "tp": 34,
+    "fp": 1,
+    "precision": 97.1,
+    "recall": 65.4,
+    "f1": 78.2
+   },
+   "S1": {
+    "n": 130,
+    "reach": 52,
+    "tp": 34,
+    "fp": 21,
+    "precision": 61.8,
+    "recall": 65.4,
+    "f1": 63.6
+   },
+   "pyflow": {
+    "n": 130,
+    "reach": 52,
+    "tp": 6,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 11.5,
+    "f1": 20.7
+   },
+   "pycg": {
+    "n": 130,
+    "reach": 52,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 130,
+    "reach": 52,
+    "tp": 33,
+    "fp": 29,
+    "precision": 53.2,
+    "recall": 63.5,
+    "f1": 57.9
+   },
+   "sca:any": {
+    "n": 130,
+    "reach": 52,
+    "tp": 52,
+    "fp": 78,
+    "precision": 40.0,
+    "recall": 100.0,
+    "f1": 57.1
+   }
+  },
+  "django": {
+   "T1": {
+    "n": 114,
+    "reach": 62,
+    "tp": 29,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 46.8,
+    "f1": 63.7
+   },
+   "S1": {
+    "n": 114,
+    "reach": 62,
+    "tp": 31,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 50.0,
+    "f1": 66.7
+   },
+   "pyflow": {
+    "n": 114,
+    "reach": 62,
+    "tp": 8,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 12.9,
+    "f1": 22.9
+   },
+   "pycg": {
+    "n": 114,
+    "reach": 62,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 114,
+    "reach": 62,
+    "tp": 62,
+    "fp": 52,
+    "precision": 54.4,
+    "recall": 100.0,
+    "f1": 70.5
+   },
+   "sca:any": {
+    "n": 114,
+    "reach": 62,
+    "tp": 62,
+    "fp": 52,
+    "precision": 54.4,
+    "recall": 100.0,
+    "f1": 70.5
+   }
+  },
+  "pyjwt": {
+   "T1": {
+    "n": 92,
+    "reach": 20,
+    "tp": 14,
+    "fp": 2,
+    "precision": 87.5,
+    "recall": 70.0,
+    "f1": 77.8
+   },
+   "S1": {
+    "n": 92,
+    "reach": 20,
+    "tp": 14,
+    "fp": 2,
+    "precision": 87.5,
+    "recall": 70.0,
+    "f1": 77.8
+   },
+   "pyflow": {
+    "n": 92,
+    "reach": 20,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "pycg": {
+    "n": 92,
+    "reach": 20,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 92,
+    "reach": 20,
+    "tp": 18,
+    "fp": 6,
+    "precision": 75.0,
+    "recall": 90.0,
+    "f1": 81.8
+   },
+   "sca:any": {
+    "n": 92,
+    "reach": 20,
+    "tp": 20,
+    "fp": 72,
+    "precision": 21.7,
+    "recall": 100.0,
+    "f1": 35.7
+   }
+  },
+  "python-multipart": {
+   "T1": {
+    "n": 59,
+    "reach": 33,
+    "tp": 16,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 48.5,
+    "f1": 65.3
+   },
+   "S1": {
+    "n": 59,
+    "reach": 33,
+    "tp": 16,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 48.5,
+    "f1": 65.3
+   },
+   "pyflow": {
+    "n": 59,
+    "reach": 33,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "pycg": {
+    "n": 59,
+    "reach": 33,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 59,
+    "reach": 33,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "sca:any": {
+    "n": 59,
+    "reach": 33,
+    "tp": 33,
+    "fp": 26,
+    "precision": 55.9,
+    "recall": 100.0,
+    "f1": 71.7
+   }
+  },
+  "fastmcp": {
+   "T1": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 4,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+   },
+   "S1": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 8,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+   },
+   "pyflow": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": null,
+    "f1": 0.0
+   },
+   "pycg": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": null,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 51,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+   },
+   "sca:any": {
+    "n": 54,
+    "reach": 0,
+    "tp": 0,
+    "fp": 54,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+   }
+  },
+  "other": {
+   "T1": {
+    "n": 634,
+    "reach": 270,
+    "tp": 136,
+    "fp": 8,
+    "precision": 94.4,
+    "recall": 50.4,
+    "f1": 65.7
+   },
+   "S1": {
+    "n": 634,
+    "reach": 270,
+    "tp": 145,
+    "fp": 11,
+    "precision": 92.9,
+    "recall": 53.7,
+    "f1": 68.1
+   },
+   "pyflow": {
+    "n": 634,
+    "reach": 270,
+    "tp": 77,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 28.5,
+    "f1": 44.4
+   },
+   "pycg": {
+    "n": 634,
+    "reach": 270,
+    "tp": 34,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 12.6,
+    "f1": 22.4
+   },
+   "B1": {
+    "n": 634,
+    "reach": 270,
+    "tp": 211,
+    "fp": 199,
+    "precision": 51.5,
+    "recall": 78.1,
+    "f1": 62.1
+   },
+   "sca:any": {
+    "n": 634,
+    "reach": 270,
+    "tp": 266,
+    "fp": 362,
+    "precision": 42.4,
+    "recall": 98.5,
+    "f1": 59.2
+   }
+  }
+ },
+ "framework_counts": {
+  "fastapi": 413,
+  "django": 329,
+  "mcp": 295,
+  "flask": 151,
+  "quart": 30,
+  "streamlit": 23,
+  "litestar": 15,
+  "bottle": 6,
+  "gradio": 4,
+  "pyramid": 2,
+  "cherrypy": 1,
+  "aiohttp": 1
+ },
+ "by_framework": {
+  "fastapi": {
+   "T1": {
+    "n": 413,
+    "reach": 173,
+    "tp": 80,
+    "fp": 10,
+    "precision": 88.9,
+    "recall": 46.2,
+    "f1": 60.8
+   },
+   "S1": {
+    "n": 413,
+    "reach": 173,
+    "tp": 87,
+    "fp": 14,
+    "precision": 86.1,
+    "recall": 50.3,
+    "f1": 63.5
+   },
+   "pyflow": {
+    "n": 413,
+    "reach": 173,
+    "tp": 28,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 16.2,
+    "f1": 27.9
+   },
+   "pycg": {
+    "n": 413,
+    "reach": 173,
+    "tp": 10,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 5.8,
+    "f1": 10.9
+   },
+   "B1": {
+    "n": 413,
+    "reach": 173,
+    "tp": 139,
+    "fp": 137,
+    "precision": 50.4,
+    "recall": 80.3,
+    "f1": 61.9
+   },
+   "sca:any": {
+    "n": 413,
+    "reach": 173,
+    "tp": 169,
+    "fp": 240,
+    "precision": 41.3,
+    "recall": 97.7,
+    "f1": 58.1
+   }
+  },
+  "django": {
+   "T1": {
+    "n": 329,
+    "reach": 134,
+    "tp": 53,
+    "fp": 2,
+    "precision": 96.4,
+    "recall": 39.6,
+    "f1": 56.1
+   },
+   "S1": {
+    "n": 329,
+    "reach": 134,
+    "tp": 55,
+    "fp": 14,
+    "precision": 79.7,
+    "recall": 41.0,
+    "f1": 54.2
+   },
+   "pyflow": {
+    "n": 329,
+    "reach": 134,
+    "tp": 25,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 18.7,
+    "f1": 31.4
+   },
+   "pycg": {
+    "n": 329,
+    "reach": 134,
+    "tp": 4,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 3.0,
+    "f1": 5.8
+   },
+   "B1": {
+    "n": 329,
+    "reach": 134,
+    "tp": 113,
+    "fp": 124,
+    "precision": 47.7,
+    "recall": 84.3,
+    "f1": 60.9
+   },
+   "sca:any": {
+    "n": 329,
+    "reach": 134,
+    "tp": 134,
+    "fp": 195,
+    "precision": 40.7,
+    "recall": 100.0,
+    "f1": 57.9
+   }
+  },
+  "mcp": {
+   "T1": {
+    "n": 295,
+    "reach": 49,
+    "tp": 19,
+    "fp": 3,
+    "precision": 86.4,
+    "recall": 38.8,
+    "f1": 53.5
+   },
+   "S1": {
+    "n": 295,
+    "reach": 49,
+    "tp": 21,
+    "fp": 7,
+    "precision": 75.0,
+    "recall": 42.9,
+    "f1": 54.5
+   },
+   "pyflow": {
+    "n": 295,
+    "reach": 49,
+    "tp": 1,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 2.0,
+    "f1": 4.0
+   },
+   "pycg": {
+    "n": 295,
+    "reach": 49,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 295,
+    "reach": 49,
+    "tp": 11,
+    "fp": 53,
+    "precision": 17.2,
+    "recall": 22.4,
+    "f1": 19.5
+   },
+   "sca:any": {
+    "n": 295,
+    "reach": 49,
+    "tp": 49,
+    "fp": 246,
+    "precision": 16.6,
+    "recall": 100.0,
+    "f1": 28.5
+   }
+  },
+  "flask": {
+   "T1": {
+    "n": 151,
+    "reach": 82,
+    "tp": 67,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 81.7,
+    "f1": 89.9
+   },
+   "S1": {
+    "n": 151,
+    "reach": 82,
+    "tp": 67,
+    "fp": 2,
+    "precision": 97.1,
+    "recall": 81.7,
+    "f1": 88.7
+   },
+   "pyflow": {
+    "n": 151,
+    "reach": 82,
+    "tp": 29,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 35.4,
+    "f1": 52.3
+   },
+   "pycg": {
+    "n": 151,
+    "reach": 82,
+    "tp": 20,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 24.4,
+    "f1": 39.2
+   },
+   "B1": {
+    "n": 151,
+    "reach": 82,
+    "tp": 61,
+    "fp": 33,
+    "precision": 64.9,
+    "recall": 74.4,
+    "f1": 69.3
+   },
+   "sca:any": {
+    "n": 151,
+    "reach": 82,
+    "tp": 82,
+    "fp": 67,
+    "precision": 55.0,
+    "recall": 100.0,
+    "f1": 71.0
+   }
+  },
+  "other": {
+   "T1": {
+    "n": 82,
+    "reach": 42,
+    "tp": 19,
+    "fp": 1,
+    "precision": 95.0,
+    "recall": 45.2,
+    "f1": 61.3
+   },
+   "S1": {
+    "n": 82,
+    "reach": 42,
+    "tp": 19,
+    "fp": 6,
+    "precision": 76.0,
+    "recall": 45.2,
+    "f1": 56.7
+   },
+   "pyflow": {
+    "n": 82,
+    "reach": 42,
+    "tp": 8,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 19.0,
+    "f1": 32.0
+   },
+   "pycg": {
+    "n": 82,
+    "reach": 42,
+    "tp": 0,
+    "fp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "B1": {
+    "n": 82,
+    "reach": 42,
+    "tp": 31,
+    "fp": 25,
+    "precision": 55.4,
+    "recall": 73.8,
+    "f1": 63.3
+   },
+   "sca:any": {
+    "n": 82,
+    "reach": 42,
+    "tp": 42,
+    "fp": 40,
+    "precision": 51.2,
+    "recall": 100.0,
+    "f1": 67.7
+   }
+  }
+ },
+ "by_weakness": {
+  "other_weakness": {
+   "T1": {
+    "n": 370,
+    "reach": 148,
+    "tp": 64,
+    "fp": 3,
+    "precision": 95.5,
+    "recall": 43.2,
+    "f1": 59.5
+   },
+   "pyflow": {
+    "n": 370,
+    "reach": 148,
+    "tp": 14,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 9.5,
+    "f1": 17.3
+   },
+   "B1": {
+    "n": 370,
+    "reach": 148,
+    "tp": 109,
+    "fp": 86,
+    "precision": 55.9,
+    "recall": 73.6,
+    "f1": 63.6
+   }
+  },
+  "resource_consumption": {
+   "T1": {
+    "n": 245,
+    "reach": 120,
+    "tp": 55,
+    "fp": 4,
+    "precision": 93.2,
+    "recall": 45.8,
+    "f1": 61.5
+   },
+   "pyflow": {
+    "n": 245,
+    "reach": 120,
+    "tp": 5,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 4.2,
+    "f1": 8.0
+   },
+   "B1": {
+    "n": 245,
+    "reach": 120,
+    "tp": 68,
+    "fp": 49,
+    "precision": 58.1,
+    "recall": 56.7,
+    "f1": 57.4
+   }
+  },
+  "access_control": {
+   "T1": {
+    "n": 188,
+    "reach": 89,
+    "tp": 62,
+    "fp": 4,
+    "precision": 93.9,
+    "recall": 69.7,
+    "f1": 80.0
+   },
+   "pyflow": {
+    "n": 188,
+    "reach": 89,
+    "tp": 44,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 49.4,
+    "f1": 66.2
+   },
+   "B1": {
+    "n": 188,
+    "reach": 89,
+    "tp": 76,
+    "fp": 57,
+    "precision": 57.1,
+    "recall": 85.4,
+    "f1": 68.5
+   }
+  },
+  "injection": {
+   "T1": {
+    "n": 161,
+    "reach": 44,
+    "tp": 16,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 36.4,
+    "f1": 53.3
+   },
+   "pyflow": {
+    "n": 161,
+    "reach": 44,
+    "tp": 4,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 9.1,
+    "f1": 16.7
+   },
+   "B1": {
+    "n": 161,
+    "reach": 44,
+    "tp": 38,
+    "fp": 83,
+    "precision": 31.4,
+    "recall": 86.4,
+    "f1": 46.1
+   }
+  },
+  "path_resolution": {
+   "T1": {
+    "n": 158,
+    "reach": 51,
+    "tp": 29,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 56.9,
+    "f1": 72.5
+   },
+   "pyflow": {
+    "n": 158,
+    "reach": 51,
+    "tp": 20,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 39.2,
+    "f1": 56.3
+   },
+   "B1": {
+    "n": 158,
+    "reach": 51,
+    "tp": 41,
+    "fp": 42,
+    "precision": 49.4,
+    "recall": 80.4,
+    "f1": 61.2
+   }
+  },
+  "external_reference": {
+   "T1": {
+    "n": 148,
+    "reach": 28,
+    "tp": 12,
+    "fp": 5,
+    "precision": 70.6,
+    "recall": 42.9,
+    "f1": 53.3
+   },
+   "pyflow": {
+    "n": 148,
+    "reach": 28,
+    "tp": 4,
+    "fp": 0,
+    "precision": 100.0,
+    "recall": 14.3,
+    "f1": 25.0
+   },
+   "B1": {
+    "n": 148,
+    "reach": 28,
+    "tp": 23,
+    "fp": 55,
+    "precision": 29.5,
+    "recall": 82.1,
+    "f1": 43.4
+   }
+  }
+ },
+ "overlap": {
+  "T1": 238,
+  "pyflow_in_T1": 91,
+  "pyflow": 91,
+  "pycg_in_T1": 34,
+  "pycg": 34,
+  "semgrep": 60,
+  "semgrep_in_T1": 37,
+  "semgrep_not_T1": 23,
+  "T1_not_pyflow_pycg": 146,
+  "B1": 355,
+  "T1_not_B1": 43,
+  "B1_not_T1": 160,
+  "any_callgraph_or_T1": 261,
+  "union_all_configs": 264,
+  "found_by_no_path_tool": 195
+ },
+ "T1_not_B1_dependency": {
+  "direct": 21,
+  "transitive": 22
+ },
+ "apps_with_reachable": 178,
+ "apps_spread_T1": {
+  "some": 26,
+  "all": 69,
+  "none": 83
+ },
+ "apps_spread_pyflow": {
+  "some": 16,
+  "none": 127,
+  "all": 35
+ },
+ "fp_apps": 10,
+ "fp_top_app_share": [
+  [
+   "FAKE0704/QuantOL",
+   6
+  ],
+  [
+   "IATI/IATI-Standard-Website",
+   2
+  ],
+  [
+   "mason369/AI-RVC",
+   1
+  ]
+ ],
+ "apps_without_fp": 348,
+ "top10_apps_reach_queries": 143,
+ "recall_without_top10_apps": {
+  "n": 1026,
+  "reach": 337,
+  "tp": 151,
+  "fp": 13,
+  "precision": 92.1,
+  "recall": 44.8,
+  "f1": 60.3
+ },
+ "environment_incomplete": {
+  "True": {
+   "n": 538,
+   "reach": 241,
+   "tp": 124,
+   "fp": 11,
+   "precision": 91.9,
+   "recall": 51.5,
+   "f1": 66.0
+  },
+  "False": {
+   "n": 732,
+   "reach": 239,
+   "tp": 114,
+   "fp": 5,
+   "precision": 95.8,
+   "recall": 47.7,
+   "f1": 63.7
+  }
+ },
+ "vf_mapping": {
+  "CONFIRMED": {
+   "n": 1143,
+   "reach": 422,
+   "tp": 200,
+   "fp": 14,
+   "precision": 93.5,
+   "recall": 47.4,
+   "f1": 62.9
+  },
+  "REMAPPED": {
+   "n": 112,
+   "reach": 56,
+   "tp": 36,
+   "fp": 1,
+   "precision": 97.3,
+   "recall": 64.3,
+   "f1": 77.4
+  },
+  "UNSURE": {
+   "n": 15,
+   "reach": 2,
+   "tp": 2,
+   "fp": 1,
+   "precision": 66.7,
+   "recall": 100.0,
+   "f1": 80.0
+  }
+ },
+ "timing": {
+  "apps": 358,
+  "rho_seconds_functions": 0.88,
+  "rho_seconds_packages_loaded": 0.64,
+  "functions_median": 233.0,
+  "functions_max": 10406,
+  "full_rho_seconds_functions": 0.91,
+  "full_rho_seconds_packages_loaded": 0.82
+ }
+}

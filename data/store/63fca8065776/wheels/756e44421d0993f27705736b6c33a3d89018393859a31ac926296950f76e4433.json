@@ -1,0 +1,1 @@
+{"label": "django-oauth-toolkit 756e4442", "peak_gib": 0.05, "roots": {"oauth2_provider": {"built": true, "key": "fb54b2aaa7e26c55dd1166c0ba4de2c9061ccb22e6dee46cdfc17b2dc046bc2b", "seconds": 1.63}, "tests": {"built": true, "key": "81ec5db1b2551a1780c1bfac9f0303d59c5ad8786127c52179ce235c1e3a2786", "seconds": 0.03}}, "seconds": 5.0, "status": "DONE"}

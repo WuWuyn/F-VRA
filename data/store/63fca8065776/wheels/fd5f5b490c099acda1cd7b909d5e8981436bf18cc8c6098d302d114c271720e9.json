@@ -1,0 +1,1 @@
+{"label": "opentelemetry-exporter-http-transport fd5f5b49", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "4a5efa7103148bd6cc529b1ed7bf268974f25097ba31ec8fff4407c16ecd115e", "seconds": 0.05}}, "seconds": 0.6, "status": "DONE"}

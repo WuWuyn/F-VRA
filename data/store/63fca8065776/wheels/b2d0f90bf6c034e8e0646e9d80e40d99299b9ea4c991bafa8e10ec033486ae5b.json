@@ -1,0 +1,1 @@
+{"label": "django-mail-queue b2d0f90b", "peak_gib": 0.05, "roots": {"mailqueue": {"built": true, "key": "37895cefa1e31cd32d3bf413bb3ee7011b63a10bc7477cda8cdabcc6525d5bd4", "seconds": 0.09}}, "seconds": 0.7, "status": "DONE"}

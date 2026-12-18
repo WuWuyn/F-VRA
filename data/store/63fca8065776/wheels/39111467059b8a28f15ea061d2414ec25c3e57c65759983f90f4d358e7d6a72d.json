@@ -1,0 +1,1 @@
+{"label": "burner-redis 39111467", "peak_gib": 0.05, "roots": {"burner_redis": {"built": true, "key": "0f4a09e83421a23438486916a85b1892dd614dee84a1abc2c710b60e389c5f98", "seconds": 0.17}}, "seconds": 0.7, "status": "DONE"}

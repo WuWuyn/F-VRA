@@ -1,0 +1,1 @@
+{"application_seconds": 115.27, "edges": 25887, "label": "w4af/w4af", "packages": 136, "packages_built_here": 0, "packages_over_budget": [], "peak_gib": 0.45, "seconds": 193.4, "status": "DONE", "unreadable_files": ["w4af/plugins/attack/db/sqlmap/plugins/dbms/mssqlserver/filesystem.py"]}

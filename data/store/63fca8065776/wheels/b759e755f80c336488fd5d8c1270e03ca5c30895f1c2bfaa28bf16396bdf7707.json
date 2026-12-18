@@ -1,0 +1,1 @@
+{"label": "dagster-aws b759e755", "peak_gib": 0.07, "roots": {"dagster_aws": {"built": true, "key": "688f80e0519c99134b3212774e0cd11b8d358a44dbfeb6a4a9f5e94bc8564f95", "seconds": 2.49}}, "seconds": 4.0, "status": "DONE"}

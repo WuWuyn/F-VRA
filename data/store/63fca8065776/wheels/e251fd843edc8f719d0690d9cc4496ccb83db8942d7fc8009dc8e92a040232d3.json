@@ -1,0 +1,1 @@
+{"label": "flask-qrcode e251fd84", "peak_gib": 0.05, "roots": {"flask_qrcode": {"built": true, "key": "a88e1e2fec126c6994070439ad1add170a2f14ed8675ad7642d32c4e29361ae4", "seconds": 0.06}, "tests": {"built": true, "key": "3d90901a169cf91eb1b2aa5f6a399f6f01d239c11cdf8974911ba6deca8ad333", "seconds": 0.04}}, "seconds": 1.1, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "speedtest-cli 75ff32c9", "peak_gib": 0.05, "roots": {"speedtest": {"built": true, "key": "55ace645c1669b19d2fd8016a1aa8365b7399743152d8b526ddc8ab0b4b88c8e", "seconds": 0.25}, "speedtest_cli": {"built": true, "key": "3cc0812477f5a8452c26c8b0a39ed05f9e701f2f792418c5c7ad1703b3b7eb81", "seconds": 0.01}}, "seconds": 0.8, "status": "DONE"}

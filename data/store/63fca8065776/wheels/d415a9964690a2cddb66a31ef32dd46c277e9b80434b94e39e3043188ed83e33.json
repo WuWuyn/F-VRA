@@ -1,0 +1,1 @@
+{"label": "draftjs-exporter d415a996", "peak_gib": 0.05, "roots": {"draftjs_exporter": {"built": true, "key": "cb46b1c545e5dd1888818306d21cd976ef5ce1a5151b45a9941ea0590a7738ef", "seconds": 0.6}, "tests": {"built": true, "key": "9ae86d78e81d5cf606a4bc4d5cf243814ceb10caeafd8bb4d1e820fbf8bb07b5", "seconds": 1.15}}, "seconds": 4.8, "status": "DONE"}

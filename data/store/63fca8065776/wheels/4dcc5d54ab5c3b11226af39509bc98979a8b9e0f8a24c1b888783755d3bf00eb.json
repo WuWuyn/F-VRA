@@ -1,0 +1,1 @@
+{"label": "opentelemetry-resource-detector-azure 4dcc5d54", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "d19450b7ab250af671d0721cff82bb83143577dd4a1a3b0b28243e3c90538336", "seconds": 0.05}}, "seconds": 0.6, "status": "DONE"}

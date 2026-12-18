@@ -1,0 +1,1 @@
+{"label": "cuda-bindings a46a8cc8", "peak_gib": 0.05, "roots": {"cuda": {"built": true, "key": "9e12fcb03a372337cc36bcc085d8e21dabe94fdcc34654c73df701dda8cb3050", "seconds": 0.05}}, "seconds": 0.6, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "nvidia-cusparse-cu12 1ec05d76", "peak_gib": 0.31, "roots": {"nvidia": {"built": false, "key": "8c72bb8606dbb9f6a6a75ff8be7dec930b0bc1003bd3a0bb08a00f3673f094c1", "seconds": 0.01}}, "seconds": 1.6, "status": "DONE"}

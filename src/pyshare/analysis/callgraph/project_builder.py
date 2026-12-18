@@ -196,6 +196,8 @@ class ProjectIndex(LibraryIndex):
                             mnode = ci.methods.get(sub.name)
                             if mnode is not None:
                                 self.def_registry[mnode] = _DefContext(sub, scope, ci)
+            for sub, fn, owner in self.nested_defs.get(path, ()):
+                self.def_registry[fn] = _DefContext(sub, scope, owner)
 
 
 # ══════════════════════════════════════════════════════════════════

@@ -1,0 +1,1 @@
+{"label": "nvidia-nvjitlink-cu12 81ff6337", "peak_gib": 0.08, "roots": {"nvidia": {"built": false, "key": "01a0cfd7f4bb612a8ec0bf1c4afa47bb22e31a20b5b98885f37a1a6d1473c518", "seconds": 0.01}}, "seconds": 1.5, "status": "DONE"}

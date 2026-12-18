@@ -1,0 +1,1 @@
+{"label": "apache-airflow-providers-standard 22ec1f5b", "peak_gib": 0.06, "roots": {"airflow": {"built": true, "key": "d51d5a86b347d798383704f6beff6c7ccead3a92fb67e7f0fae03390e62414e4", "seconds": 1.37}}, "seconds": 2.7, "status": "DONE"}

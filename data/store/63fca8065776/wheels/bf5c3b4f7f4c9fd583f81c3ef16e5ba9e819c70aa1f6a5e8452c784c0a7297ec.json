@@ -1,0 +1,1 @@
+{"label": "django-cuser bf5c3b4f", "peak_gib": 0.05, "roots": {"cuser": {"built": true, "key": "88c575318085581b837b3f6d5bbd4e56ef42f4031e46a15076cc6b3951bfbf39", "seconds": 0.04}, "testproject": {"built": true, "key": "70292cef915033c348fdb1458595ea795027230026438efec2058dd27bc41bc6", "seconds": 0.04}}, "seconds": 0.7, "status": "DONE"}

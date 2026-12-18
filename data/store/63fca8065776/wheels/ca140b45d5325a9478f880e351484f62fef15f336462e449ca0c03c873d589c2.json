@@ -1,0 +1,1 @@
+{"label": "setuptools ca140b45", "peak_gib": 0.16, "roots": {"_distutils_hack": {"built": false, "key": "c2c9fec38f1346feca84c9b6cd78979a77ebd5bebb6af6913e7634b46b40f11d", "seconds": 0.01}, "setuptools": {"built": true, "key": "2502d87842304c6d59ddef4ef2e978479a2b530aee5e93673a9f78ca07a4c8f3", "seconds": 15.78}}, "seconds": 18.3, "status": "DONE"}

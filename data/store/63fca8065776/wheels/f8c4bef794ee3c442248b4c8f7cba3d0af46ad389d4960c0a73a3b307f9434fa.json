@@ -1,0 +1,1 @@
+{"label": "dbt-protos f8c4bef7", "peak_gib": 0.05, "roots": {"dbtlabs": {"built": true, "key": "92ed477f248c921f72107ac7ece11bf6822a86bfe3011fe1479e7c5e8d73a359", "seconds": 0.34}, "test": {"built": true, "key": "b37d0a94c3065a2f490e010d1be2cb45b513fd580e0307a09e2b61a452dee60a", "seconds": 0.01}}, "seconds": 1.8, "status": "DONE"}

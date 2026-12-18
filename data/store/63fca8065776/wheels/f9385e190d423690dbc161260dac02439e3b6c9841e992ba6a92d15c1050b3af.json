@@ -1,0 +1,1 @@
+{"label": "mypy-boto3-s3 f9385e19", "peak_gib": 0.06, "roots": {"mypy_boto3_s3": {"built": true, "key": "1c39d20e4fbfa74833b6fef37528b65661465322d7c9a1ceb6a32c29a2313362", "seconds": 0.37}}, "seconds": 1.1, "status": "DONE"}

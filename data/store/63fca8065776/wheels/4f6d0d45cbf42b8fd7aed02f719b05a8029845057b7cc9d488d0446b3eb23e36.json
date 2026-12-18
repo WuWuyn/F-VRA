@@ -1,0 +1,1 @@
+{"label": "django-versatileimagefield 4f6d0d45", "peak_gib": 0.05, "roots": {"tests": {"built": true, "key": "000ead99b53d9e5847e0a43a0bfc210b4004cc9ef5f8378000550750ff75ea3e", "seconds": 0.17}, "versatileimagefield": {"built": true, "key": "a2695190f6af5a14fdcdd50b86c91ad854eb0ca93a4c9aaa789a2b5db28b1b92", "seconds": 0.28}}, "seconds": 1.4, "status": "DONE"}

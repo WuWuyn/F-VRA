@@ -1,0 +1,1 @@
+{"label": "maxminddb-geolite2 5e054563", "peak_gib": 0.07, "roots": {"_maxminddb_geolite2": {"built": true, "key": "520f80cade288f6b8b41e2128a4d1d5097cfe5351e594b44a2703ac8442df544", "seconds": 0.03}, "geolite2": {"built": true, "key": "7a5a434faa6f11d7b739769b65f23277c62ae0d6d89d45c8faaaf806097f9864", "seconds": 0.02}}, "seconds": 1.0, "status": "DONE"}

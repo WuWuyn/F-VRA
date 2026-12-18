@@ -1,0 +1,1 @@
+{"label": "nvidia-nat b1409436", "peak_gib": 0.13, "roots": {"aiq": {"built": true, "key": "3329ddded9e915d3fffdff1403eeeb14fb69db4079e912eee3378ff3f5d42c6f", "seconds": 0.02}, "nat": {"built": true, "key": "742a2602ee7d459e73be0dcb0bed3bb6369c05c8e32c1ed91c5c76836ed64b20", "seconds": 11.07}}, "seconds": 16.2, "status": "DONE"}

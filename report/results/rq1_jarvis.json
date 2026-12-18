@@ -1,0 +1,213 @@
+{
+ "main": {
+  "jarvis": {
+   "queries": 1270,
+   "positives": 480,
+   "tp": 90,
+   "fp": 4,
+   "fn": 390,
+   "no_answer_reach": 77,
+   "no_answer_unreach": 81,
+   "precision": 95.74468085106383,
+   "recall": 18.75,
+   "f1": 31.3588850174216
+  },
+  "pycg": {
+   "queries": 1270,
+   "positives": 480,
+   "tp": 34,
+   "fp": 0,
+   "fn": 446,
+   "no_answer_reach": 389,
+   "no_answer_unreach": 691,
+   "precision": 100.0,
+   "recall": 7.083333333333333,
+   "f1": 13.229571984435799
+  },
+  "pyflow": {
+   "queries": 1270,
+   "positives": 480,
+   "tp": 91,
+   "fp": 0,
+   "fn": 389,
+   "no_answer_reach": 101,
+   "no_answer_unreach": 102,
+   "precision": 100.0,
+   "recall": 18.958333333333332,
+   "f1": 31.873905429071808
+  },
+  "T1": {
+   "queries": 1270,
+   "positives": 480,
+   "tp": 238,
+   "fp": 16,
+   "fn": 242,
+   "no_answer_reach": 0,
+   "no_answer_unreach": 0,
+   "precision": 93.7007874015748,
+   "recall": 49.583333333333336,
+   "f1": 64.85013623978202
+  }
+ },
+ "runs": {
+  "jarvis": {
+   "DONE": 337,
+   "TIMEOUT": 19,
+   "MEMORY_LIMIT": 1,
+   "ERROR": 1
+  },
+  "pycg": {
+   "ERROR": 80,
+   "TIMEOUT": 141,
+   "DONE": 119,
+   "MEMORY_LIMIT": 18
+  },
+  "pyflow": {
+   "DONE": 335,
+   "TIMEOUT": 23
+  }
+ },
+ "errors": [
+  [
+   "machinery.definitions.DefinitionError: Definition already ex",
+   1
+  ]
+ ],
+ "completed": {
+  "repos": 337,
+  "jarvis": {
+   "queries": 1112,
+   "positives": 403,
+   "tp": 90,
+   "fp": 4,
+   "fn": 313,
+   "no_answer_reach": 0,
+   "no_answer_unreach": 0,
+   "precision": 95.74468085106383,
+   "recall": 22.332506203473944,
+   "f1": 36.21730382293762
+  },
+  "T1": {
+   "queries": 1112,
+   "positives": 403,
+   "tp": 209,
+   "fp": 7,
+   "fn": 194,
+   "no_answer_reach": 0,
+   "no_answer_unreach": 0,
+   "precision": 96.75925925925925,
+   "recall": 51.86104218362283,
+   "f1": 67.52827140549272
+  }
+ },
+ "overlap": {
+  "jarvis_not_T1": 1,
+  "T1_not_jarvis": 149,
+  "jarvis_not_pyflow": 27,
+  "pyflow_not_jarvis": 28,
+  "union_baselines": 118,
+  "union_baselines_not_T1": 1
+ },
+ "false_positives": {
+  "count": 4,
+  "repos": 3,
+  "also_T1": 0
+ },
+ "strata": {
+  "dependency": {
+   "direct": {
+    "n": 434,
+    "jarvis": 20.0
+   },
+   "transitive": {
+    "n": 46,
+    "jarvis": 6.5
+   }
+  },
+  "calls": {
+   "0-1": {
+    "n": 71,
+    "jarvis": 80.3
+   },
+   "10+": {
+    "n": 211,
+    "jarvis": 3.3
+   },
+   "2-3": {
+    "n": 45,
+    "jarvis": 22.2
+   },
+   "4-6": {
+    "n": 98,
+    "jarvis": 14.3
+   },
+   "7-9": {
+    "n": 55,
+    "jarvis": 3.6
+   }
+  },
+  "implicit": {
+   "0": {
+    "n": 172,
+    "jarvis": 45.9
+   },
+   "1": {
+    "n": 76,
+    "jarvis": 10.5
+   },
+   "2-3": {
+    "n": 94,
+    "jarvis": 3.2
+   },
+   "4+": {
+    "n": 138,
+    "jarvis": 0.0
+   }
+  },
+  "in_slice": {
+   "False": {
+    "n": 90,
+    "jarvis": 0.0
+   },
+   "True": {
+    "n": 390,
+    "jarvis": 23.1
+   }
+  },
+  "severity": {
+   "CRITICAL": {
+    "n": 27,
+    "jarvis": 25.9
+   },
+   "HIGH": {
+    "n": 159,
+    "jarvis": 9.4
+   },
+   "LOW": {
+    "n": 57,
+    "jarvis": 19.3
+   },
+   "MODERATE": {
+    "n": 237,
+    "jarvis": 24.1
+   }
+  }
+ },
+ "seconds_all": {
+  "n": 358,
+  "median": 4.95,
+  "p90": 27.090000000000003,
+  "p95": 604.86,
+  "max": 620.3,
+  "total_hours": 4.270333333333333
+ },
+ "seconds_done": {
+  "n": 337,
+  "median": 4.5,
+  "p90": 20.0,
+  "p95": 26.679999999999996,
+  "max": 275.8,
+  "total_hours": 0.8946388888888889
+ },
+ "peak_gib_median": 0.14
+}

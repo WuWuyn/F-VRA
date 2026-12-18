@@ -1,0 +1,1 @@
+{"label": "django-redis-cache 039a7666", "peak_gib": 0.05, "roots": {"redis_cache": {"built": true, "key": "eca1c7a9c4fd5006ffa32984c5ce210b1c0e7effa987cee74dd40b6750e0ca0a", "seconds": 0.24}}, "seconds": 0.8, "status": "DONE"}

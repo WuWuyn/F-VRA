@@ -1,0 +1,1 @@
+{"label": "slack-sdk bb18dcdf", "peak_gib": 0.11, "roots": {"slack": {"built": false, "key": "5eaa7aabe0dc1a40db54abf197e6615c9cc566105f2df21a758d3fee14ec93f5", "seconds": 0.01}, "slack_sdk": {"built": true, "key": "de3589975155fe7fd901c93685dc34f4f85b69bf29e2755e66b26d91b03710ec", "seconds": 6.49}}, "seconds": 7.8, "status": "DONE"}

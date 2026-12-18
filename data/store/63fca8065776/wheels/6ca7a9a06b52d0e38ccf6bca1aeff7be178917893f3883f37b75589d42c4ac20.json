@@ -1,0 +1,1 @@
+{"label": "pyzmq 6ca7a9a0", "peak_gib": 0.07, "roots": {"zmq": {"built": true, "key": "2701eed8cae5a742e15ca47c5a7eaa9a33fd611d89ce1a47a23dfe4091a3a02b", "seconds": 1.73}}, "seconds": 3.4, "status": "DONE"}

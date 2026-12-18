@@ -1,0 +1,1 @@
+{"label": "kedro-datasets 8d8315bb", "peak_gib": 0.06, "roots": {"kedro_datasets": {"built": true, "key": "0281cfa1aed03bcc711630a403ad7c0722269a778c183ce3e5753e3fd95f920a", "seconds": 1.41}, "kedro_datasets_experimental": {"built": true, "key": "3031cf7252cb1e6d7f9713943cd415454816461729fa2e7c9a226564d5e94a45", "seconds": 0.97}}, "seconds": 7.9, "status": "DONE"}

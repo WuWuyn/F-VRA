@@ -1,0 +1,512 @@
+{
+  "all": {
+    "repos": 376,
+    "tools": {
+      "osv": {
+        "python_repos": 371,
+        "study_alerts": 10352,
+        "affected_repos": 371,
+        "unique_cves": 509,
+        "exclusive": 393
+      },
+      "pip-audit": {
+        "python_repos": 373,
+        "study_alerts": 9914,
+        "affected_repos": 371,
+        "unique_cves": 488,
+        "exclusive": 125
+      },
+      "semgrep": {
+        "python_repos": 371,
+        "study_alerts": 9806,
+        "affected_repos": 368,
+        "unique_cves": 489,
+        "exclusive": 0
+      },
+      "snyk": {
+        "python_repos": 222,
+        "study_alerts": 4491,
+        "affected_repos": 220,
+        "unique_cves": 365,
+        "exclusive": 592
+      }
+    },
+    "pairs": {
+      "osv / pip-audit": {
+        "shared": 9716,
+        "only_left": 636,
+        "only_right": 198,
+        "python_both": 368
+      },
+      "osv / semgrep": {
+        "shared": 9735,
+        "only_left": 617,
+        "only_right": 71,
+        "python_both": 370
+      },
+      "osv / snyk": {
+        "shared": 3844,
+        "only_left": 6508,
+        "only_right": 647,
+        "python_both": 220
+      },
+      "pip-audit / semgrep": {
+        "shared": 9563,
+        "only_left": 351,
+        "only_right": 243,
+        "python_both": 368
+      },
+      "pip-audit / snyk": {
+        "shared": 3850,
+        "only_left": 6064,
+        "only_right": 641,
+        "python_both": 222
+      },
+      "semgrep / snyk": {
+        "shared": 3844,
+        "only_left": 5962,
+        "only_right": 647,
+        "python_both": 221
+      }
+    },
+    "union": 11142,
+    "intersection": 3742
+  },
+  "common_python": {
+    "repos": 220,
+    "tools": {
+      "osv": {
+        "python_repos": 220,
+        "study_alerts": 6456,
+        "affected_repos": 220,
+        "unique_cves": 430,
+        "exclusive": 286
+      },
+      "pip-audit": {
+        "python_repos": 220,
+        "study_alerts": 6173,
+        "affected_repos": 219,
+        "unique_cves": 411,
+        "exclusive": 53
+      },
+      "semgrep": {
+        "python_repos": 220,
+        "study_alerts": 6045,
+        "affected_repos": 217,
+        "unique_cves": 411,
+        "exclusive": 0
+      },
+      "snyk": {
+        "python_repos": 220,
+        "study_alerts": 4444,
+        "affected_repos": 218,
+        "unique_cves": 364,
+        "exclusive": 589
+      }
+    },
+    "pairs": {
+      "osv / pip-audit": {
+        "shared": 6100,
+        "only_left": 356,
+        "only_right": 73,
+        "python_both": 220
+      },
+      "osv / semgrep": {
+        "shared": 6026,
+        "only_left": 430,
+        "only_right": 19,
+        "python_both": 220
+      },
+      "osv / snyk": {
+        "shared": 3844,
+        "only_left": 2612,
+        "only_right": 600,
+        "python_both": 220
+      },
+      "pip-audit / semgrep": {
+        "shared": 5975,
+        "only_left": 198,
+        "only_right": 70,
+        "python_both": 220
+      },
+      "pip-audit / snyk": {
+        "shared": 3806,
+        "only_left": 2367,
+        "only_right": 638,
+        "python_both": 220
+      },
+      "semgrep / snyk": {
+        "shared": 3801,
+        "only_left": 2244,
+        "only_right": 643,
+        "python_both": 220
+      }
+    },
+    "union": 7118,
+    "intersection": 3742
+  },
+  "cve_discovery": {
+    "repos": 371,
+    "tools": {
+      "osv": {
+        "python_repos": 366,
+        "study_alerts": 10149,
+        "affected_repos": 366,
+        "unique_cves": 509,
+        "exclusive": 352
+      },
+      "pip-audit": {
+        "python_repos": 368,
+        "study_alerts": 9755,
+        "affected_repos": 366,
+        "unique_cves": 488,
+        "exclusive": 125
+      },
+      "semgrep": {
+        "python_repos": 366,
+        "study_alerts": 9650,
+        "affected_repos": 364,
+        "unique_cves": 489,
+        "exclusive": 0
+      },
+      "snyk": {
+        "python_repos": 219,
+        "study_alerts": 4389,
+        "affected_repos": 217,
+        "unique_cves": 365,
+        "exclusive": 588
+      }
+    },
+    "pairs": {
+      "osv / pip-audit": {
+        "shared": 9557,
+        "only_left": 592,
+        "only_right": 198,
+        "python_both": 363
+      },
+      "osv / semgrep": {
+        "shared": 9579,
+        "only_left": 570,
+        "only_right": 71,
+        "python_both": 365
+      },
+      "osv / snyk": {
+        "shared": 3746,
+        "only_left": 6403,
+        "only_right": 643,
+        "python_both": 217
+      },
+      "pip-audit / semgrep": {
+        "shared": 9410,
+        "only_left": 345,
+        "only_right": 240,
+        "python_both": 363
+      },
+      "pip-audit / snyk": {
+        "shared": 3753,
+        "only_left": 6002,
+        "only_right": 636,
+        "python_both": 219
+      },
+      "semgrep / snyk": {
+        "shared": 3751,
+        "only_left": 5899,
+        "only_right": 638,
+        "python_both": 218
+      }
+    },
+    "union": 10935,
+    "intersection": 3650
+  },
+  "dev": {
+    "repos": 5,
+    "tools": {
+      "osv": {
+        "python_repos": 5,
+        "study_alerts": 203,
+        "affected_repos": 5,
+        "unique_cves": 122,
+        "exclusive": 41
+      },
+      "pip-audit": {
+        "python_repos": 5,
+        "study_alerts": 159,
+        "affected_repos": 5,
+        "unique_cves": 114,
+        "exclusive": 0
+      },
+      "semgrep": {
+        "python_repos": 5,
+        "study_alerts": 156,
+        "affected_repos": 4,
+        "unique_cves": 115,
+        "exclusive": 0
+      },
+      "snyk": {
+        "python_repos": 3,
+        "study_alerts": 102,
+        "affected_repos": 3,
+        "unique_cves": 92,
+        "exclusive": 4
+      }
+    },
+    "pairs": {
+      "osv / pip-audit": {
+        "shared": 159,
+        "only_left": 44,
+        "only_right": 0,
+        "python_both": 5
+      },
+      "osv / semgrep": {
+        "shared": 156,
+        "only_left": 47,
+        "only_right": 0,
+        "python_both": 5
+      },
+      "osv / snyk": {
+        "shared": 98,
+        "only_left": 105,
+        "only_right": 4,
+        "python_both": 3
+      },
+      "pip-audit / semgrep": {
+        "shared": 153,
+        "only_left": 6,
+        "only_right": 3,
+        "python_both": 5
+      },
+      "pip-audit / snyk": {
+        "shared": 97,
+        "only_left": 62,
+        "only_right": 5,
+        "python_both": 3
+      },
+      "semgrep / snyk": {
+        "shared": 93,
+        "only_left": 63,
+        "only_right": 9,
+        "python_both": 3
+      }
+    },
+    "union": 207,
+    "intersection": 92
+  },
+  "ecosystem_repos": {
+    "osv": {
+      "Maven": 1,
+      "Pub": 1,
+      "PyPI": 371,
+      "RubyGems": 1,
+      "crates.io": 3,
+      "npm": 122,
+      "unspecified": 1
+    },
+    "pip-audit": {
+      "PyPI": 373
+    },
+    "semgrep": {
+      "PyPI": 371,
+      "crates.io": 3,
+      "npm": 117,
+      "RubyGems": 1,
+      "Pub": 1
+    },
+    "snyk": {
+      "PyPI": 222,
+      "npm": 112,
+      "RubyGems": 1
+    }
+  },
+  "with_uv_export": {
+    "all": {
+      "repos": 376,
+      "tools": {
+        "osv": {
+          "python_repos": 371,
+          "study_alerts": 10352,
+          "affected_repos": 371,
+          "unique_cves": 509,
+          "exclusive": 393
+        },
+        "pip-audit": {
+          "python_repos": 373,
+          "study_alerts": 9914,
+          "affected_repos": 371,
+          "unique_cves": 488,
+          "exclusive": 125
+        },
+        "semgrep": {
+          "python_repos": 371,
+          "study_alerts": 9806,
+          "affected_repos": 368,
+          "unique_cves": 489,
+          "exclusive": 0
+        },
+        "snyk": {
+          "python_repos": 356,
+          "study_alerts": 5349,
+          "affected_repos": 355,
+          "unique_cves": 397,
+          "exclusive": 605
+        }
+      },
+      "pairs": {
+        "osv / pip-audit": {
+          "shared": 9716,
+          "only_left": 636,
+          "only_right": 198,
+          "python_both": 368
+        },
+        "osv / semgrep": {
+          "shared": 9735,
+          "only_left": 617,
+          "only_right": 71,
+          "python_both": 370
+        },
+        "osv / snyk": {
+          "shared": 4689,
+          "only_left": 5663,
+          "only_right": 660,
+          "python_both": 354
+        },
+        "pip-audit / semgrep": {
+          "shared": 9563,
+          "only_left": 351,
+          "only_right": 243,
+          "python_both": 368
+        },
+        "pip-audit / snyk": {
+          "shared": 4625,
+          "only_left": 5289,
+          "only_right": 724,
+          "python_both": 354
+        },
+        "semgrep / snyk": {
+          "shared": 4683,
+          "only_left": 5123,
+          "only_right": 666,
+          "python_both": 355
+        }
+      },
+      "union": 11155,
+      "intersection": 4511
+    },
+    "common_python": {
+      "repos": 352,
+      "tools": {
+        "osv": {
+          "python_repos": 352,
+          "study_alerts": 9486,
+          "affected_repos": 352,
+          "unique_cves": 478,
+          "exclusive": 338
+        },
+        "pip-audit": {
+          "python_repos": 352,
+          "study_alerts": 9038,
+          "affected_repos": 350,
+          "unique_cves": 454,
+          "exclusive": 54
+        },
+        "semgrep": {
+          "python_repos": 352,
+          "study_alerts": 9005,
+          "affected_repos": 349,
+          "unique_cves": 458,
+          "exclusive": 0
+        },
+        "snyk": {
+          "python_repos": 352,
+          "study_alerts": 5270,
+          "affected_repos": 351,
+          "unique_cves": 396,
+          "exclusive": 602
+        }
+      },
+      "pairs": {
+        "osv / pip-audit": {
+          "shared": 8958,
+          "only_left": 528,
+          "only_right": 80,
+          "python_both": 352
+        },
+        "osv / semgrep": {
+          "shared": 8980,
+          "only_left": 506,
+          "only_right": 25,
+          "python_both": 352
+        },
+        "osv / snyk": {
+          "shared": 4657,
+          "only_left": 4829,
+          "only_right": 613,
+          "python_both": 352
+        },
+        "pip-audit / semgrep": {
+          "shared": 8815,
+          "only_left": 223,
+          "only_right": 190,
+          "python_both": 352
+        },
+        "pip-audit / snyk": {
+          "shared": 4581,
+          "only_left": 4457,
+          "only_right": 689,
+          "python_both": 352
+        },
+        "semgrep / snyk": {
+          "shared": 4608,
+          "only_left": 4397,
+          "only_right": 662,
+          "python_both": 352
+        }
+      },
+      "union": 10168,
+      "intersection": 4511
+    }
+  },
+  "status": {
+    "snyk": {
+      "python_components": 222,
+      "no_supported_manifest": 86,
+      "other_components": 49,
+      "scan_error": 17,
+      "no_reported_components": 2
+    },
+    "semgrep": {
+      "python_components": 371,
+      "no_reported_components": 4,
+      "other_components": 1
+    }
+  },
+  "diagnostics": {
+    "semgrep_repos_with_diagnostics": 83,
+    "semgrep_repos_with_unresolved": 47,
+    "semgrep_retries": 1,
+    "semgrep_recovered": 1,
+    "snyk_repos_with_target_errors": 196
+  },
+  "semgrep_reachability": {
+    "semgrep_rule_positive": 453,
+    "semgrep_rule_without_positive": 6459,
+    "semgrep_no_reachability_rule": 2894
+  },
+  "completed_attempts": {
+    "snyk": 376,
+    "semgrep": 376
+  },
+  "retry": {
+    "processed_repos": 376,
+    "native_targets": 432,
+    "native_targets_with_python": 249,
+    "original_all_projects_alerts": 2653,
+    "native_added": 1838,
+    "uv_targets": 215,
+    "uv_repos": 180,
+    "uv_alerts": 1081,
+    "uv_added": 858,
+    "native_or_uv_repos": 356,
+    "native_or_uv_alerts": 5349
+  },
+  "complete": true
+}

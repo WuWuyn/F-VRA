@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 1792, "label": "wafflestudio/wacruit-server", "packages": 81, "packages_built_here": 0, "packages_over_budget": ["oci"], "peak_gib": 1.14, "seconds": 260.9, "status": "DONE", "unreadable_files": []}

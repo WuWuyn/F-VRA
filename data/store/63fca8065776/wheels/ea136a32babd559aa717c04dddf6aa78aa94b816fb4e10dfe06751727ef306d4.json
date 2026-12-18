@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-psycopg2 ea136a32", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "d06908bfef5db55fa4ce34909286e1aa3c77c9891646c6ad532cc0ea97e4f9ec", "seconds": 0.04}}, "seconds": 0.6, "status": "DONE"}

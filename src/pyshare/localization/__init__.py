@@ -1,17 +1,12 @@
-from pyshare.localization import providers, ranking, retrieval, service, sources
+"""CVE-to-vulnerable-function localization stages used by the RQ3 runs (pyshare.evaluation.vf_modes)."""
+from pyshare.localization import providers, ranking, retrieval, sources
 from pyshare.localization.models import LocalizationReport, LocalizationRequest
-
-localize = service.localize
-localize_vulnerable_functions = service.localize_vulnerable_functions
 
 __all__ = [
     "LocalizationReport",
     "LocalizationRequest",
-    "localize",
-    "localize_vulnerable_functions",
     "providers",
     "ranking",
     "retrieval",
-    "service",
     "sources",
 ]

@@ -1,0 +1,1 @@
+{"label": "opencv-python-headless 0bd48544", "peak_gib": 0.1, "roots": {"cv2": {"built": true, "key": "96807fd8e0d4f97691d254e3b1222eb7fe256fc0a75e0a665bb2c7538f5dae15", "seconds": 0.11}}, "seconds": 0.8, "status": "DONE"}

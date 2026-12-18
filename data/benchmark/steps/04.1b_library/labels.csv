@@ -1,0 +1,77 @@
+﻿agent_label,agent_note,label,note,reasons,repo,repo_id,status
+LIBRARY,Django widget package; example_project only demonstrates it,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",OmenApps/django-tomselect,661181795,CONFIRMED
+LIBRARY,README calls itself a library that builds FastAPI apps from MLflow models,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",autotraderuk/fastapi-mlflow,453056787,CONFIRMED
+APPLICATION,"E-commerce and POS web platform, run with shopcube run or gunicorn",APPLICATION,,"[""published_on_pypi""]",Abdur-rahmaanJ/shopcube,193967619,CONFIRMED
+APPLICATION,Screening tool with web frontend and Docker deployment,APPLICATION,,"[""published_on_pypi""]",ChaokunHong/MetaScreener,979901440,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",snapspecter/mitmproxy-mcp,1157667718,CONFIRMED
+APPLICATION,"MCP server, also an HTTP API (api/main.py, render.yaml)",APPLICATION,,"[""published_on_pypi""]",mnemox-ai/idea-reality-mcp,1165625901,CONFIRMED
+LIBRARY,Reusable Django admin add-on,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",adinhodovic/django-admin-shellx,758665484,CONFIRMED
+LIBRARY,Reusable Django REST auth app; testproject is for tests,LIBRARY,,"[""published_on_pypi""]",sunscrapers/djoser,24642075,CONFIRMED
+APPLICATION,Deployable Django service that authorizes requests for Nginx auth_request,APPLICATION,,"[""name_prefix""]",cedadev/django-auth-service,240533809,CONFIRMED
+APPLICATION,Long-running Discord bot service with Docker and Render deployment,APPLICATION,,"[""published_on_pypi""]",DMcP89/harambot,198319634,CONFIRMED
+LIBRARY,Django storage backend; sample_app is a demo,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",ehossack/django-backblaze-b2,290260635,CONFIRMED
+APPLICATION,FastAPI REST API deployed on Dokku or Docker,APPLICATION,,"[""published_on_pypi""]",JeanExtreme002/Dokku-API,987845171,CONFIRMED
+APPLICATION,CI server and client deployed with Docker,APPLICATION,,"[""published_on_pypi""]",BambooHR/rapid,84495661,CONFIRMED
+LIBRARY,API tooling for web frameworks,LIBRARY,,"[""published_on_pypi""]",so1n/pait,281718247,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",johnzfitch/pyghidra-lite,1143254612,CONFIRMED
+LIBRARY,Data assembly framework,LIBRARY,,"[""name_prefix""]",KLR-Pattern/pydantic-resolve,610649159,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",aaltat/robocop-mcp,1097478166,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",sbl-sdsc/mcp-proto-okn,1031547379,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",Litash/moomoo-api-mcp,1134284345,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",KyuRish/trading212-mcp-server,1149146131,CONFIRMED
+LIBRARY,GUI toolkit for building applications,LIBRARY,,"[""published_on_pypi""]",manatlan/htag,469031882,CONFIRMED
+APPLICATION,Flask blogging application with Docker and Procfile,APPLICATION,,"[""name_prefix""]",kevinbowen777/flask-chat,449790522,CONFIRMED
+LIBRARY,Django component framework,LIBRARY,,"[""published_on_pypi""]",tetra-framework/tetra,487588681,CONFIRMED
+LIBRARY,Reusable Django GraphQL auth package,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",nrbnlulu/strawberry-django-auth,477599626,CONFIRMED
+APPLICATION,MCP gateway server,APPLICATION,,"[""published_on_pypi""]",roddutra/agent-mcp-gateway,1086086456,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",liquidz00/jamfmcp,1091998008,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",loonghao/pypi-query-mcp-server,912478382,CONFIRMED
+LIBRARY,Flask extension,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",hyperflask/flask-assets-pipeline,779473434,CONFIRMED
+LIBRARY,Flask extension,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",CheeseCake87/flask-imp,477259347,CONFIRMED
+LIBRARY,Visualization add-on mounted into an existing app,LIBRARY,,"[""name_prefix""]",KLR-Pattern/fastapi-voyager,1042429884,CONFIRMED
+APPLICATION,Reference application meant to be run and built upon,APPLICATION,,"[""name_prefix""]",litestar-org/litestar-fullstack-inertia,845266675,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",xunhe730/ZotPilot,1182848782,CONFIRMED
+OTHER,"Collection of notes and example snippets, not one application",OTHER,,"[""name_prefix""]",serhiiur/FastAPI-Notes,970870500,CONFIRMED
+APPLICATION,Django and DRF application with forms UI and REST API,APPLICATION,,"[""name_prefix""]",zoma00/django-users-vehicle-forms-api,821676161,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",chadrik/maya-mcp-server,1128504413,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",SARAMALI15792/Linkedin_mcp_custom_server,1133038283,CONFIRMED
+LIBRARY,Flask extension,LIBRARY,,"[""name_prefix""]",pallets-eco/flask-principal,4598546,CONFIRMED
+APPLICATION,File preview HTTP server,APPLICATION,,"[""published_on_pypi""]",reorx/vibefs,1149798828,CONFIRMED
+LIBRARY,Reusable Django app,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",pennlabs/django-labs-accounts,176136312,CONFIRMED
+LIBRARY,Python bindings; the HTTP and GUI front ends are secondary,LIBRARY,,"[""published_on_pypi""]",Zedeldi/vbox-api,789868134,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",andrewmoshu/diagram-mcp-server,1134900127,CONFIRMED
+APPLICATION,Distributed crawler service: workers and web dashboard,APPLICATION,,"[""published_on_pypi""]",internetarchive/brozzler,39043260,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",222wcnm/BiliStalkerMCP,1035730100,CONFIRMED
+APPLICATION,Test case management web application,APPLICATION,,"[""published_on_pypi""]",Nitrate/Nitrate,25565096,CONFIRMED
+LIBRARY,Reusable Django app; Docker quickstart runs its test_project,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",okfde/django-filingcabinet,144304373,CONFIRMED
+LIBRARY,Django integration package; demo project only demonstrates it,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",ikollipara/django-meili,703009338,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",wenb1n-dev/SmartDB_MCP,1039083002,CONFIRMED
+LIBRARY,Reusable Django user model package,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",jambonrose/django-improved-user,71849663,CONFIRMED
+LIBRARY,Django package; example/ is a demo,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",adamghill/dj-lite-tenant,1241842695,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",erpipe-org/mcp-odoo,950019212,CONFIRMED
+APPLICATION,Crawler management web application (Django and Vue),APPLICATION,,"[""published_on_pypi""]",Gerapy/Gerapy,95846805,CONFIRMED
+LIBRARY,Django framework; examples/ is a demo,LIBRARY,,"[""name_prefix""]",runekaagaard/django-hypergen,331591929,CONFIRMED
+APPLICATION,Deployed Django application for managing backups,APPLICATION,,"[""published_on_pypi""]",ossobv/planb,92300839,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",christopherekfeldt/mcp-bitbucket-dc,1162387846,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",bintocher/mcp-superset,1178230280,CONFIRMED
+LIBRARY,Framework for FastAPI,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",mdconaway/fastapi-cruddy-framework,608343303,CONFIRMED
+LIBRARY,"ASGI server that hosts other applications, used as a dependency like uvicorn",LIBRARY,,"[""published_on_pypi""]",lbliii/pounce,1152291289,CONFIRMED
+LIBRARY,Framework for building agents,LIBRARY,,"[""published_on_pypi""]",Eigenwise/atomic-agents,809673506,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",GreatScottyMac/context-portal,977795489,CONFIRMED
+APPLICATION,Self-hosted web application,APPLICATION,,"[""published_on_pypi""]",kalexnolasco/webgate,1205275351,CONFIRMED
+LIBRARY,Django authorization package,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",ang-ee/django-zed-rebac,1226871414,CONFIRMED
+LIBRARY,Flask extension,LIBRARY,,"[""name_prefix""]",lzjun567/flask-siwadoc,499865893,CONFIRMED
+APPLICATION,Dashboard web application,APPLICATION,,"[""published_on_pypi""]",brege/monitorat,1094009499,CONFIRMED
+LIBRARY,Web API framework,LIBRARY,,"[""published_on_pypi""]",apiflask/apiflask,329190167,CONFIRMED
+APPLICATION,Order processing service: REST API and Kafka worker,APPLICATION,,"[""name_prefix""]",DorLex/fastapi-kafka-orders,757328156,CONFIRMED
+APPLICATION,Website application,APPLICATION,,"[""name_prefix""]",JacobCoffee/litestar-pydotorg,1105063598,CONFIRMED
+APPLICATION,Project template meant to be copied and run,APPLICATION,,"[""name_prefix""]",yangyuexiong/Flask_BestPractices,186789093,CONFIRMED
+LIBRARY,Reusable DRF app; config/ is a demo project,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",Talismar/drf-audit-trail,804115151,CONFIRMED
+APPLICATION,MCP server,APPLICATION,,"[""published_on_pypi""]",databendlabs/mcp-databend,987547585,CONFIRMED
+LIBRARY,ASGI framework,LIBRARY,,"[""published_on_pypi""]",python-ellar/ellar,482791845,CONFIRMED
+APPLICATION,Blog engine served through ASGI,APPLICATION,,"[""published_on_pypi""]",Tiendil/brigid,760107900,CONFIRMED
+APPLICATION,Job portal web application,APPLICATION,,"[""name_prefix""]",manjurulhoque/django-job-portal,180424218,CONFIRMED
+LIBRARY,Reusable Django app; testsite is a demo,LIBRARY,,"[""published_on_pypi""]",djaodjin/djaodjin-pages,27562844,CONFIRMED
+LIBRARY,DRF authentication package; sandbox is a demo,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",forthecraft/drf-auth-kit,1001873572,CONFIRMED
+APPLICATION,Program that runs a web dashboard and API to control a car,APPLICATION,,"[""published_on_pypi""]",flobz/psa_car_controller,312987109,CONFIRMED
+LIBRARY,CRUD framework,LIBRARY,,"[""published_on_pypi"", ""name_prefix""]",caspel26/django-ninja-aio-crud,858034081,CONFIRMED

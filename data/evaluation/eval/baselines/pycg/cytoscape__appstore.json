@@ -1,0 +1,1 @@
+{"answers": {"84f6b63fccd89ecf110370c0579faf0f6d2e15d5099e5fad4401adcb45175382": {"path": [], "reason": "ERROR", "verdict": "UNKNOWN"}}, "carried_from": "v15", "error": "SyntaxError: invalid decimal literal", "package_bytes": 53246, "peak_gib": 0.05, "stage_seconds": 0.33, "status": "ERROR", "total_seconds": 2.2}

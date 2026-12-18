@@ -1,0 +1,1 @@
+{"label": "django-celery-results be91307c", "peak_gib": 0.05, "roots": {"django_celery_results": {"built": true, "key": "d7642212e34adaaf458283fddc1a7ced0810d5538cf102bf80eb30bc06ed0187", "seconds": 0.39}}, "seconds": 3.3, "status": "DONE"}

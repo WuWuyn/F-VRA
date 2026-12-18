@@ -1,0 +1,1 @@
+{"label": "mlflow-tracing 4180d48b", "peak_gib": 0.21, "roots": {"mlflow": {"built": true, "key": "bec838ea55c6db38e61a3fc918b4ac180a6a98b6173b1dcaa60f92b210e70d9b", "seconds": 28.6}}, "seconds": 33.0, "status": "DONE"}

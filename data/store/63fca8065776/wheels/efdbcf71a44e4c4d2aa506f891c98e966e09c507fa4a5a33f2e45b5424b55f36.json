@@ -1,0 +1,1 @@
+{"label": "opentelemetry-instrumentation-starlette efdbcf71", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "c44645ebea8659535602eb0ea0df83875bdde571d79d4f5a2fb68833a73ad56d", "seconds": 0.04}}, "seconds": 0.6, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "django-nine 4d93208c", "peak_gib": 0.05, "roots": {"django_nine": {"built": true, "key": "a464491559afb501e6feb5032cfadf66d85e5c9fc6917eb0958b22fee9f392f5", "seconds": 0.04}, "nine": {"built": true, "key": "00c9e1c45b1cfb63ba1ebd8d3e0babb8a121ca55ccb02b0c23d443c4750a346b", "seconds": 0.01}}, "seconds": 0.6, "status": "DONE"}

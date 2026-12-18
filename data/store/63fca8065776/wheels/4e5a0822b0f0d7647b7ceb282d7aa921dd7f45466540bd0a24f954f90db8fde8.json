@@ -1,0 +1,1 @@
+{"label": "opentelemetry-resourcedetector-gcp 4e5a0822", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "186d9e2c249a857f367a83e7a719e57c3d6a9822c9c07d0ca274702b5c0fe30b", "seconds": 0.1}}, "seconds": 0.7, "status": "DONE"}

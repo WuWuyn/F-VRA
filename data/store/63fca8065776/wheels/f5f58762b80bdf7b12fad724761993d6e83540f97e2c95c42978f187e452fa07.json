@@ -1,0 +1,1 @@
+{"label": "django-health-check f5f58762", "peak_gib": 0.05, "roots": {"health_check": {"built": true, "key": "221c035487b20c5203c05ab29e5dcc763c8db58f6b4bd164648377e14df410e6", "seconds": 0.19}}, "seconds": 1.2, "status": "DONE"}

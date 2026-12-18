@@ -1,0 +1,1 @@
+{"application_seconds": 0.01, "edges": 11799, "label": "poco-ai/poco-claw", "packages": 100, "packages_built_here": 1, "packages_over_budget": ["lark_oapi"], "peak_gib": 0.57, "seconds": 162.1, "status": "DONE", "unreadable_files": []}

@@ -1,0 +1,1 @@
+{"label": "django-threadlocals cbe990bf", "peak_gib": 0.04, "roots": {"threadlocals": {"built": true, "key": "f88812ae4be6c1fbf3e25600403fbf23779a83d83199a95291e9ec1d15f168d6", "seconds": 0.04}}, "seconds": 0.8, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "django-hosts 34a97a18", "peak_gib": 0.05, "roots": {"django_hosts": {"built": true, "key": "4afff711f5d3c6bb9852925ff02b704e4def8ca5800ad539d502a15221fc8bfd", "seconds": 0.15}, "tests": {"built": true, "key": "3f370ab7068e81843e17db71729cc05f8c9d5e8ec8bddd4e28c47834d1e13f96", "seconds": 0.14}}, "seconds": 1.2, "status": "DONE"}

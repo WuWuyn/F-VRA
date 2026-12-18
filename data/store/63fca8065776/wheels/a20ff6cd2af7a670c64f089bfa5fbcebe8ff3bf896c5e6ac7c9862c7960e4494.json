@@ -1,0 +1,1 @@
+{"label": "mypy a20ff6cd", "peak_gib": 0.32, "roots": {"mypy": {"built": true, "key": "62073894d76e7697892e481cfd2404ff46b7b3a98b9284584d3ff61e609145f4", "seconds": 91.31}, "mypyc": {"built": true, "key": "50469a9ab333df4f409247f7b1e20354090221739231d4344a5907d0b890223b", "seconds": 14.0}}, "seconds": 109.8, "status": "DONE"}

@@ -1,0 +1,1 @@
+{"label": "dagster-postgres 88d1c2c2", "peak_gib": 0.05, "roots": {"dagster_postgres": {"built": true, "key": "2216a9b6429e304ddf979bb165ad954c2228105eff74a4318e6d293b3f72c159", "seconds": 0.23}}, "seconds": 1.1, "status": "DONE"}

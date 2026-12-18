@@ -1,0 +1,1 @@
+{"label": "apimatic-core f9a3f3c6", "peak_gib": 0.06, "roots": {"apimatic_core": {"built": true, "key": "ea7701f29285fe0c6f30e44e67afe8f5762f53f0bd7bd8cb2eff2b381b7b5b76", "seconds": 0.46}, "tests": {"built": true, "key": "88a6e99fb82ab0337da190d68c4249d51b7ed5f26dce9f9d8b87aa30e8398955", "seconds": 0.92}}, "seconds": 2.8, "status": "DONE"}

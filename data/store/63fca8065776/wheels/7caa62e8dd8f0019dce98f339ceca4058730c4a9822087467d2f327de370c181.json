@@ -1,0 +1,1 @@
+{"label": "simple-aws-ssm-parameter-store 7caa62e8", "peak_gib": 0.05, "roots": {"simple_aws_ssm_parameter_store": {"built": true, "key": "5698c7c5b85417f759c40f682a8b4e18a06be571476e4be370ef0d9228040ec6", "seconds": 0.07}}, "seconds": 0.7, "status": "DONE"}
