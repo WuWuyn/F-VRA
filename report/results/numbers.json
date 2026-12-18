@@ -271,6 +271,36 @@
    "mcnemar_p": 1.0626966311362296e-27
   },
   {
+   "tool": "JARVIS",
+   "key": "jarvis",
+   "queries": 1270,
+   "tp": 90,
+   "fp": 4,
+   "fn": 390,
+   "unk_pos": 77,
+   "unk_neg": 81,
+   "tn": 786,
+   "precision": 0.9574468085106383,
+   "recall": 0.1875,
+   "f1": 0.313588850174216,
+   "p_ci": [
+    0.9080421960072595,
+    1.0
+   ],
+   "r_ci": [
+    0.1366976057532084,
+    0.24508174724412696
+   ],
+   "f1_ci": [
+    0.2394140069776457,
+    0.3904881144703438
+   ],
+   "fpr": 0.005063291139240506,
+   "t1_right_only": 153,
+   "tool_right_only": 17,
+   "mcnemar_p": 1.5262070784774496e-28
+  },
+  {
    "tool": "F-VRA (T1)",
    "key": "T1",
    "queries": 1270,
@@ -316,6 +346,15 @@
    "ERROR": 0,
    "MEMORY_LIMIT": 0,
    "unknown_queries": 203
+  },
+  {
+   "tool": "JARVIS",
+   "repos": 358,
+   "DONE": 337,
+   "TIMEOUT": 19,
+   "ERROR": 1,
+   "MEMORY_LIMIT": 1,
+   "unknown_queries": 158
   },
   {
    "tool": "F-VRA (T1)",
@@ -448,6 +487,45 @@
     5,
     1.035239298994319e-25
    ]
+  },
+  {
+   "subset": "JARVIS completed",
+   "repos": 337,
+   "positives": 403,
+   "tool": "JARVIS",
+   "queries": 1112,
+   "tp": 90,
+   "fp": 4,
+   "fn": 313,
+   "precision": 0.9574468085106383,
+   "recall": 0.22332506203473945,
+   "f1": 0.36217303822937624,
+   "f1_ci": [
+    0.28250439520620557,
+    0.43880470906325686
+   ]
+  },
+  {
+   "subset": "JARVIS completed",
+   "repos": 337,
+   "positives": 403,
+   "tool": "F-VRA (T1)",
+   "queries": 1112,
+   "tp": 209,
+   "fp": 7,
+   "fn": 194,
+   "precision": 0.9675925925925926,
+   "recall": 0.5186104218362283,
+   "f1": 0.6752827140549272,
+   "f1_ci": [
+    0.6056452568265405,
+    0.7334363170713204
+   ],
+   "mcnemar": [
+    124,
+    8,
+    7.222443479508938e-28
+   ]
   }
  ],
  "overlap": {
@@ -459,8 +537,12 @@
   "pyflow_only_vs_T1": 0,
   "both_T1_pyflow": 91,
   "pycg_only_vs_T1": 0,
+  "jarvis": 90,
+  "jarvis_only_vs_T1": 1,
   "union_T1_pyflow_pycg": 238,
-  "none": 242
+  "union_T1_pyflow_pycg_jarvis": 239,
+  "none": 242,
+  "none_with_jarvis": 241
  },
  "rq1_strata_recall": [
   {
@@ -473,6 +555,7 @@
    "N": 0.2880184331797235,
    "pyflow": 0.19815668202764977,
    "pycg": 0.07834101382488479,
+   "jarvis": 0.20046082949308755,
    "B1": 0.8018433179723502
   },
   {
@@ -485,6 +568,7 @@
    "N": 0.043478260869565216,
    "pyflow": 0.10869565217391304,
    "pycg": 0.0,
+   "jarvis": 0.06521739130434782,
    "B1": 0.15217391304347827
   },
   {
@@ -497,6 +581,7 @@
    "N": 0.9014084507042254,
    "pyflow": 0.8028169014084507,
    "pycg": 0.4084507042253521,
+   "jarvis": 0.8028169014084507,
    "B1": 0.9859154929577465
   },
   {
@@ -509,6 +594,7 @@
    "N": 0.4888888888888889,
    "pyflow": 0.35555555555555557,
    "pycg": 0.06666666666666667,
+   "jarvis": 0.2222222222222222,
    "B1": 0.9555555555555556
   },
   {
@@ -521,6 +607,7 @@
    "N": 0.30612244897959184,
    "pyflow": 0.10204081632653061,
    "pycg": 0.02040816326530612,
+   "jarvis": 0.14285714285714285,
    "B1": 0.8979591836734694
   },
   {
@@ -533,6 +620,7 @@
    "N": 0.16363636363636364,
    "pyflow": 0.10909090909090909,
    "pycg": 0.0,
+   "jarvis": 0.03636363636363636,
    "B1": 0.8545454545454545
   },
   {
@@ -545,6 +633,7 @@
    "N": 0.009478672985781991,
    "pyflow": 0.009478672985781991,
    "pycg": 0.0,
+   "jarvis": 0.03317535545023697,
    "B1": 0.5071090047393365
   },
   {
@@ -557,6 +646,7 @@
    "N": 0.6104651162790697,
    "pyflow": 0.4883720930232558,
    "pycg": 0.19767441860465115,
+   "jarvis": 0.45930232558139533,
    "B1": 0.9418604651162791
   },
   {
@@ -569,6 +659,7 @@
    "N": 0.18421052631578946,
    "pyflow": 0.06578947368421052,
    "pycg": 0.0,
+   "jarvis": 0.10526315789473684,
    "B1": 0.8552631578947368
   },
   {
@@ -581,6 +672,7 @@
    "N": 0.07446808510638298,
    "pyflow": 0.02127659574468085,
    "pycg": 0.0,
+   "jarvis": 0.031914893617021274,
    "B1": 0.7553191489361702
   },
   {
@@ -593,6 +685,7 @@
    "N": 0.007246376811594203,
    "pyflow": 0.0,
    "pycg": 0.0,
+   "jarvis": 0.0,
    "B1": 0.41304347826086957
   },
   {
@@ -605,6 +698,7 @@
    "N": 0.3230769230769231,
    "pyflow": 0.23333333333333334,
    "pycg": 0.08717948717948718,
+   "jarvis": 0.23076923076923078,
    "B1": 0.8051282051282052
   },
   {
@@ -617,6 +711,7 @@
    "N": 0.011111111111111112,
    "pyflow": 0.0,
    "pycg": 0.0,
+   "jarvis": 0.0,
    "B1": 0.45555555555555555
   },
   {
@@ -629,6 +724,7 @@
    "N": 0.2222222222222222,
    "pyflow": 0.037037037037037035,
    "pycg": 0.037037037037037035,
+   "jarvis": 0.25925925925925924,
    "B1": 0.6296296296296297
   },
   {
@@ -641,6 +737,7 @@
    "N": 0.12578616352201258,
    "pyflow": 0.0880503144654088,
    "pycg": 0.018867924528301886,
+   "jarvis": 0.09433962264150944,
    "B1": 0.7232704402515723
   },
   {
@@ -653,6 +750,7 @@
    "N": 0.34177215189873417,
    "pyflow": 0.270042194092827,
    "pycg": 0.11392405063291139,
+   "jarvis": 0.24050632911392406,
    "B1": 0.7510548523206751
   },
   {
@@ -665,6 +763,7 @@
    "N": 0.3508771929824561,
    "pyflow": 0.21052631578947367,
    "pycg": 0.05263157894736842,
+   "jarvis": 0.19298245614035087,
    "B1": 0.7894736842105263
   },
   {
@@ -677,6 +776,7 @@
    "N": 0.20945945945945946,
    "pyflow": 0.0945945945945946,
    "pycg": 0.02702702702702703,
+   "jarvis": 0.10810810810810811,
    "B1": 0.7364864864864865
   },
   {
@@ -689,6 +789,7 @@
    "N": 0.06666666666666667,
    "pyflow": 0.041666666666666664,
    "pycg": 0.0,
+   "jarvis": 0.058333333333333334,
    "B1": 0.5666666666666667
   },
   {
@@ -701,6 +802,7 @@
    "N": 0.550561797752809,
    "pyflow": 0.4943820224719101,
    "pycg": 0.23595505617977527,
+   "jarvis": 0.5168539325842697,
    "B1": 0.8539325842696629
   },
   {
@@ -713,6 +815,7 @@
    "N": 0.47058823529411764,
    "pyflow": 0.39215686274509803,
    "pycg": 0.13725490196078433,
+   "jarvis": 0.19607843137254902,
    "B1": 0.803921568627451
   },
   {
@@ -725,6 +828,7 @@
    "N": 0.25,
    "pyflow": 0.09090909090909091,
    "pycg": 0.022727272727272728,
+   "jarvis": 0.13636363636363635,
    "B1": 0.8636363636363636
   },
   {
@@ -737,6 +841,7 @@
    "N": 0.14285714285714285,
    "pyflow": 0.14285714285714285,
    "pycg": 0.03571428571428571,
+   "jarvis": 0.17857142857142858,
    "B1": 0.8214285714285714
   },
   {
@@ -749,6 +854,7 @@
    "N": 0.34439834024896265,
    "pyflow": 0.24896265560165975,
    "pycg": 0.08298755186721991,
+   "jarvis": 0.24896265560165975,
    "B1": 0.8464730290456431
   },
   {
@@ -761,6 +867,7 @@
    "N": 0.18410041841004185,
    "pyflow": 0.1297071129707113,
    "pycg": 0.058577405857740586,
+   "jarvis": 0.12552301255230125,
    "B1": 0.6317991631799164
   }
  ],
@@ -1809,7 +1916,9 @@
    "pycg": 1.6,
    "pycg_status": "ERROR",
    "pyflow": 103.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SaberMaple1/renfe_mcp_server",
@@ -1823,7 +1932,9 @@
    "pycg": 13.9,
    "pycg_status": "ERROR",
    "pyflow": 353.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 33.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "GreatScottyMac/context-portal",
@@ -1837,7 +1948,9 @@
    "pycg": 605.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 183.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lewisepstein/Lot21",
@@ -1851,7 +1964,9 @@
    "pycg": 617.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 400.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 115.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bourbonkk/k8s-pilot",
@@ -1865,7 +1980,9 @@
    "pycg": 1.9,
    "pycg_status": "ERROR",
    "pyflow": 175.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 26.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "chadrik/maya-mcp-server",
@@ -1879,7 +1996,9 @@
    "pycg": 604.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 180.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "sbl-sdsc/mcp-proto-okn",
@@ -1893,7 +2012,9 @@
    "pycg": 603.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 68.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "aiadiguru2025/sf-mcp",
@@ -1907,7 +2028,9 @@
    "pycg": 615.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 243.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 16.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "openstates/api-v3",
@@ -1921,7 +2044,9 @@
    "pycg": 604.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 112.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "the-momentum/apple-health-mcp-server",
@@ -1935,7 +2060,9 @@
    "pycg": 4.6,
    "pycg_status": "ERROR",
    "pyflow": 216.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "caktus/publish-mdm",
@@ -1949,7 +2076,9 @@
    "pycg": 10.6,
    "pycg_status": "ERROR",
    "pyflow": 609.8,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 138.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "justinpakzad/discogs-rec-api",
@@ -1963,7 +2092,9 @@
    "pycg": 7.7,
    "pycg_status": "ERROR",
    "pyflow": 299.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 14.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Litash/moomoo-api-mcp",
@@ -1977,7 +2108,9 @@
    "pycg": 605.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 45.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "yidianyiko/ticktick-mcp-v2",
@@ -1991,7 +2124,9 @@
    "pycg": 604.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 55.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Police-Data-Accessibility-Project/data-sources-app",
@@ -2005,7 +2140,9 @@
    "pycg": 499.7,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 371.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 22.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "neosun100/PersonaLive",
@@ -2019,7 +2156,9 @@
    "pycg": 963.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 41.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cedadev/django-auth-service",
@@ -2033,7 +2172,9 @@
    "pycg": 623.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 30.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "t-sagara/jageocoder-server",
@@ -2047,7 +2188,9 @@
    "pycg": 6.0,
    "pycg_status": "DONE",
    "pyflow": 9.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "digris/openbroadcast.org",
@@ -2061,7 +2204,9 @@
    "pycg": 8.8,
    "pycg_status": "ERROR",
    "pyflow": 194.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "UrLab/incubator",
@@ -2075,7 +2220,9 @@
    "pycg": 11.9,
    "pycg_status": "ERROR",
    "pyflow": 272.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 33.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mnemox-ai/idea-reality-mcp",
@@ -2089,7 +2236,9 @@
    "pycg": 615.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 355.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 13.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "statichum/brainzmash-hearring-aid",
@@ -2103,7 +2252,9 @@
    "pycg": 604.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 88.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "deyna256/betterforces",
@@ -2117,7 +2268,9 @@
    "pycg": 604.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 244.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "livehybrid/splunk-mcp",
@@ -2131,7 +2284,9 @@
    "pycg": 604.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 98.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lnbits/webshop",
@@ -2145,7 +2300,9 @@
    "pycg": 70.2,
    "pycg_status": "DONE",
    "pyflow": 130.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Papr-ai/memory-opensource",
@@ -2159,7 +2316,9 @@
    "pycg": 165.3,
    "pycg_status": "ERROR",
    "pyflow": 612.8,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 614.0,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "UpstreamDataInc/goosebit",
@@ -2173,7 +2332,9 @@
    "pycg": 85.5,
    "pycg_status": "DONE",
    "pyflow": 44.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "uwcirg/truenth-portal",
@@ -2187,7 +2348,9 @@
    "pycg": 37.8,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 279.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "openparty/openparty",
@@ -2201,7 +2364,9 @@
    "pycg": 5.4,
    "pycg_status": "ERROR",
    "pyflow": 409.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 18.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ActivityWatch/aw-server",
@@ -2215,7 +2380,9 @@
    "pycg": 5.4,
    "pycg_status": "DONE",
    "pyflow": 20.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "didx-xyz/acapy-cloud",
@@ -2229,7 +2396,9 @@
    "pycg": 606.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 85.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "hillerliao/RSSHub-python",
@@ -2243,7 +2412,9 @@
    "pycg": 604.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 40.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "globocom/GloboNetworkAPI",
@@ -2257,7 +2428,9 @@
    "pycg": 2.6,
    "pycg_status": "ERROR",
    "pyflow": 211.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "hotosm/tasking-manager",
@@ -2271,7 +2444,9 @@
    "pycg": 617.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 131.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mason369/AI-RVC",
@@ -2285,7 +2460,9 @@
    "pycg": 63.9,
    "pycg_status": "ERROR",
    "pyflow": 607.4,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 612.9,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "jojoprison/mcp-music-forge",
@@ -2299,7 +2476,9 @@
    "pycg": 60.3,
    "pycg_status": "DONE",
    "pyflow": 21.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "IMGIITRoorkee/omniport-backend",
@@ -2313,7 +2492,9 @@
    "pycg": 607.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 202.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 20.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "litestar-org/litestar-fullstack-inertia",
@@ -2327,7 +2508,9 @@
    "pycg": 603.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 237.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "CAVEconnectome/AnnotationEngine",
@@ -2341,7 +2524,9 @@
    "pycg": 46.0,
    "pycg_status": "DONE",
    "pyflow": 27.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "smcclure17/api.jedwal.co",
@@ -2355,7 +2540,9 @@
    "pycg": 623.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 46.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ittadoru/SaverBot",
@@ -2369,7 +2556,9 @@
    "pycg": 93.4,
    "pycg_status": "DONE",
    "pyflow": 27.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Urban-Model-Platform/urban-model-platform",
@@ -2383,7 +2572,9 @@
    "pycg": 1.7,
    "pycg_status": "ERROR",
    "pyflow": 46.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "w4af/w4af",
@@ -2397,7 +2588,9 @@
    "pycg": 602.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 622.9,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 23.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "GermanZero-de/localzero-monitoring",
@@ -2411,7 +2604,9 @@
    "pycg": 617.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 133.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "freelawproject/doctor",
@@ -2425,7 +2620,9 @@
    "pycg": 345.4,
    "pycg_status": "ERROR",
    "pyflow": 610.2,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 605.6,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "ProjectRio/ProjectRio-web",
@@ -2439,7 +2636,9 @@
    "pycg": 438.2,
    "pycg_status": "DONE",
    "pyflow": 174.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Amsterdam/mijn-wpi",
@@ -2453,7 +2652,9 @@
    "pycg": 3.8,
    "pycg_status": "DONE",
    "pyflow": 10.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "roddutra/agent-mcp-gateway",
@@ -2467,7 +2668,9 @@
    "pycg": 606.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 186.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "idmc-labs/helix-server",
@@ -2481,7 +2684,9 @@
    "pycg": 345.4,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 291.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Spoofkapoof/TradingViewMCPServer",
@@ -2495,7 +2700,9 @@
    "pycg": 5.2,
    "pycg_status": "ERROR",
    "pyflow": 609.0,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 605.5,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "chicagopython/chipy.org",
@@ -2509,7 +2716,9 @@
    "pycg": 33.0,
    "pycg_status": "DONE",
    "pyflow": 47.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Y-Elsayed/Webly",
@@ -2523,7 +2732,9 @@
    "pycg": 13.2,
    "pycg_status": "ERROR",
    "pyflow": 613.4,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 607.1,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "erpipe-org/mcp-odoo",
@@ -2537,7 +2748,9 @@
    "pycg": 520.8,
    "pycg_status": "DONE",
    "pyflow": 151.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "IATI/IATI-Standard-Website",
@@ -2551,7 +2764,9 @@
    "pycg": 5.1,
    "pycg_status": "ERROR",
    "pyflow": 610.4,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 55.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cumbucadev/cinemaempoa",
@@ -2565,7 +2780,9 @@
    "pycg": 3.6,
    "pycg_status": "ERROR",
    "pyflow": 608.6,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 574.0,
+   "jarvis_status": "MEMORY_LIMIT"
   },
   {
    "repo": "MAAP-Project/maap-api-nasa",
@@ -2579,7 +2796,9 @@
    "pycg": 60.1,
    "pycg_status": "DONE",
    "pyflow": 33.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "tensorfreitas/lunatask-mcp",
@@ -2593,7 +2812,9 @@
    "pycg": 2.4,
    "pycg_status": "ERROR",
    "pyflow": 231.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DevCom-IITB/instiapp-api",
@@ -2607,7 +2828,9 @@
    "pycg": 10.7,
    "pycg_status": "ERROR",
    "pyflow": 444.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 275.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dtpstat/dtp-stat",
@@ -2621,7 +2844,9 @@
    "pycg": 6.2,
    "pycg_status": "ERROR",
    "pyflow": 236.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 21.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "jakobhuss/ctxproxy",
@@ -2635,7 +2860,9 @@
    "pycg": 611.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 542.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 605.2,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "raw-labs/mxcp",
@@ -2649,7 +2876,9 @@
    "pycg": 1.9,
    "pycg_status": "ERROR",
    "pyflow": 607.6,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 607.4,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "ikicic/skoljka",
@@ -2663,7 +2892,9 @@
    "pycg": 154.3,
    "pycg_status": "DONE",
    "pyflow": 42.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mdmourao/class-ping",
@@ -2677,7 +2908,9 @@
    "pycg": 603.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 412.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "oborchers/mcp-server-pacman",
@@ -2691,7 +2924,9 @@
    "pycg": 15.2,
    "pycg_status": "DONE",
    "pyflow": 20.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "acaranta/eventdrop",
@@ -2705,7 +2940,9 @@
    "pycg": 624.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 42.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Shuaib-8/GenAI-Services-FastAPI",
@@ -2719,7 +2956,9 @@
    "pycg": 3.1,
    "pycg_status": "ERROR",
    "pyflow": 138.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "wware/kgserver",
@@ -2733,7 +2972,9 @@
    "pycg": 605.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 74.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "yimis-source/ProstaAIReal",
@@ -2747,7 +2988,9 @@
    "pycg": 606.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 290.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 16.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "loonghao/pypi-query-mcp-server",
@@ -2761,7 +3004,9 @@
    "pycg": 606.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 178.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DorLex/fastapi-kafka-orders",
@@ -2775,7 +3020,9 @@
    "pycg": 20.1,
    "pycg_status": "DONE",
    "pyflow": 23.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "BioinformaticsOnLine/croSSRoad",
@@ -2789,7 +3036,9 @@
    "pycg": 143.1,
    "pycg_status": "DONE",
    "pyflow": 34.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "TiBillet/LaBoutik",
@@ -2803,7 +3052,9 @@
    "pycg": 603.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 506.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "simple-login/app",
@@ -2817,7 +3068,9 @@
    "pycg": 1.6,
    "pycg_status": "ERROR",
    "pyflow": 243.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "xunhe730/ZotPilot",
@@ -2831,7 +3084,9 @@
    "pycg": 620.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 261.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 12.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mentee-global/mentee",
@@ -2845,7 +3100,9 @@
    "pycg": 44.2,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 46.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "manjurulhoque/django-job-portal",
@@ -2859,7 +3116,9 @@
    "pycg": 38.4,
    "pycg_status": "DONE",
    "pyflow": 50.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "EarthSpark/thundercloud",
@@ -2873,7 +3132,9 @@
    "pycg": 2.8,
    "pycg_status": "ERROR",
    "pyflow": 390.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 17.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Zercos/MagicPages",
@@ -2887,7 +3148,9 @@
    "pycg": 34.8,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 33.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MellonNet/mln-backend-emulator",
@@ -2901,7 +3164,9 @@
    "pycg": 5.5,
    "pycg_status": "ERROR",
    "pyflow": 190.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 18.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ricardoherediaj/football-rag-intelligence",
@@ -2915,7 +3180,9 @@
    "pycg": 13.2,
    "pycg_status": "ERROR",
    "pyflow": 613.9,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 607.1,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "opensoar-hq/opensoar-core",
@@ -2929,7 +3196,9 @@
    "pycg": 613.5,
    "pycg_status": "DONE",
    "pyflow": 150.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dom-ini/tickets-app-backend",
@@ -2943,7 +3212,9 @@
    "pycg": 77.1,
    "pycg_status": "DONE",
    "pyflow": 37.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DDMAL/UMIL",
@@ -2957,7 +3228,9 @@
    "pycg": 892.8,
    "pycg_status": "DONE",
    "pyflow": 44.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "HuQi2018/BiSheServer",
@@ -2971,7 +3244,9 @@
    "pycg": 35.8,
    "pycg_status": "DONE",
    "pyflow": 21.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "666fy666/WebMoniter",
@@ -2985,7 +3260,9 @@
    "pycg": 2.7,
    "pycg_status": "ERROR",
    "pyflow": 607.1,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 606.2,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "hereisSwapnil/blinkit-mcp",
@@ -2999,7 +3276,9 @@
    "pycg": 690.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 93.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lutris/website",
@@ -3013,7 +3292,9 @@
    "pycg": 15.6,
    "pycg_status": "ERROR",
    "pyflow": 330.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 38.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "goquibble/accounts",
@@ -3027,7 +3308,9 @@
    "pycg": 12.9,
    "pycg_status": "DONE",
    "pyflow": 22.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "smelloscope/smello",
@@ -3041,7 +3324,9 @@
    "pycg": 5.1,
    "pycg_status": "ERROR",
    "pyflow": 211.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 14.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "poldrack/academicdb",
@@ -3055,7 +3340,9 @@
    "pycg": 665.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 452.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "liquidz00/jamfmcp",
@@ -3069,7 +3356,9 @@
    "pycg": 605.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 196.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "linksmith/chrono-scraper",
@@ -3083,7 +3372,9 @@
    "pycg": 19.1,
    "pycg_status": "ERROR",
    "pyflow": 256.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 18.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "YuvrajVerma09arch/SkillMap",
@@ -3097,7 +3388,9 @@
    "pycg": 624.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 35.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "svthalia/concrexit",
@@ -3111,7 +3404,9 @@
    "pycg": 621.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 235.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 12.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dennislamcv1/METABACKEND",
@@ -3125,7 +3420,9 @@
    "pycg": 53.7,
    "pycg_status": "DONE",
    "pyflow": 54.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "barryw/paperless-webdav",
@@ -3139,7 +3436,9 @@
    "pycg": 624.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 44.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lenML/Speech-AI-Forge",
@@ -3153,7 +3452,9 @@
    "pycg": 2.6,
    "pycg_status": "ERROR",
    "pyflow": 608.1,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 617.8,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "PonyLianna/webQEPest",
@@ -3167,7 +3468,9 @@
    "pycg": 2.8,
    "pycg_status": "ERROR",
    "pyflow": 46.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "gil9red/price_of_games",
@@ -3181,7 +3484,9 @@
    "pycg": 3.4,
    "pycg_status": "DONE",
    "pyflow": 14.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mvilanova/intervals-mcp-server",
@@ -3195,7 +3500,9 @@
    "pycg": 94.4,
    "pycg_status": "DONE",
    "pyflow": 43.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "denver-code/denscord",
@@ -3209,7 +3516,9 @@
    "pycg": 605.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 149.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Koppeltaal/Koppeltaal-2.0-Authentication-Service",
@@ -3223,7 +3532,9 @@
    "pycg": 1650.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 37.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "JY0284/ai-paper-digest",
@@ -3237,7 +3548,9 @@
    "pycg": 1284.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 41.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "gpustack/vox-box",
@@ -3251,7 +3564,9 @@
    "pycg": 138.6,
    "pycg_status": "ERROR",
    "pyflow": 609.6,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 614.8,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "trailofbits/slither-mcp",
@@ -3265,7 +3580,9 @@
    "pycg": 605.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 187.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ZJU-Charger/ZJU-Charger",
@@ -3279,7 +3596,9 @@
    "pycg": 2.5,
    "pycg_status": "ERROR",
    "pyflow": 55.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "fccn/nau-financial-manager",
@@ -3293,7 +3612,9 @@
    "pycg": 22.1,
    "pycg_status": "DONE",
    "pyflow": 37.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "abhinavag-svg/apple-ecosystem-mcp",
@@ -3307,7 +3628,9 @@
    "pycg": 606.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 187.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 13.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ning3739/blogbackendserver",
@@ -3321,7 +3644,9 @@
    "pycg": 604.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 107.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Gerapy/Gerapy",
@@ -3335,7 +3660,9 @@
    "pycg": 1036.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 61.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "OpenDataServices/cove",
@@ -3349,7 +3676,9 @@
    "pycg": 9.8,
    "pycg_status": "ERROR",
    "pyflow": 219.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 21.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Neanderthal/mcp-qemu-vm",
@@ -3363,7 +3692,9 @@
    "pycg": 603.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 268.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Brown-University-Library/etd",
@@ -3377,7 +3708,9 @@
    "pycg": 6.6,
    "pycg_status": "ERROR",
    "pyflow": 138.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 17.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "agdsn/sipa",
@@ -3391,7 +3724,9 @@
    "pycg": 2.8,
    "pycg_status": "ERROR",
    "pyflow": 591.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 54.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "openstack-kr/python-openstackmcp-server",
@@ -3405,7 +3740,9 @@
    "pycg": 603.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 251.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "APTRS/APTRS",
@@ -3419,7 +3756,9 @@
    "pycg": 306.2,
    "pycg_status": "DONE",
    "pyflow": 177.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 73.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "abdelmalek-maskri/fplens",
@@ -3433,7 +3772,9 @@
    "pycg": 351.8,
    "pycg_status": "ERROR",
    "pyflow": 251.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "aaltat/robocop-mcp",
@@ -3447,7 +3788,9 @@
    "pycg": 604.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 57.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "GrzemoTLM/BetterBetter",
@@ -3461,7 +3804,9 @@
    "pycg": 136.7,
    "pycg_status": "DONE",
    "pyflow": 73.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Gabrieleirbag1/Ultimate-Converter",
@@ -3475,7 +3820,9 @@
    "pycg": 1.8,
    "pycg_status": "ERROR",
    "pyflow": 622.6,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 16.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "rohit-yadav34/LegacyGraph-MCP",
@@ -3489,7 +3836,9 @@
    "pycg": 605.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 186.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Servicio-Informatica-Comunicaciones-UZ/geoda2",
@@ -3503,7 +3852,9 @@
    "pycg": 18.9,
    "pycg_status": "DONE",
    "pyflow": 37.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "airqo-platform/AirQo-api",
@@ -3517,7 +3868,9 @@
    "pycg": 606.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 442.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 30.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "flobz/psa_car_controller",
@@ -3531,7 +3884,9 @@
    "pycg": 226.2,
    "pycg_status": "DONE",
    "pyflow": 40.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dengineproblem/meta-ads-mcp-extended",
@@ -3545,7 +3900,9 @@
    "pycg": 72.8,
    "pycg_status": "DONE",
    "pyflow": 32.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "TheAwaken1/AIraoke",
@@ -3559,7 +3916,9 @@
    "pycg": 205.9,
    "pycg_status": "DONE",
    "pyflow": 39.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ClockGU/clock-backend",
@@ -3573,7 +3932,9 @@
    "pycg": 606.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 174.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 58.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "makschernetskyi/IntegrationBee",
@@ -3587,7 +3948,9 @@
    "pycg": 607.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 356.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 19.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "angrysky56/data-forge-mcp",
@@ -3601,7 +3964,9 @@
    "pycg": 615.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 42.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "TheodoreKrypton/tgfs",
@@ -3615,7 +3980,9 @@
    "pycg": 604.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 272.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 26.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "OpenBankProject/OBP-MCP",
@@ -3629,7 +3996,9 @@
    "pycg": 608.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 227.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "thisis-Shitanshu/hybrid-signalforge",
@@ -3643,7 +4012,9 @@
    "pycg": 604.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 430.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 12.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Shy2593666979/AgentChat",
@@ -3657,7 +4028,9 @@
    "pycg": 17.8,
    "pycg_status": "ERROR",
    "pyflow": 617.8,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 608.1,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "luckwalter/JavSP-fork",
@@ -3671,7 +4044,9 @@
    "pycg": 3.0,
    "pycg_status": "ERROR",
    "pyflow": 262.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 24.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "eddmann/garmin-connect-mcp",
@@ -3685,7 +4060,9 @@
    "pycg": 613.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 237.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "zane-ops/zane-ops",
@@ -3699,7 +4076,9 @@
    "pycg": 2.4,
    "pycg_status": "ERROR",
    "pyflow": 300.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 30.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "enioka-Haute-Couture/pyoupyou",
@@ -3713,7 +4092,9 @@
    "pycg": 52.3,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 50.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "universalamateur/reclaim-mcp-server",
@@ -3727,7 +4108,9 @@
    "pycg": 604.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 275.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "milesmcc/shynet",
@@ -3741,7 +4124,9 @@
    "pycg": 536.6,
    "pycg_status": "DONE",
    "pyflow": 77.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dayu-autostreamer/skyengine",
@@ -3755,7 +4140,9 @@
    "pycg": 614.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 252.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "NCBCNet/NCBCNet",
@@ -3769,7 +4156,9 @@
    "pycg": 7.9,
    "pycg_status": "DONE",
    "pyflow": 28.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "esnvutbrno/fiesta-plus",
@@ -3783,7 +4172,9 @@
    "pycg": 616.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 157.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "pyladies/pyladiescon-portal",
@@ -3797,7 +4188,9 @@
    "pycg": 625.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 437.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MyroslavRepin/calnio-legacy",
@@ -3811,7 +4204,9 @@
    "pycg": 73.7,
    "pycg_status": "DONE",
    "pyflow": 33.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "m-danya/planty",
@@ -3825,7 +4220,9 @@
    "pycg": 23.8,
    "pycg_status": "DONE",
    "pyflow": 21.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ncdcdev/sharepoint-docs-mcp",
@@ -3839,7 +4236,9 @@
    "pycg": 604.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 188.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "NationalLibraryOfNorway/meteor",
@@ -3853,7 +4252,9 @@
    "pycg": 16.2,
    "pycg_status": "DONE",
    "pyflow": 18.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dhanababum/supermcp",
@@ -3867,7 +4268,9 @@
    "pycg": 64.8,
    "pycg_status": "DONE",
    "pyflow": 40.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "aristocat85/dstbundesliga",
@@ -3881,7 +4284,9 @@
    "pycg": 566.6,
    "pycg_status": "DONE",
    "pyflow": 79.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "EdwinKassier/ashes-project-backend-django",
@@ -3895,7 +4300,9 @@
    "pycg": 1450.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 70.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "AbdulmalikAlayande/amala-atlas-backend-api",
@@ -3909,7 +4316,9 @@
    "pycg": 10.0,
    "pycg_status": "ERROR",
    "pyflow": 155.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 12.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Abdur-rahmaanJ/shopcube",
@@ -3923,7 +4332,9 @@
    "pycg": 613.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 607.2,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 620.3,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "capn-nepal/website-backend",
@@ -3937,7 +4348,9 @@
    "pycg": 26.6,
    "pycg_status": "ERROR",
    "pyflow": 153.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SageTendo/mal-stremio-addon",
@@ -3951,7 +4364,9 @@
    "pycg": 2.0,
    "pycg_status": "ERROR",
    "pyflow": 71.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "matthewlee0102/FastSkills",
@@ -3965,7 +4380,9 @@
    "pycg": 615.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 269.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ossobv/planb",
@@ -3979,7 +4396,9 @@
    "pycg": 6.8,
    "pycg_status": "ERROR",
    "pyflow": 145.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 17.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "AtelierSoude/OpenRepairPlatform",
@@ -3993,7 +4412,9 @@
    "pycg": 311.8,
    "pycg_status": "DONE",
    "pyflow": 82.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "r-anime/surveysite",
@@ -4007,7 +4428,9 @@
    "pycg": 668.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 138.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "chrisnov-it/quantumbotx",
@@ -4021,7 +4444,9 @@
    "pycg": 1.4,
    "pycg_status": "ERROR",
    "pyflow": 83.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Alfareiza/logifarma-radicar-domicilio",
@@ -4035,7 +4460,9 @@
    "pycg": 595.4,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 57.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "222wcnm/BiliStalkerMCP",
@@ -4049,7 +4476,9 @@
    "pycg": 1.6,
    "pycg_status": "ERROR",
    "pyflow": 33.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cdddg/py-clean-arch",
@@ -4063,7 +4492,9 @@
    "pycg": 606.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 79.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "nazwadi/EQMacEmu_Players",
@@ -4077,7 +4508,9 @@
    "pycg": 154.6,
    "pycg_status": "DONE",
    "pyflow": 69.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "RoboticHuman/OpenUSDConnect",
@@ -4091,7 +4524,9 @@
    "pycg": 7.6,
    "pycg_status": "ERROR",
    "pyflow": 191.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Resonite-Community-Projects/community_events.resonite",
@@ -4105,7 +4540,9 @@
    "pycg": 54.0,
    "pycg_status": "DONE",
    "pyflow": 29.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "oogunbiyi21/stats-compass-mcp",
@@ -4119,7 +4556,9 @@
    "pycg": 605.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 183.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "johnzfitch/pyghidra-lite",
@@ -4133,7 +4572,9 @@
    "pycg": 604.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 86.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "smartbgp/yabgp",
@@ -4147,7 +4588,9 @@
    "pycg": 2.2,
    "pycg_status": "ERROR",
    "pyflow": 268.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 16.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DavidCain/mitoc-trips",
@@ -4161,7 +4604,9 @@
    "pycg": 645.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 276.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "commonknowledge/leftbookclub",
@@ -4175,7 +4620,9 @@
    "pycg": 604.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 315.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 27.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Filpill/chess_analysis",
@@ -4189,7 +4636,9 @@
    "pycg": 603.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 161.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "FAKE0704/QuantOL",
@@ -4203,7 +4652,9 @@
    "pycg": 3.1,
    "pycg_status": "ERROR",
    "pyflow": 608.4,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 604.8,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "battlefield-portal-community/bfportal.gg",
@@ -4217,7 +4668,9 @@
    "pycg": 603.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 309.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 23.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "snapspecter/mitmproxy-mcp",
@@ -4231,7 +4684,9 @@
    "pycg": 1.8,
    "pycg_status": "ERROR",
    "pyflow": 129.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "outreachy/website",
@@ -4245,7 +4700,9 @@
    "pycg": 603.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 556.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 21.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "robotmcp/ros-mcp-server",
@@ -4259,7 +4716,9 @@
    "pycg": 604.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 203.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "shiguri-01/fusion-mcp",
@@ -4273,7 +4732,9 @@
    "pycg": 606.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 272.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "socfortress/wazuh-mcp-server",
@@ -4287,7 +4748,9 @@
    "pycg": 610.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 219.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "fsr-de/myHPI",
@@ -4301,7 +4764,9 @@
    "pycg": 603.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 270.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 20.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "optuna/optuna-mcp",
@@ -4315,7 +4780,9 @@
    "pycg": 603.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 133.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Weasyl/weasyl",
@@ -4329,7 +4796,9 @@
    "pycg": 603.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 92.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "GDGVIT/iris",
@@ -4343,7 +4812,9 @@
    "pycg": 2.6,
    "pycg_status": "ERROR",
    "pyflow": 255.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 19.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Team-Fuho/wt",
@@ -4357,7 +4828,9 @@
    "pycg": 604.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 284.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 21.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "neej4/ScholarScout",
@@ -4371,7 +4844,9 @@
    "pycg": 40.8,
    "pycg_status": "DONE",
    "pyflow": 22.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "wagonbomb/kawaiidra-mcp",
@@ -4385,7 +4860,9 @@
    "pycg": 104.1,
    "pycg_status": "DONE",
    "pyflow": 89.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "opensensor/opensensor-api",
@@ -4399,7 +4876,9 @@
    "pycg": 16.3,
    "pycg_status": "DONE",
    "pyflow": 14.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "BorisLord/gemini-bridge",
@@ -4413,7 +4892,9 @@
    "pycg": 603.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 204.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "tandotbt/Nine_CMD_sign",
@@ -4427,7 +4908,9 @@
    "pycg": 2.2,
    "pycg_status": "DONE",
    "pyflow": 6.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Aurora-Admin-Panel/backend",
@@ -4441,7 +4924,9 @@
    "pycg": 616.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 105.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "christopherekfeldt/mcp-bitbucket-dc",
@@ -4455,7 +4940,9 @@
    "pycg": 606.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 218.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "freelawproject/inception",
@@ -4469,7 +4956,9 @@
    "pycg": 10.2,
    "pycg_status": "DONE",
    "pyflow": 12.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cristobal-sfeir-inc/cumplo-spotter",
@@ -4483,7 +4972,9 @@
    "pycg": 675.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 64.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "seanmorley15/AdventureLog",
@@ -4497,7 +4988,9 @@
    "pycg": 171.0,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 245.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "jaydenk/fantastical-mcp",
@@ -4511,7 +5004,9 @@
    "pycg": 606.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 260.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "diegojromerolopez/djanban",
@@ -4525,7 +5020,9 @@
    "pycg": 563.6,
    "pycg_status": "DONE",
    "pyflow": 113.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "CSUA/csua-backend",
@@ -4539,7 +5036,9 @@
    "pycg": 74.2,
    "pycg_status": "DONE",
    "pyflow": 49.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "JacobCoffee/litestar-pydotorg",
@@ -4553,7 +5052,9 @@
    "pycg": 619.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 128.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "googlecolab/colab-mcp",
@@ -4567,7 +5068,9 @@
    "pycg": 608.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 246.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Niceswz/chatgpt-upi-extractor",
@@ -4581,7 +5084,9 @@
    "pycg": 9.8,
    "pycg_status": "DONE",
    "pyflow": 16.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "vas3k/vas3k.blog",
@@ -4595,7 +5100,9 @@
    "pycg": 56.5,
    "pycg_status": "DONE",
    "pyflow": 24.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "gsi-upm/senpy",
@@ -4609,7 +5116,9 @@
    "pycg": 2.2,
    "pycg_status": "ERROR",
    "pyflow": 22.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "tcprescott/sahabot2",
@@ -4623,7 +5132,9 @@
    "pycg": 5.1,
    "pycg_status": "ERROR",
    "pyflow": 145.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "kevinbowen777/flask-chat",
@@ -4637,7 +5148,9 @@
    "pycg": 3.2,
    "pycg_status": "DONE",
    "pyflow": 10.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ICIJ/prophecies",
@@ -4651,7 +5164,9 @@
    "pycg": 69.6,
    "pycg_status": "DONE",
    "pyflow": 70.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MacHu-GWU/learn_fastapi_auth-project",
@@ -4665,7 +5180,9 @@
    "pycg": 22.7,
    "pycg_status": "DONE",
    "pyflow": 25.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "KoljaB/Linguflex",
@@ -4679,7 +5196,9 @@
    "pycg": 84.0,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 336.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 17.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "jcifox/WAScope",
@@ -4693,7 +5212,9 @@
    "pycg": 603.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 35.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Bbs1412/rag-with-gemma3",
@@ -4707,7 +5228,9 @@
    "pycg": 273.9,
    "pycg_status": "DONE",
    "pyflow": 104.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "AndyEverything/openproject-mcp-server",
@@ -4721,7 +5244,9 @@
    "pycg": 606.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 195.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Spkap/StockSense-AI",
@@ -4735,7 +5260,9 @@
    "pycg": 220.4,
    "pycg_status": "DONE",
    "pyflow": 30.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "finmars-platform/finmars-core",
@@ -4749,7 +5276,9 @@
    "pycg": 345.5,
    "pycg_status": "ERROR",
    "pyflow": 213.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 21.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "EBI-Metagenomics/emgapi",
@@ -4763,7 +5292,9 @@
    "pycg": 202.7,
    "pycg_status": "DONE",
    "pyflow": 64.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "yangyuexiong/Flask_BestPractices",
@@ -4777,7 +5308,9 @@
    "pycg": 224.5,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 163.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 15.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Ponce1969/agente_hibrido_texto_Kimi_rag_Gemini",
@@ -4791,7 +5324,9 @@
    "pycg": 447.5,
    "pycg_status": "DONE",
    "pyflow": 97.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "tekania-research/AYCF-Flight-Finder",
@@ -4805,7 +5340,9 @@
    "pycg": 624.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 28.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "PRIDE-Archive/crosslinking-api",
@@ -4819,7 +5356,9 @@
    "pycg": 1186.4,
    "pycg_status": "DONE",
    "pyflow": 50.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "LDSSA/portal",
@@ -4833,7 +5372,9 @@
    "pycg": 603.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 183.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "apilens/apilens",
@@ -4847,7 +5388,9 @@
    "pycg": 604.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 164.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "shivama205/DocBrain",
@@ -4861,7 +5404,9 @@
    "pycg": 610.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 621.0,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 605.4,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "allmonday/rapid-development-pattern",
@@ -4875,7 +5420,9 @@
    "pycg": 604.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 74.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "sc0tfree/xmind-mcp",
@@ -4889,7 +5436,9 @@
    "pycg": 617.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 214.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "LorenzoPoggi/FastAPI",
@@ -4903,7 +5452,9 @@
    "pycg": 8.6,
    "pycg_status": "DONE",
    "pyflow": 11.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "tropicalizacion/ferias",
@@ -4917,7 +5468,9 @@
    "pycg": 603.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 300.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 20.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "reorx/vibefs",
@@ -4931,7 +5484,9 @@
    "pycg": 624.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 13.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "marcosbatm/api-rest-for-ecommerce",
@@ -4945,7 +5500,9 @@
    "pycg": 604.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 90.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "stonehill-2345/lite-mcp",
@@ -4959,7 +5516,9 @@
    "pycg": 619.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 143.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "zoma00/django-users-vehicle-forms-api",
@@ -4973,7 +5532,9 @@
    "pycg": 86.3,
    "pycg_status": "DONE",
    "pyflow": 14.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "TakumiY235/uniprot-mcp-server",
@@ -4987,7 +5548,9 @@
    "pycg": 26.0,
    "pycg_status": "DONE",
    "pyflow": 36.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bintocher/mcp-superset",
@@ -5001,7 +5564,9 @@
    "pycg": 627.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 217.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ChaokunHong/MetaScreener",
@@ -5015,7 +5580,9 @@
    "pycg": 19.6,
    "pycg_status": "ERROR",
    "pyflow": 611.3,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 613.1,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "nazwadi/Nexus",
@@ -5029,7 +5596,9 @@
    "pycg": 195.5,
    "pycg_status": "DONE",
    "pyflow": 75.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "pyryikonen/slaideri",
@@ -5043,7 +5612,9 @@
    "pycg": 25.1,
    "pycg_status": "DONE",
    "pyflow": 21.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "KyuRish/trading212-mcp-server",
@@ -5057,7 +5628,9 @@
    "pycg": 606.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 45.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "linkversity/linkversity",
@@ -5071,7 +5644,9 @@
    "pycg": 2.8,
    "pycg_status": "ERROR",
    "pyflow": 40.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "newamericafoundation/newamerica-cms",
@@ -5085,7 +5660,9 @@
    "pycg": 8.8,
    "pycg_status": "ERROR",
    "pyflow": 314.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 41.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "VibeTechnologies/VibeTeam",
@@ -5099,7 +5676,9 @@
    "pycg": 603.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 205.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "skylines-project/skylines",
@@ -5113,7 +5692,9 @@
    "pycg": 855.1,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 64.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ajtudela/nav2_mcp_server",
@@ -5127,7 +5708,9 @@
    "pycg": 695.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 94.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bozbalci/bozbalci-blog",
@@ -5141,7 +5724,9 @@
    "pycg": 604.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 276.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 20.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "databluedev/searchmirror",
@@ -5155,7 +5740,9 @@
    "pycg": 51.8,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 301.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 24.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "anirudhuuu/gen-ai",
@@ -5169,7 +5756,9 @@
    "pycg": 58.2,
    "pycg_status": "DONE",
    "pyflow": 35.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "chicagopcdc/gearbox-matching",
@@ -5183,7 +5772,9 @@
    "pycg": 250.1,
    "pycg_status": "DONE",
    "pyflow": 54.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cytoscape/appstore",
@@ -5197,7 +5788,9 @@
    "pycg": 2.2,
    "pycg_status": "ERROR",
    "pyflow": 45.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "jiabai/skilldrive",
@@ -5211,7 +5804,9 @@
    "pycg": 606.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 118.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "EduTech-Erasmus-Project/Repositorio-Backend",
@@ -5225,7 +5820,9 @@
    "pycg": 4.1,
    "pycg_status": "ERROR",
    "pyflow": 132.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Sauberr/gallery",
@@ -5239,7 +5836,9 @@
    "pycg": 67.5,
    "pycg_status": "DONE",
    "pyflow": 36.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Patrowl/PatrowlManager",
@@ -5253,7 +5852,9 @@
    "pycg": 165.0,
    "pycg_status": "DONE",
    "pyflow": 46.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "ERROR"
   },
   {
    "repo": "warsztatywww/aplikacjawww",
@@ -5267,7 +5868,9 @@
    "pycg": 3.0,
    "pycg_status": "ERROR",
    "pyflow": 48.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bjoernh/PVInverterLink",
@@ -5281,7 +5884,9 @@
    "pycg": 82.7,
    "pycg_status": "DONE",
    "pyflow": 42.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "serjflint/listenbrainz-mcp",
@@ -5295,7 +5900,9 @@
    "pycg": 607.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 223.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 10.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "annaputilovskaya/BusinessManagementSystem",
@@ -5309,7 +5916,9 @@
    "pycg": 37.3,
    "pycg_status": "DONE",
    "pyflow": 30.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "qtu11/MinerU",
@@ -5323,7 +5932,9 @@
    "pycg": 604.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 221.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 14.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "sibylassana95/GalsenAPi",
@@ -5337,7 +5948,9 @@
    "pycg": 100.9,
    "pycg_status": "DONE",
    "pyflow": 54.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "brege/monitorat",
@@ -5351,7 +5964,9 @@
    "pycg": 7.3,
    "pycg_status": "DONE",
    "pyflow": 18.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Calin-Andrei-Rasiga/matval",
@@ -5365,7 +5980,9 @@
    "pycg": 606.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 61.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "BambooHR/rapid",
@@ -5379,7 +5996,9 @@
    "pycg": 297.6,
    "pycg_status": "DONE",
    "pyflow": 34.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "shadlc/FreeKill-Web-Panel",
@@ -5393,7 +6012,9 @@
    "pycg": 14.1,
    "pycg_status": "DONE",
    "pyflow": 11.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "simovilab/infobus",
@@ -5407,7 +6028,9 @@
    "pycg": 2.5,
    "pycg_status": "ERROR",
    "pyflow": 183.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 19.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "hoplime/convergence-games",
@@ -5421,7 +6044,9 @@
    "pycg": 604.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 202.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "CSSAInformationDepartment/myCSSA",
@@ -5435,7 +6060,9 @@
    "pycg": 608.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 101.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Eugeny/tabby-web",
@@ -5449,7 +6076,9 @@
    "pycg": 4.7,
    "pycg_status": "DONE",
    "pyflow": 21.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "censusreporter/census-api",
@@ -5463,7 +6092,9 @@
    "pycg": 3.4,
    "pycg_status": "ERROR",
    "pyflow": 29.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DMcP89/harambot",
@@ -5477,7 +6108,9 @@
    "pycg": 1717.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 37.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bazzi24/streamflow",
@@ -5491,7 +6124,9 @@
    "pycg": 4.4,
    "pycg_status": "ERROR",
    "pyflow": 23.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dizcza/hashcat-wpa-server",
@@ -5505,7 +6140,9 @@
    "pycg": 3.4,
    "pycg_status": "DONE",
    "pyflow": 16.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cellsignal/kedro-graphql",
@@ -5519,7 +6156,9 @@
    "pycg": 2.1,
    "pycg_status": "ERROR",
    "pyflow": 110.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "csmberkeley/csm_web",
@@ -5533,7 +6172,9 @@
    "pycg": 54.5,
    "pycg_status": "DONE",
    "pyflow": 45.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dr-rompecabezas/felipevillegas",
@@ -5547,7 +6188,9 @@
    "pycg": 603.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 286.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 19.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bluewings1211/codebase-RAG",
@@ -5561,7 +6204,9 @@
    "pycg": 65.7,
    "pycg_status": "ERROR",
    "pyflow": 572.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 605.4,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "rPharaoh/mitmproxy_mcp",
@@ -5575,7 +6220,9 @@
    "pycg": 603.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 60.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "AI4Bharat/Shoonya-Backend",
@@ -5589,7 +6236,9 @@
    "pycg": 615.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 256.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "soualahmohammedzakaria/Medical-NER",
@@ -5603,7 +6252,9 @@
    "pycg": 3.1,
    "pycg_status": "DONE",
    "pyflow": 13.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "jgalar/CanadianTracker",
@@ -5617,7 +6268,9 @@
    "pycg": 14.7,
    "pycg_status": "DONE",
    "pyflow": 14.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "legacy-use/legacy-use",
@@ -5631,7 +6284,9 @@
    "pycg": 616.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 600.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 66.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Libertai/libertai-models",
@@ -5645,7 +6300,9 @@
    "pycg": 15.3,
    "pycg_status": "DONE",
    "pyflow": 14.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "bazzi24/RAGEve",
@@ -5659,7 +6316,9 @@
    "pycg": 10.9,
    "pycg_status": "ERROR",
    "pyflow": 718.6,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 608.4,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "MiroMindAI/MiroFlow",
@@ -5673,7 +6332,9 @@
    "pycg": 99.2,
    "pycg_status": "DONE",
    "pyflow": 61.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "thunderstore-io/Thunderstore",
@@ -5687,7 +6348,9 @@
    "pycg": 1054.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 263.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Raisin228/Social-Network-FastAPI",
@@ -5701,7 +6364,9 @@
    "pycg": 43.1,
    "pycg_status": "DONE",
    "pyflow": 36.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SaraBee/MCGJ",
@@ -5715,7 +6380,9 @@
    "pycg": 43.3,
    "pycg_status": "DONE",
    "pyflow": 9.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DesignSafe-CI/portal",
@@ -5729,7 +6396,9 @@
    "pycg": 1276.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 161.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ThreeSixtyGiving/grantnav",
@@ -5743,7 +6412,9 @@
    "pycg": 606.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 82.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MichaelAyles/bitwise-mcp",
@@ -5757,7 +6428,9 @@
    "pycg": 611.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 614.9,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 606.8,
+   "jarvis_status": "TIMEOUT"
   },
   {
    "repo": "JeanExtreme002/Dokku-API",
@@ -5771,7 +6444,9 @@
    "pycg": 602.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 112.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Allen7D/mini-shop-server",
@@ -5785,7 +6460,9 @@
    "pycg": 33.4,
    "pycg_status": "DONE",
    "pyflow": 33.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "carpentries/amy",
@@ -5799,7 +6476,9 @@
    "pycg": 394.4,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 321.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "elumobility/ocpi-python",
@@ -5813,7 +6492,9 @@
    "pycg": 419.8,
    "pycg_status": "DONE",
    "pyflow": 72.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Harshaaalll/sanwaad",
@@ -5827,7 +6508,9 @@
    "pycg": 1.2,
    "pycg_status": "ERROR",
    "pyflow": 274.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 22.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Mmilenius/car_rental",
@@ -5841,7 +6524,9 @@
    "pycg": 5.1,
    "pycg_status": "DONE",
    "pyflow": 24.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "cardinalitypuzzles/cardboard",
@@ -5855,7 +6540,9 @@
    "pycg": 45.4,
    "pycg_status": "DONE",
    "pyflow": 33.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "league-infrastructure/code-server-spawner",
@@ -5869,7 +6556,9 @@
    "pycg": 942.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 57.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lancejames221b/agent-hivemind",
@@ -5883,7 +6572,9 @@
    "pycg": 554.8,
    "pycg_status": "DONE",
    "pyflow": 135.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lucaschf/homeflix",
@@ -5897,7 +6588,9 @@
    "pycg": 4.6,
    "pycg_status": "ERROR",
    "pyflow": 233.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Xatabchik/Xatabchik",
@@ -5911,7 +6604,9 @@
    "pycg": 621.5,
    "pycg_status": "TIMEOUT",
    "pyflow": 191.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SamSamhuns/face_registration_and_recognition",
@@ -5925,7 +6620,9 @@
    "pycg": 1083.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 19.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "pjamessteven/partymap-backend",
@@ -5939,7 +6636,9 @@
    "pycg": 11.8,
    "pycg_status": "ERROR",
    "pyflow": 187.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 26.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "julianrdzf/santolina",
@@ -5953,7 +6652,9 @@
    "pycg": 46.2,
    "pycg_status": "DONE",
    "pyflow": 31.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "dailybruin/meow",
@@ -5967,7 +6668,9 @@
    "pycg": 12.5,
    "pycg_status": "DONE",
    "pyflow": 36.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "teamSANDOL/sandol-static-info-service",
@@ -5981,7 +6684,9 @@
    "pycg": 48.6,
    "pycg_status": "DONE",
    "pyflow": 31.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "BukeLy/rag-api",
@@ -5995,7 +6700,9 @@
    "pycg": 111.6,
    "pycg_status": "DONE",
    "pyflow": 87.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "sparcs-kaist/new-ara-api",
@@ -6009,7 +6716,9 @@
    "pycg": 4.2,
    "pycg_status": "ERROR",
    "pyflow": 198.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 27.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ErickBonruque/iterbot",
@@ -6023,7 +6732,9 @@
    "pycg": 618.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 192.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "databendlabs/mcp-databend",
@@ -6037,7 +6748,9 @@
    "pycg": 645.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 77.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "FemtoMind/jlab-lqcd-mcp-proxy",
@@ -6051,7 +6764,9 @@
    "pycg": 609.6,
    "pycg_status": "TIMEOUT",
    "pyflow": 234.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "kevinbowen777/flaskblog",
@@ -6065,7 +6780,9 @@
    "pycg": 3.1,
    "pycg_status": "DONE",
    "pyflow": 15.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MTES-MCT/acceslibre",
@@ -6079,7 +6796,9 @@
    "pycg": 93.6,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 111.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Evanaellio/melting-potlist",
@@ -6093,7 +6812,9 @@
    "pycg": 42.7,
    "pycg_status": "DONE",
    "pyflow": 37.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SARAMALI15792/Linkedin_mcp_custom_server",
@@ -6107,7 +6828,9 @@
    "pycg": 609.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 253.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 9.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "alexakarpov/htmshop",
@@ -6121,7 +6844,9 @@
    "pycg": 31.1,
    "pycg_status": "DONE",
    "pyflow": 37.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Amama-Fatima/github-mcp",
@@ -6135,7 +6860,9 @@
    "pycg": 3.8,
    "pycg_status": "DONE",
    "pyflow": 16.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 0.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "anthonymalumbe/adk_multi_agent_systems",
@@ -6149,7 +6876,9 @@
    "pycg": 2.4,
    "pycg_status": "ERROR",
    "pyflow": 42.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "wafflestudio/wacruit-server",
@@ -6163,7 +6892,9 @@
    "pycg": 223.7,
    "pycg_status": "DONE",
    "pyflow": 65.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "SuZeAI/ai-collective",
@@ -6177,7 +6908,9 @@
    "pycg": 619.4,
    "pycg_status": "TIMEOUT",
    "pyflow": 90.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "mongodb-industry-solutions/leafy-bank-backend-capitalmarkets-loaders",
@@ -6191,7 +6924,9 @@
    "pycg": 224.2,
    "pycg_status": "DONE",
    "pyflow": 33.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.7,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "spseol/project-thesaurus",
@@ -6205,7 +6940,9 @@
    "pycg": 34.9,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 192.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "internetarchive/brozzler",
@@ -6219,7 +6956,9 @@
    "pycg": 2.4,
    "pycg_status": "ERROR",
    "pyflow": 629.5,
-   "pyflow_status": "TIMEOUT"
+   "pyflow_status": "TIMEOUT",
+   "jarvis": 18.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "kalexnolasco/webgate",
@@ -6233,7 +6972,9 @@
    "pycg": 192.8,
    "pycg_status": "DONE",
    "pyflow": 51.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "healthsites/healthsites",
@@ -6247,7 +6988,9 @@
    "pycg": 58.1,
    "pycg_status": "DONE",
    "pyflow": 59.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Nitrate/Nitrate",
@@ -6261,7 +7004,9 @@
    "pycg": 570.6,
    "pycg_status": "DONE",
    "pyflow": 127.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Tiendil/brigid",
@@ -6275,7 +7020,9 @@
    "pycg": 605.2,
    "pycg_status": "TIMEOUT",
    "pyflow": 171.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "chartes/endp-person-app",
@@ -6289,7 +7036,9 @@
    "pycg": 146.1,
    "pycg_status": "DONE",
    "pyflow": 19.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "MAKENTNU/web",
@@ -6303,7 +7052,9 @@
    "pycg": 621.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 141.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "KirisameLonnet/Mul_in_ONE",
@@ -6317,7 +7068,9 @@
    "pycg": 35.0,
    "pycg_status": "DONE",
    "pyflow": 31.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "sndg-arg/targetpathogenweb",
@@ -6331,7 +7084,9 @@
    "pycg": 613.8,
    "pycg_status": "TIMEOUT",
    "pyflow": 241.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 13.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "wenb1n-dev/SmartDB_MCP",
@@ -6345,7 +7100,9 @@
    "pycg": 89.0,
    "pycg_status": "DONE",
    "pyflow": 48.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 3.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "DellDi/kms-scrapy",
@@ -6359,7 +7116,9 @@
    "pycg": 609.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 61.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "watercrawl/WaterCrawl",
@@ -6373,7 +7132,9 @@
    "pycg": 2.5,
    "pycg_status": "ERROR",
    "pyflow": 225.5,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 18.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "ScanOC/trunk-player",
@@ -6387,7 +7148,9 @@
    "pycg": 19.5,
    "pycg_status": "DONE",
    "pyflow": 44.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "marketcalls/Algomirror",
@@ -6401,7 +7164,9 @@
    "pycg": 10.3,
    "pycg_status": "ERROR",
    "pyflow": 280.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "howie6879/hproxy",
@@ -6415,7 +7180,9 @@
    "pycg": 4.9,
    "pycg_status": "ERROR",
    "pyflow": 15.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "poco-ai/poco-claw",
@@ -6429,7 +7196,9 @@
    "pycg": 605.3,
    "pycg_status": "TIMEOUT",
    "pyflow": 308.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 12.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "hanchiang/market-data",
@@ -6443,7 +7212,9 @@
    "pycg": 203.2,
    "pycg_status": "DONE",
    "pyflow": 72.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "thiagopena/djangoSIGE",
@@ -6457,7 +7228,9 @@
    "pycg": 603.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 92.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Fosowl/agenticSeek",
@@ -6471,7 +7244,9 @@
    "pycg": 58.2,
    "pycg_status": "DONE",
    "pyflow": 40.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "flurry101/synapse",
@@ -6485,7 +7260,9 @@
    "pycg": 6.0,
    "pycg_status": "DONE",
    "pyflow": 20.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "gutenbergtools/altpoet",
@@ -6499,7 +7276,9 @@
    "pycg": 22.2,
    "pycg_status": "ERROR",
    "pyflow": 314.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 30.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "liangliangyy/DjangoBlog",
@@ -6513,7 +7292,9 @@
    "pycg": 1027.7,
    "pycg_status": "TIMEOUT",
    "pyflow": 58.1,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Atishay8192261/scu-campus-guide",
@@ -6527,7 +7308,9 @@
    "pycg": 162.7,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 180.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 7.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "HarshilMaks/InsightDocs",
@@ -6541,7 +7324,9 @@
    "pycg": 101.3,
    "pycg_status": "DONE",
    "pyflow": 29.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Sauberr/anonymous-note-service",
@@ -6555,7 +7340,9 @@
    "pycg": 13.9,
    "pycg_status": "DONE",
    "pyflow": 19.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "pamelafox/py-ai-mcp-tool-schemas",
@@ -6569,7 +7356,9 @@
    "pycg": 488.9,
    "pycg_status": "DONE",
    "pyflow": 89.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.5,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Psychoanalytic-Electronic-Publishing/OpenPubArchive-Content-Server",
@@ -6583,7 +7372,9 @@
    "pycg": 587.7,
    "pycg_status": "DONE",
    "pyflow": 310.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.8,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Hopetree/izone",
@@ -6597,7 +7388,9 @@
    "pycg": 65.1,
    "pycg_status": "DONE",
    "pyflow": 32.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lups2000/mitmproxy-MCP",
@@ -6611,7 +7404,9 @@
    "pycg": 602.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 59.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "allegro/ralph",
@@ -6625,7 +7420,9 @@
    "pycg": 507.9,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 321.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 11.1,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "asbinthapa99/nhs-wait-intelligence",
@@ -6639,7 +7436,9 @@
    "pycg": 29.8,
    "pycg_status": "DONE",
    "pyflow": 21.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "AnikaLegal/clerk",
@@ -6653,7 +7452,9 @@
    "pycg": 621.1,
    "pycg_status": "TIMEOUT",
    "pyflow": 177.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 5.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "HewlettPackard/squest",
@@ -6667,7 +7468,9 @@
    "pycg": 217.8,
    "pycg_status": "MEMORY_LIMIT",
    "pyflow": 294.4,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 6.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "uma-universal-money-address/uma-test-wallet",
@@ -6681,7 +7484,9 @@
    "pycg": 27.3,
    "pycg_status": "DONE",
    "pyflow": 39.2,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "shell-nlp/gpt_server",
@@ -6695,7 +7500,9 @@
    "pycg": 607.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 193.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 8.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "soulgeo/grouper",
@@ -6709,7 +7516,9 @@
    "pycg": 8.1,
    "pycg_status": "DONE",
    "pyflow": 25.6,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "matank001/Moxy",
@@ -6723,7 +7532,9 @@
    "pycg": 603.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 63.3,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.2,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "oatmeaI/pomelo",
@@ -6737,7 +7548,9 @@
    "pycg": 1.7,
    "pycg_status": "ERROR",
    "pyflow": 287.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 17.3,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "andrewmoshu/diagram-mcp-server",
@@ -6751,7 +7564,9 @@
    "pycg": 608.0,
    "pycg_status": "TIMEOUT",
    "pyflow": 42.9,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.6,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "lepinkainen/llm-digest",
@@ -6765,7 +7580,9 @@
    "pycg": 615.9,
    "pycg_status": "TIMEOUT",
    "pyflow": 37.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 2.4,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "geoadmin/service-search-wsgi",
@@ -6779,7 +7596,9 @@
    "pycg": 20.2,
    "pycg_status": "DONE",
    "pyflow": 28.0,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.9,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "Simatwa/python-tgpt",
@@ -6793,7 +7612,9 @@
    "pycg": 851.6,
    "pycg_status": "DONE",
    "pyflow": 77.7,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 4.0,
+   "jarvis_status": "DONE"
   },
   {
    "repo": "seescience/BeamtimeApp",
@@ -6807,7 +7628,9 @@
    "pycg": 14.0,
    "pycg_status": "DONE",
    "pyflow": 20.8,
-   "pyflow_status": "DONE"
+   "pyflow_status": "DONE",
+   "jarvis": 1.4,
+   "jarvis_status": "DONE"
   }
  ],
  "rq2_cost": {
@@ -6851,6 +7674,14 @@
    "max": 718.6,
    "total_hours": 16.764611111111112
   },
+  "jarvis": {
+   "n": 358,
+   "median": 4.95,
+   "p90": 27.090000000000003,
+   "p95": 604.86,
+   "max": 620.3,
+   "total_hours": 4.270333333333333
+  },
   "app_facts": {
    "n": 358,
    "median": 0.2215,
@@ -6882,6 +7713,14 @@
    "p95": 356.1,
    "max": 600.7,
    "total_hours": 12.819583333333334
+  },
+  "jarvis_done": {
+   "n": 337,
+   "median": 4.5,
+   "p90": 20.0,
+   "p95": 26.679999999999996,
+   "max": 275.8,
+   "total_hours": 0.8946388888888889
   }
  },
  "rq2_reuse_slice": {

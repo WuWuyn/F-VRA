@@ -102,6 +102,7 @@ Each script reads the frozen answers and the outputs of the scripts above it. Ru
 | D0 | `python evaluation/misses.py` | `data/evaluation/misses.json` (relinks T1, 400 s per application; needs the store) |
 | D1 | `python report/results_v16.py` | `report/results/*.csv`, `numbers.json`: Tables 8 to 11 |
 | D2 | `python report/results_extra_v16.py` | `report/results/extra.json` |
+| D2b | `python report/results_jarvis_v16.py` | `report/results/rq1_jarvis.json`: JARVIS scored like PyCG and PyFlow |
 | D3 | `python report/localization.py` | `report/data/ranks.json.gz`, from `data/rq3/outputs/*.zip` |
 | D4 | `python report/localization_stats.py` | `report/data/localization_stats.json`: Table 12 |
 | D5 | `python report/targets.py` | `report/data/reached_v16.json` (relinks T1, 600 s; needs the store) |

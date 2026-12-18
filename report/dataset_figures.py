@@ -192,16 +192,17 @@ save(figure, "d2b-top-packages")
 per_repo = sorted(Counter(q["repo"] for q in queries).values(), reverse=True)
 per_cve = sorted(Counter(q["cve_id"] for q in queries).values(), reverse=True)
 per_pkg = sorted(Counter(q["package"] for q in queries).values(), reverse=True)
-figure = plt.figure(figsize=(WIDTH, 4.4))
-grid = figure.add_gridspec(2, 3, hspace=.7, wspace=.42)
-axis = figure.add_subplot(grid[:, 0])
+figure = plt.figure(figsize=(WIDTH, 4.6))
+grid = figure.add_gridspec(2, 4, height_ratios=[1.15, 1], hspace=.62, wspace=.5)
+axis = figure.add_subplot(grid[0, :])
 for counts, label, style in ((per_pkg, "Packages", "-"), (per_cve, "CVEs", (0, (5, 2))),
                              (per_repo, "Applications", (0, (1, 1.2)))):
     x = np.arange(0, len(counts) + 1) / len(counts) * 100
     yv = np.concatenate([[0], np.cumsum(counts)]) / sum(counts) * 100
     axis.plot(x, yv, color=INK, lw=1.2, ls=style, label=f"{label} ({len(counts)})")
 axis.plot([0, 100], [0, 100], color="0.6", lw=.7)
-axis.text(62, 55, "equal share", color="0.4", fontsize=8, rotation=38)
+axis.text(66, 61, "equal share", color="0.4", fontsize=8, rotation=45, transform_rotates_text=True,
+          rotation_mode="anchor")
 axis.set(xlim=(0, 100), ylim=(0, 100), xlabel="Units, largest first (%)", ylabel="Cumulative share of queries (%)")
 axis.grid(True)
 axis.legend(loc="lower right", fontsize=7)
@@ -213,7 +214,7 @@ attributes = [
     ("stars", "GitHub stars (+1)", 1),
 ]
 entry_total = [int(r["entry_points_application"]) + int(r["entry_points_package"]) for r in repos]
-cells = [(0, 1), (0, 2), (1, 1), (1, 2)]
+cells = [(1, 0), (1, 1), (1, 2), (1, 3)]
 panels = attributes[:2] + [("installed_packages", "Installed packages", 1), ("entry", "Entry points", 1)]
 letters = "bcde"
 for (row, col), (key, name, scale), letter in zip(cells, panels, letters):
@@ -225,9 +226,10 @@ for (row, col), (key, name, scale), letter in zip(cells, panels, letters):
     axis.set_xscale("log")
     m = median(values)
     axis.axvline(m, color=INK, lw=.9, ls=(0, (4, 2)))
-    axis.text(m, axis.get_ylim()[1] * .98, f" median {m:,.0f}", fontsize=8, va="top")
+    axis.set_ylim(0, axis.get_ylim()[1] * 1.12)
+    axis.text(m, axis.get_ylim()[1], f" median\n {m:,.0f}", fontsize=7.5, va="top", linespacing=1.1)
     axis.yaxis.grid(True)
-    axis.set(xlabel=name, ylabel="Applications" if col == 1 else None)
+    axis.set(xlabel=name, ylabel="Applications" if col == 0 else None)
     axis.set_title(f"({letter})")
 save(figure, "d3-concentration-applications")
 

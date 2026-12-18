@@ -42,8 +42,8 @@ main = {r["key"]: r for r in rows("rq1_main")}
 configs = {r["key"]: r for r in rows("rq1_configs")}
 
 # ---------------------------------------------------------------- Fig. R2: outcomes per tool
-order = ["sca:osv", "sca:pip-audit", "sca:semgrep", "sca:snyk", "B1", "semgrep", "pycg", "pyflow", "T1"]
-names = ["OSV-Scanner", "pip-audit", "Semgrep SC", "Snyk", "Import check", "Semgrep rules", "PyCG", "PyFlow", "F-VRA (T1)"]
+order = ["sca:osv", "sca:pip-audit", "sca:semgrep", "sca:snyk", "B1", "semgrep", "pycg", "pyflow", "jarvis", "T1"]
+names = ["OSV-Scanner", "pip-audit", "Semgrep SC", "Snyk", "Import check", "Semgrep rules", "PyCG", "PyFlow", "JARVIS", "F-VRA (T1)"]
 figure, axes = plt.subplots(1, 2, figsize=(6.8, 2.9), sharey=True)
 for ax, (title, parts) in zip(axes, (("Reachable queries (480)", [("tp", "found"), ("fn_path", "no path"), ("unk_pos", "no answer")]),
                                     ("Unreachable queries (790)", [("tn", "no path"), ("fp", "reported"), ("unk_neg", "no answer")]))):
@@ -114,7 +114,7 @@ ax.legend(loc="upper center", bbox_to_anchor=(.42, -.28), ncol=4, frameon=False,
 save(figure, "r4-sca-triage")
 
 # ---------------------------------------------------------------- Fig. R5: ablation
-ablation = rows("rq1_ablation")
+ablation = [r for r in rows("rq1_ablation") if r["variant"] != "C1"]
 names = {"A-names": "Value inference (names only)", "A-callback": "Callbacks and decorators", "A-params": "Arguments to parameters",
          "A-cross": "Arguments across packages", "A-framework": "Framework rules", "A-declared": "Declared parameter types",
          "C1": "Context sensitivity added (C1)"}
@@ -153,7 +153,7 @@ save(figure, "r6-misses")
 cost = rows("rq2_cost_repos")
 figure, ax = plt.subplots(figsize=(5.6, 2.6))
 series = [("t1_link", "F-VRA linking (facts stored)", "-", "black"), ("t1_scratch", "F-VRA from scratch", (0, (4, 2)), "black"),
-          ("pyflow", "PyFlow", "-", "0.55"), ("pycg", "PyCG", "-", "0.75")]
+          ("pyflow", "PyFlow", "-", "0.55"), ("pycg", "PyCG", "-", "0.75"), ("jarvis", "JARVIS", (0, (1, 1.5)), "black")]
 for key, label, ls, color in series:
     values = np.sort([float(r[key]) for r in cost if r[key] not in ("", "None")])
     ax.step(np.maximum(values, .01), np.arange(1, len(values) + 1) / len(values), where="post", ls=ls, color=color, lw=1.1, label=label)

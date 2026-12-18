@@ -5,7 +5,7 @@
 D1  review effort: reachable SCA alerts found against alerts reviewed, for three review orders.
 D2  cost against F1 of each analysis, per application.
 D3  precision and recall of T1 against the number of localized targets.
-Reads the v16 dataset, the sliced T1 run, sca-v16/query_alerts.csv, results/*.csv and data/targets_stats_v16.json.
+Reads the v16 dataset, the sliced T1 run, data/sca/alerts/query_alerts.csv, results/*.csv and data/targets_stats_v16.json.
 Writes figures/discussion/*.png and results/discussion.json.
 """
 import csv
@@ -99,11 +99,14 @@ points = [
     ("PyFlow, completed apps", cost["pyflow_done"]["median"], float(completed["PyFlow|PyFlow completed"]["f1"]), "P", "white"),
     ("PyCG", cost["pycg"]["median"], float(main["pycg"]["f1"]), "v", "black"),
     ("PyCG, completed apps", cost["pycg_done"]["median"], float(completed["PyCG|PyCG completed"]["f1"]), "v", "white"),
+    ("JARVIS", cost["jarvis"]["median"], float(main["jarvis"]["f1"]), "D", "black"),
+    ("JARVIS, completed apps", cost["jarvis_done"]["median"], float(completed["JARVIS|JARVIS completed"]["f1"]), "D", "white"),
 ]
 figure, ax = plt.subplots(figsize=(5.6, 3.0))
 offsets = {"F-VRA, facts stored": (0, 9, "center"), "F-VRA, from scratch": (0, -14, "center"),
            "F-VRA, whole environment": (9, -3, "left"), "PyFlow": (8, -3, "left"), "PyFlow, completed apps": (8, -3, "left"),
-           "PyCG": (-8, -3, "right"), "PyCG, completed apps": (-8, -3, "right")}
+           "PyCG": (-8, -3, "right"), "PyCG, completed apps": (-8, -3, "right"),
+           "JARVIS": (8, -6, "left"), "JARVIS, completed apps": (-8, 2, "right")}
 for name, seconds, f1, marker, face in points:
     ax.scatter(seconds, 100 * f1, marker=marker, s=40, facecolor=face, edgecolor="black", lw=.9, zorder=3)
     dx, dy, ha = offsets[name]

@@ -4,12 +4,12 @@
 
 Sources
   labels, query features  data/dataset/pyshare-reachability-v16 (queries.csv, labels.jsonl)
-  F-VRA answers           evaluation-v16-20261214/eval/slice-2 (main scope: the vulnerable package and its
+  F-VRA answers           data/evaluation/eval/slice-2 (main scope: the vulnerable package and its
                           dependents, the scope PyCG and PyFlow also get), eval/final (whole environment),
                           eval/ablation, eval/context (both on the slice)
-  baselines               eval/baselines/{pycg,pyflow,semgrep}; SCA alerts per tool from sca-v16/query_alerts.csv
-  where T1 loses a path   evaluation-v16-20261214/misses.json (slice T1)
-  facts timings           pyshare-build/<engine>/facts_seconds.json
+  baselines               eval/baselines/{pycg,pyflow,jarvis,semgrep}; SCA alerts per tool from data/sca/alerts/query_alerts.csv
+  where T1 loses a path   data/evaluation/misses.json (slice T1, from evaluation/misses.py)
+  facts timings           data/store/<engine>/facts_seconds.json
 Writes results/*.csv and results/numbers.json. Intervals: 2,000 bootstrap draws of repositories (seed 7).
 """
 from __future__ import annotations
@@ -71,7 +71,7 @@ for scope, folder in (("slice", "slice-2"), ("full", "final")):
 for config in ("A-names", "A-params", "A-cross", "A-callback", "A-declared", "A-framework"):
     ANSWERS[config], RUNS[config] = load(RUN / "eval/ablation" / config)
 ANSWERS["C1"], RUNS["C1"] = load(RUN / "eval/context/C1-16")
-for tool in ("pycg", "pyflow", "semgrep"):
+for tool in ("pycg", "pyflow", "jarvis", "semgrep"):
     ANSWERS[tool], RUNS[tool] = load(RUN / "eval/baselines" / tool)
 SCA_ROWS = {row["query_id"]: row for row in csv.DictReader(open(SCA, encoding="utf-8"))}
 SCA_TOOLS = {"osv": "OSV-Scanner", "pip-audit": "pip-audit", "semgrep": "Semgrep SC", "snyk": "Snyk"}
@@ -82,7 +82,7 @@ ANSWERS["sca:any"] = {key: {"verdict": FOUND if any(row[t] == "ALERT" for t in S
                             ("UNKNOWN" if all(row[t] == "NOT_SCANNED" for t in SCA_TOOLS) else "NO_PATH"),
                             "path": [], "reason": ""} for key, row in SCA_ROWS.items()}
 NAMES = {"sca:osv": "OSV-Scanner", "sca:pip-audit": "pip-audit", "sca:semgrep": "Semgrep SC (dependency)",
-         "sca:snyk": "Snyk", "sca:any": "Any SCA tool", "B1": "Import check", "pycg": "PyCG", "pyflow": "PyFlow",
+         "sca:snyk": "Snyk", "sca:any": "Any SCA tool", "B1": "Import check", "pycg": "PyCG", "pyflow": "PyFlow", "jarvis": "JARVIS",
          "semgrep": "Semgrep SC (reachability rules)", "T1": "F-VRA (T1)"}
 
 
@@ -162,7 +162,7 @@ def write(name: str, rows: list[dict]) -> None:
 
 
 # ---------------------------------------------------------------- RQ1: main table
-MAIN = ["sca:osv", "sca:pip-audit", "sca:semgrep", "sca:snyk", "sca:any", "B1", "semgrep", "pycg", "pyflow", "T1"]
+MAIN = ["sca:osv", "sca:pip-audit", "sca:semgrep", "sca:snyk", "sca:any", "B1", "semgrep", "pycg", "pyflow", "jarvis", "T1"]
 main = []
 for name in MAIN:
     row = row_of(name)
@@ -174,7 +174,7 @@ write("rq1_main", main)
 
 # runs: what each tool finished, by repository
 status = []
-for name in ("pycg", "pyflow", "T1", "T1@full"):
+for name in ("pycg", "pyflow", "jarvis", "T1", "T1@full"):
     held = Counter(row.get("status", "DONE") for row in RUNS[name].values())
     seconds = [row.get("total_seconds", row.get("seconds", 0) + row.get("load_seconds", 0)) for row in RUNS[name].values()]
     status.append({"tool": NAMES.get(name, name), "repos": len(RUNS[name]), **{k: held.get(k, 0) for k in
@@ -186,7 +186,7 @@ NUMBERS["pycg_errors"] = errors.most_common(8)
 
 # baselines on the repositories they completed
 completed = []
-for name in ("pycg", "pyflow"):
+for name in ("pycg", "pyflow", "jarvis"):
     done = {repo for repo, row in RUNS[name].items() if row.get("status") == "DONE"}
     keys = [key for key in KEYS if REPO_OF[key].replace("/", "__", 1) in done]
     for tool in (name, "T1"):
@@ -197,14 +197,17 @@ for name in ("pycg", "pyflow"):
 write("rq1_completed", completed)
 
 # complementarity of the path finders
-sets = {name: {k for k in KEYS if TRUTH[k] and verdict(name, k) == FOUND} for name in ("T1", "pyflow", "pycg", "S1")}
+sets = {name: {k for k in KEYS if TRUTH[k] and verdict(name, k) == FOUND} for name in ("T1", "pyflow", "pycg", "jarvis", "S1")}
 positives = {k for k in KEYS if TRUTH[k]}
 NUMBERS["overlap"] = {
     "positives": len(positives), "T1": len(sets["T1"]), "pyflow": len(sets["pyflow"]), "pycg": len(sets["pycg"]),
     "T1_only_vs_pyflow": len(sets["T1"] - sets["pyflow"]), "pyflow_only_vs_T1": len(sets["pyflow"] - sets["T1"]),
-    "both_T1_pyflow": len(sets["T1"] & sets["pyflow"]), "pycg_only_vs_T1": len(sets["pycg"] - sets["T1"]),
+    "both_T1_pyflow": len(sets["T1"] & sets["pyflow"]), "pycg_only_vs_T1": len(sets["pycg"] - sets["T1"]), "jarvis": len(sets["jarvis"]),
+    "jarvis_only_vs_T1": len(sets["jarvis"] - sets["T1"]),
     "union_T1_pyflow_pycg": len(sets["T1"] | sets["pyflow"] | sets["pycg"]),
-    "none": len(positives - sets["T1"] - sets["pyflow"] - sets["pycg"])}
+    "union_T1_pyflow_pycg_jarvis": len(sets["T1"] | sets["pyflow"] | sets["pycg"] | sets["jarvis"]),
+    "none": len(positives - sets["T1"] - sets["pyflow"] - sets["pycg"]),
+    "none_with_jarvis": len(positives - sets["T1"] - sets["pyflow"] - sets["pycg"] - sets["jarvis"])}
 
 # ---------------------------------------------------------------- RQ1: strata
 def bins(value: str, edges: list[tuple[str, int, int]]) -> str | None:
@@ -240,7 +243,7 @@ for title, get in STRATA.items():
             continue
         row = {"stratum": title, "value": value, "positives": len(keys),
                "repos": len({REPO_OF[k] for k in keys})}
-        for name in ("T1", "S1", "N", "pyflow", "pycg", "B1"):
+        for name in ("T1", "S1", "N", "pyflow", "pycg", "jarvis", "B1"):
             row[name] = sum(verdict(name, k) == FOUND for k in keys) / len(keys)
         strata.append(row)
 write("rq1_strata_recall", strata)
@@ -424,7 +427,8 @@ for repo, case in cases.items():
                  "t1_full_link": full.get("seconds", 0) + full.get("load_seconds", 0),
                  "t1_full_packages_loaded": full.get("packages_loaded"),
                  "pycg": RUNS["pycg"].get(name, {}).get("total_seconds"), "pycg_status": RUNS["pycg"].get(name, {}).get("status"),
-                 "pyflow": RUNS["pyflow"].get(name, {}).get("total_seconds"), "pyflow_status": RUNS["pyflow"].get(name, {}).get("status")})
+                 "pyflow": RUNS["pyflow"].get(name, {}).get("total_seconds"), "pyflow_status": RUNS["pyflow"].get(name, {}).get("status"),
+                 "jarvis": RUNS["jarvis"].get(name, {}).get("total_seconds"), "jarvis_status": RUNS["jarvis"].get(name, {}).get("status")})
 write("rq2_cost_repos", cost)
 
 
@@ -435,9 +439,10 @@ def spread_of(values) -> dict:
 
 
 NUMBERS["rq2_cost"] = {column: spread_of(row[column] for row in cost)
-                       for column in ("t1_link", "t1_scratch", "t1_full_link", "pycg", "pyflow", "app_facts", "package_facts")}
+                       for column in ("t1_link", "t1_scratch", "t1_full_link", "pycg", "pyflow", "jarvis", "app_facts", "package_facts")}
 NUMBERS["rq2_cost"]["pycg_done"] = spread_of(r["pycg"] for r in cost if r["pycg_status"] == "DONE")
 NUMBERS["rq2_cost"]["pyflow_done"] = spread_of(r["pyflow"] for r in cost if r["pyflow_status"] == "DONE")
+NUMBERS["rq2_cost"]["jarvis_done"] = spread_of(r["jarvis"] for r in cost if r["jarvis_status"] == "DONE")
 
 # reuse inside the v16 corpus itself
 for label, chosen in (("slice", {repo: case["slice"] for repo, case in cases.items()}),

@@ -64,6 +64,7 @@ RERUN = (
     (REPO, ["evaluation/misses.py"], ["data/evaluation/misses.json"]),
     (REPORT, ["results_v16.py"], ["report/results"]),
     (REPORT, ["results_extra_v16.py"], ["report/results/extra.json"]),
+    (REPORT, ["results_jarvis_v16.py"], ["report/results/rq1_jarvis.json"]),
     (REPORT, ["localization_stats.py"], ["report/data/localization_stats.json"]),
     (REPORT, ["targets_stats.py"], ["report/data/targets_stats_v16.json", "report/data/targets_moves_v16.json"]),
     (REPORT, ["rq2_errors.py"], ["report/results/rq2_errors.json"]),

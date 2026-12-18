@@ -53,6 +53,16 @@
    "name": "PyCG, completed apps",
    "seconds": 58.1,
    "f1": 54.4
+  },
+  {
+   "name": "JARVIS",
+   "seconds": 4.95,
+   "f1": 31.4
+  },
+  {
+   "name": "JARVIS, completed apps",
+   "seconds": 4.5,
+   "f1": 36.2
   }
  ],
  "D3": {
