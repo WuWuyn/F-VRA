@@ -2,7 +2,7 @@
 
 Mỗi mục ứng với một file trong `benchmark/`, theo đúng thứ tự chạy. Mỗi file có: việc nó làm, **bảng loại**, **thống kê mô tả dữ liệu ngay sau bước đó** và nhận xét.
 
-Mốc quan sát: 00:00 UTC ngày 01/12/2026. Protocol được khóa vào workspace từ bước 1; các bước sau đọc lại bản đó. Mọi số do `describe_steps.py` đếm từ dữ liệu của workspace `reachability-v16`, trừ bước 5 (chạy thử trên v14) và quyết định về hàm lỗi (hồ sơ dựng ở v15, dùng lại cho v16).
+Mốc quan sát: 00:00 UTC ngày 01/12/2026. Protocol được khóa vào workspace từ bước 1; các bước sau đọc lại bản đó. Mọi số do `describe_steps.py` đếm từ dữ liệu của workspace `data/benchmark/workspace`, trừ bước 5 (chạy thử trên 5 repo phát triển) và quyết định về hàm lỗi (hồ sơ dựng ở đợt trước, dùng lại cho đợt này).
 
 > **Hàm lỗi và nhãn do agent review. Chưa có người duyệt từng nhãn.**
 
@@ -1331,7 +1331,6 @@ Chúng chỉ phục vụ đo công cụ hoặc tra cứu, nên không có bảng
 
 | File | Việc nó làm | Ghi chú |
 |---|---|---|
-| `tools/run_scanners.py` | Bước 4.5: chạy công cụ SCA | Đã chạy trên v15, không chạy trên v16 |
-| `step08_*.py`, `tools/pyshare_*.py` | Chạy và chấm PyShare, PyFlow, PyCG | Dùng benchmark, không sửa benchmark |
-| `step09_lookup.py` | Tra cứu một CVE hoặc kiểm lại dữ liệu đã khóa |  |
-| `export_outputs.py` | Xuất đầu ra từng bước thành CSV | Kết quả ở `results/reachability-v16/` |
+| `evaluation/sca_scans/` | Bước 4.5: chạy công cụ SCA | Chạy trên cùng các repo ở đợt đo trước |
+| `evaluation/*.py` | Chạy và chấm PyShare, PyFlow, PyCG, JARVIS | Dùng benchmark, không sửa benchmark |
+| `export_outputs.py` | Xuất đầu ra từng bước thành CSV | Kết quả ở `data/benchmark/steps/` |

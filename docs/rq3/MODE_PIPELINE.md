@@ -56,7 +56,7 @@ Use `--case-limit 1` for the first canary record in each mode. The runner marks 
 python -m pyshare.cli.main eval vf-run-index-shard \
   data/rq3/inputs/<vf-input-id> \
   data/rq3/shard-plans/<vf-input-id>/machine-001-of-006/shard_manifest.json \
-  --run-id vf-v6-main \
+  --run-id vf-cross-machine-v1 \
   --workers 1 \
   --case-limit 1 \
   --output-root data/rq3/results
@@ -65,13 +65,13 @@ python -m pyshare.cli.main eval vf-run-index-shard \
 python -m pyshare.cli.main eval vf-run-index-shard \
   data/rq3/inputs/<vf-input-id> \
   data/rq3/shard-plans/<vf-input-id>/machine-001-of-006/shard_manifest.json \
-  --run-id vf-v6-main \
+  --run-id vf-cross-machine-v1 \
   --workers 2 \
   --case-limit 0 \
   --output-root data/rq3/results
 ```
 
-Each machine returns `data/rq3/results/vf-v6-main/machine-XXX-of-YYY/`. Copy that directory back to the aggregation machine. Machine runs do not include normalized GT. D_SEM and both P_DUAL modes use configured providers. P_DUAL caps candidates before pairwise ranking. D_SEM records extraction errors and does not rank when AV/root-cause entities are unavailable.
+Each machine returns `data/rq3/results/vf-cross-machine-v1/machine-XXX-of-YYY/`. Copy that directory back to the aggregation machine. Machine runs do not include normalized GT. D_SEM and both P_DUAL modes use configured providers. P_DUAL caps candidates before pairwise ranking. D_SEM records extraction errors and does not rank when AV/root-cause entities are unavailable.
 
 ## 4. Merge and calculate offline metrics
 
@@ -80,18 +80,18 @@ Pass every shard result directory exactly once. Merge verifies the parent input 
 ```sh
 python -m pyshare.cli.main eval vf-merge \
   data/rq3/inputs/<vf-input-id> \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-001-of-006 \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-002-of-006 \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-003-of-006 \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-004-of-006 \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-005-of-006 \
-  --shard-run-dir data/rq3/results/vf-v6-main/machine-006-of-006 \
-  --run-id vf-v6-main \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-001-of-006 \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-002-of-006 \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-003-of-006 \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-004-of-006 \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-005-of-006 \
+  --shard-run-dir data/rq3/results/vf-cross-machine-v1/machine-006-of-006 \
+  --run-id vf-cross-machine-v1 \
   --output-root data/rq3/results
 
 python -m pyshare.cli.main eval vf-metrics \
   data/rq3/inputs/<vf-input-id> \
-  data/rq3/results/vf-v6-main
+  data/rq3/results/vf-cross-machine-v1
 ```
 
 The metrics command produces `metrics.json`, `metrics.csv`, `report.md`, `paired_deltas.csv`, and `paired_deltas.md`. The report separates `root_cause_only` from `all_valid_anchors`, includes Hit@1/3/5/10 and MRR, case-level P_DUAL CandidateRecall@100 (at least one valid VF in Top-100) plus anchor-level recall, D_SEM extraction coverage/failure/fallback, runtime and provider usage, and paired PRESENT-minus-HIDDEN deltas over common case IDs. Failed or missing records score zero in quality metrics; the tables report status counts and each metric's denominator. Provider token cost remains null when the provider does not expose pricing.

@@ -81,7 +81,7 @@ def worker() -> None:
 def one(project: dict, queries: list[dict], backend: str, args) -> dict:
     import psutil
 
-    from experiments.reachability_pipeline.step08_pyshare_only import resolve_package_shadows
+    from benchmark.step08_pyshare_only import resolve_package_shadows
     from pyshare.evaluation.reachability_run import _stage
 
     selected, scope = set(project["wheels"]), project["scope"]
@@ -183,14 +183,15 @@ def main() -> None:
     parser.add_argument("--repo", nargs="*")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--retry-errors", action="store_true")
+    parser.add_argument("--out", type=Path, help="answer folder; default data/evaluation/eval/baselines/<backend>")
     args = parser.parse_args()
     options = argparse.Namespace(inputs=build.INPUTS, workspace=build.DATA["workspace"], slice=True,
                                  entry_points=build.DATA["entry_points"])
-    args.workspace = options.workspace
+    args.workspace = options.workspace = options.workspace.resolve()  # through a link, as build_store.py does
     projects, wheels = build.load(options)
     starts = {row["repo_id"]: row for row in build.lines(options.entry_points)}
     cases = run_eval.cases(build.STORE / build.store_id())
-    folder = paths.EVAL / "baselines" / args.backend
+    folder = args.out or paths.EVAL / "baselines" / args.backend
     work = []
     for project in projects:
         files = starts[project["repo_id"]]["root_files"]

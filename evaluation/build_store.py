@@ -452,7 +452,7 @@ def build_wheel(request: dict, scratch: Path) -> dict:
 
 def build_project(request: dict, scratch: Path) -> dict:
     """Stage one repository with its packages and graph the application like a package."""
-    from experiments.reachability_pipeline.step08_pyshare_only import resolve_package_shadows
+    from benchmark.step08_pyshare_only import resolve_package_shadows
     from pyshare.evaluation.reachability_run import _stage
 
     project, source = request["project"], scratch / "source"

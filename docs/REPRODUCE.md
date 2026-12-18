@@ -139,7 +139,7 @@ step resumes where it stopped.
 | B7 | `python evaluation/run_eval.py run --merge --tag final --jobs 3 --configs T1,B1,S0,S1,S2:5,S3:5,N,T3:3` | `eval/final`: the whole environment |
 | B8 | `python evaluation/run_eval.py run --slice --tag ablation --jobs 3 --configs A-names,A-params,A-cross,A-callback,A-declared,A-framework` | `eval/ablation` |
 | B9 | `python evaluation/run_eval.py run --slice --tag context --jobs 3 --seconds 600 --configs C1:16` | `eval/context` |
-| B10 | `python evaluation/baselines.py pyflow --jobs 3`, `pycg --jobs 6`, `jarvis` | `eval/baselines/{pyflow,pycg,jarvis}`; 600 s CPU, 1,800 s wall, 10 GiB |
+| B10 | `python evaluation/baselines.py pyflow --jobs 3`, `pycg --jobs 6`, `jarvis` | `eval/baselines/{pyflow,pycg,jarvis}`; 600 s CPU, 1,800 s wall, 10 GiB; `--out <folder>` writes elsewhere |
 | B11 | `python evaluation/sca_alerts.py --out data/sca/alerts` | `query_alerts.csv`, from the scans in `data/sca/scans/coverage` |
 | B12 | `python evaluation/semgrep_answers.py` | `eval/baselines/semgrep`, from the reports in `data/sca/scans/four` |
 | B13 | `python evaluation/run_eval.py score --tag slice-2` (and `final`, `ablation`, `context`, `baselines`) | `scores.json` of each run |
@@ -148,7 +148,13 @@ step resumes where it stopped.
 The build store is keyed by the engine: `build_store.py` builds under the hash of
 `src/pyshare/{analysis/callgraph, core/models.py, core/config.py}`, while every reader uses the pinned
 store `63fca8065776` (`pyshare.paths.ENGINE_PINNED`). A change of that code therefore builds a new store
-instead of changing the one the results come from.
+instead of changing the one the results come from. The refactor removed four files of that folder that
+the build never imported, so `build_store.py` now builds under `23bab6fdf267`; `check_golden.py graphs`
+builds a sample of wheels again and finds the same graphs and facts as in `63fca8065776`.
+
+`facts_seconds.json` times every wheel of the sliced scope (1,296) and every application (358), which is
+what Table 11 reads; the wheels only the whole environment uses were not timed, so B5 run again times
+them too.
 
 The SCA scans themselves (step 4.5) ran once, on the 376 repositories of the cohort, with the scripts in
 `evaluation/sca_scans/`; their notes are `benchmark/SCA_*_V15_VI.md`. They are not run again.
@@ -158,12 +164,16 @@ The SCA scans themselves (step 4.5) ran once, on the 376 repositories of the coh
 ```powershell
 python -m pyshare.cli.main eval vf-prepare --cases data/rq3/prepared_manifest_v6.jsonl --output-root data/rq3/inputs --workers 2
 python -m pyshare.cli.main eval vf-shard-plan data/rq3/inputs/vf-input-aa79242b904b7c68 --shard-count 6 --output-root data/rq3/shard-plans/vf-input-aa79242b904b7c68
-python -m pyshare.cli.main eval vf-run-index-shard data/rq3/inputs/vf-input-aa79242b904b7c68 data/rq3/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-v6-main --workers 2 --case-limit 0
-python -m pyshare.cli.main eval vf-merge data/rq3/inputs/vf-input-aa79242b904b7c68 --shard-run-dir <the six machine folders> --run-id vf-v6-main --output-root data/rq3/results
+python -m pyshare.cli.main eval vf-run-index-shard data/rq3/inputs/vf-input-aa79242b904b7c68 data/rq3/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-cross-machine-v1 --workers 2 --case-limit 0
+python -m pyshare.cli.main eval vf-merge data/rq3/inputs/vf-input-aa79242b904b7c68 --shard-run-dir <the six machine folders> --run-id vf-cross-machine-v1 --output-root data/rq3/results
 ```
 
 `vf-prepare` needs the source snapshots named in the manifest; the prepared input
-`vf-input-aa79242b904b7c68` is in git, so a rerun can start at `vf-shard-plan`. The report does not use
+`vf-input-aa79242b904b7c68` is in git, so a rerun can start at `vf-shard-plan`, which gives the plans in
+`data/rq3/shard-plans` byte for byte. The six machines ran Python 3.11 with the `conda-lock.yml` of commit
+`0a79eb28c`; `vf-merge` refuses shards from another Python or lock, so merging the archives in
+`data/rq3/outputs` needs that Python and `git show 0a79eb28c:conda-lock.yml` in place of the newer lock
+for the length of the merge. Its central ORACLE run takes more than an hour on one worker. The report does not use
 `vf-metrics`: its name matcher misses functions below `src/`. `report/localization.py` scores the
 machine archives in `data/rq3/outputs` with the corrected matcher. Details:
 [rq3/MODE_PIPELINE.md](rq3/MODE_PIPELINE.md), [rq3/README.md](rq3/README.md).
@@ -186,6 +196,9 @@ python tools/check_golden.py rerun    # level 1 again, compared with git
 python tools/check_golden.py sca      # B11 again, into a temporary folder
 python tools/check_golden.py t1       # 20 applications linked again with T1
 python tools/check_golden.py facts    # facts of 30 sources extracted again
+python tools/check_golden.py graphs   # graphs and facts of 30 wheels built again
+python tools/check_golden.py runs     # every configuration of B6-B9 again on 5 applications each
+python tools/check_golden.py baselines  # PyCG, PyFlow and JARVIS again on 5 applications each
 python tools/check_golden.py all
 ```
 

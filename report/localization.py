@@ -12,6 +12,7 @@ Writes data/ranks.json.gz; reads no network and calls no model.
 """
 from concurrent.futures import ProcessPoolExecutor
 import gzip
+import io
 import json
 from pathlib import Path
 import sys
@@ -105,7 +106,8 @@ if __name__ == "__main__":
     work = [(number, mode) for mode in MODES for number in range(1, 7)]
     with ProcessPoolExecutor(4) as pool:
         rows = [row for part in pool.map(shard, work) for row in part]
-    with gzip.open(OUT, "wt", encoding="utf-8") as stream:
+    # mtime=0: the same rows give the same bytes on every run.
+    with gzip.GzipFile(OUT, "wb", mtime=0) as raw, io.TextIOWrapper(raw, encoding="utf-8") as stream:
         json.dump(rows, stream)
     print(len(rows), {mode: sum(row["mode"] == mode for row in rows) for mode in MODES},
           "with patch set", sum("modified" in row for row in rows))

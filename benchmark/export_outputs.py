@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import hashlib
 import json
 import shutil
@@ -19,6 +20,7 @@ from pathlib import Path
 from pyshare import paths
 
 ROOT = paths.REPO
+RUN = "reachability-v16"  # the name of the run; its workspace is data/benchmark/workspace
 
 
 def jsonl(path: Path):
@@ -229,7 +231,7 @@ def readme(export: Export, work: Path) -> None:
     for row in export.index:
         groups[row["file"].split("/")[0]].append(row)
     text = [
-        f"# Đầu ra từng bước của pipeline, `{work.name}`", "",
+        f"# Đầu ra từng bước của pipeline, `{RUN}`", "",
         "Tạo bằng `python -m benchmark.export_outputs`. "
         "Nguồn và SHA-256 của từng file nằm trong `index.json`.", "",
         "**Nhãn VF và nhãn đường gọi do agent gán, chưa có người duyệt.** "
@@ -259,7 +261,8 @@ def main() -> None:
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
         parser.error(f"{out} is not empty")
-    work, reviews = args.work.resolve(), args.reviews.resolve()
+    # absolute but not resolved: data/ holds links (tools/link_data.py), and the index names repository paths
+    work, reviews = Path(os.path.abspath(args.work)), Path(os.path.abspath(args.reviews))
     out.mkdir(parents=True, exist_ok=True)
     export = Export(out)
     sealed_steps(export, work)

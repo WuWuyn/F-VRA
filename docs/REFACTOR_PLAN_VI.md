@@ -318,3 +318,10 @@ Kết quả lần đầu, trên `refactor/structure` khi đã ghim engine id: c�
 Kiểm tra: `pytest` cho 244 passed (các test của code đã xoá bị xoá theo). `tools/check_golden.py all` qua: hash của 18 cây, chạy lại các bước báo cáo, SCA, T1 trên 20 ứng dụng, facts của 30 nguồn. Ba thay đổi có chủ đích được ghi trong `docs/ARCHIVE.md`.
 
 Còn lại: gộp `refactor/structure` về `experiment` cùng các sửa JARVIS-trong-RQ1 chưa commit ở checkout gốc; sau đó dùng `python tools/link_data.py --source <checkout cũ> --move` để chuyển dữ liệu ngoài git sang cấu trúc mới. Các file `facts-7/sources.txt` ghi đường dẫn tuyệt đối của checkout cũ, nên kiểm tra `facts` cần chạy trước khi chuyển hoặc sau khi sửa đường dẫn đó.
+
+### 8.1 Kiểm tra lại sau refactor (18/12/2026)
+
+- `check_golden.py` có thêm `graphs` (dựng lại đồ thị của 30 wheel), `runs` (mọi cấu hình B6–B9 trên 5 ứng dụng mỗi run) và `baselines` (PyCG, PyFlow, JARVIS trên 5 ứng dụng); cả ba ra cùng kết quả, trừ thời gian.
+- Pipeline A: `build_dataset` cho đúng mọi bảng của bản phát hành; `export_outputs` cho đúng 62 file của `data/benchmark/steps`; `describe_steps` cho đúng mọi số.
+- Pipeline C: `vf-shard-plan` cho đúng các plan. Sáu file input RQ3 đã lưu với CRLF nên không khớp mã băm trong manifest; đã đổi sang LF để khớp lại.
+- Sửa: import cũ trong `build_store.py` và `baselines.py`; `baselines.py` resolve workspace và có `--out`; `export_outputs.py` không resolve qua junction; `localization.py` ghi gzip với mtime cố định; `measure.py` tìm `compare.py` trong `evaluation/sca_scans/four`.

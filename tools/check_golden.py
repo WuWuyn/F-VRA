@@ -5,6 +5,9 @@
   python tools/check_golden.py rerun          run the cheap report and scoring steps again, then compare
   python tools/check_golden.py t1             link a fixed sample of applications with T1 again, then compare
   python tools/check_golden.py facts          extract the facts of a fixed sample of sources again, then compare
+  python tools/check_golden.py graphs         graphs of a fixed sample of wheels built again, then compare
+  python tools/check_golden.py runs           every configuration of the four runs again on a sample, then compare
+  python tools/check_golden.py baselines      PyCG, PyFlow and JARVIS again on a sample, then compare
   python tools/check_golden.py all            every check above except hash --write
 
 Every check exits with status 1 when something differs. rerun writes the outputs in place, as the
@@ -65,6 +68,7 @@ RERUN = (
     (REPORT, ["results_v16.py"], ["report/results"]),
     (REPORT, ["results_extra_v16.py"], ["report/results/extra.json"]),
     (REPORT, ["results_jarvis_v16.py"], ["report/results/rq1_jarvis.json"]),
+    (REPORT, ["localization.py"], ["report/data/ranks.json.gz"]),
     (REPORT, ["localization_stats.py"], ["report/data/localization_stats.json"]),
     (REPORT, ["targets_stats.py"], ["report/data/targets_stats_v16.json", "report/data/targets_moves_v16.json"]),
     (REPORT, ["rq2_errors.py"], ["report/results/rq2_errors.json"]),
@@ -74,8 +78,16 @@ RERUN = (
     (REPO, ["evaluation/run_eval.py", "score", "--tag", "slice-2"], ["data/evaluation/eval/slice-2/scores.json"]),
 )
 
-# Fields of a linking result that measure the machine rather than the answer.
-TIMING = {"seconds", "total_seconds", "load_seconds", "peak_gib"}
+# Fields of a result that measure the machine rather than the answer; carried_from names an earlier run.
+TIMING = {"seconds", "total_seconds", "load_seconds", "peak_gib", "cpu_seconds", "stage_seconds", "carried_from"}
+
+# The four runs of evaluation/run_eval.py behind the report: (tag, flags, configurations).
+RUNS = (
+    ("slice-2", ["--slice"], ["T1", "B1", "S0", "S1", "S2:5", "S3:5", "N", "T3:3", "S4:5"]),
+    ("final", ["--merge"], ["T1", "B1", "S0", "S1", "S2:5", "S3:5", "N", "T3:3"]),
+    ("ablation", ["--slice"], ["A-names", "A-params", "A-cross", "A-callback", "A-declared", "A-framework"]),
+    ("context", ["--slice", "--seconds", "600"], ["C1:16"]),
+)
 
 
 def environment() -> dict[str, str]:
@@ -179,7 +191,9 @@ def sca_check() -> bool:
 
 
 def strip(result: dict) -> dict:
-    return {key: value for key, value in result.items() if key not in TIMING}
+    # PyCG and PyFlow answers carried from an earlier run lack unreadable_files; an empty list says the same.
+    return {key: value for key, value in result.items()
+            if key not in TIMING and not (key == "unreadable_files" and not value)}
 
 
 def check_t1(count: int) -> bool:
@@ -206,6 +220,65 @@ def check_t1(count: int) -> bool:
         ok &= same
         print(f"{'same' if same else 'CHANGED':8} T1 {path.stem}")
     shutil.rmtree(folder, ignore_errors=True)
+    return ok
+
+
+def fast_sample(folders: list[Path], count: int, seed: int, limit: float = 30) -> list[str]:
+    """File names (owner__name.json) that finished in every folder within limit seconds, sampled."""
+    names = None
+    for folder in folders:
+        done = {path.name for path in folder.glob("*.json")
+                if (row := json.loads(path.read_bytes())).get("status") == "DONE" and row.get("total_seconds", 0) < limit}
+        names = done if names is None else names & done
+    return random.Random(seed).sample(sorted(names), min(count, len(names)))
+
+
+def compare(golden: Path, fresh: Path, label: str) -> bool:
+    same = fresh.is_file() and strip(json.loads(fresh.read_bytes())) == strip(json.loads(golden.read_bytes()))
+    print(f"{'same' if same else 'CHANGED':8} {label}")
+    return same
+
+
+def check_runs(count: int) -> bool:
+    """Every configuration of the four runs again on count fast applications each, compared but for timings."""
+    ok = True
+    for tag, flags, configs in RUNS:
+        folders = [EVAL / tag / config.replace(":", "-") for config in configs]
+        sample = fast_sample(folders, count, 16)
+        repos = [name.removesuffix(".json").replace("__", "/", 1) for name in sample]
+        fresh = EVAL / f"golden-check-{tag}"
+        shutil.rmtree(fresh, ignore_errors=True)
+        print(f"run      {tag}: {len(configs)} configurations on {len(repos)} applications", flush=True)
+        done = subprocess.run([sys.executable, str(REPO / "evaluation/run_eval.py"), "run", *flags, "--tag", fresh.name,
+                               "--jobs", "3", "--configs", ",".join(configs), "--repo", *repos],
+                              cwd=REPO, env=environment(), capture_output=True, text=True, errors="replace")
+        if done.returncode:
+            ok = False
+            print(f"FAILED   run_eval.py exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
+        for folder in folders:
+            for name in sample:
+                ok &= compare(folder / name, fresh / folder.name / name, f"{tag}/{folder.name} {name[:-5]}")
+        shutil.rmtree(fresh, ignore_errors=True)
+    return ok
+
+
+def check_baselines(count: int) -> bool:
+    """PyCG, PyFlow and JARVIS again on count fast applications each, into a temporary folder."""
+    ok = True
+    for backend in ("pycg", "pyflow", "jarvis"):
+        golden = EVAL / "baselines" / backend
+        sample = fast_sample([golden], count, 16, limit=60)
+        repos = [name.removesuffix(".json").replace("__", "/", 1) for name in sample]
+        print(f"run      {backend} on {len(repos)} applications", flush=True)
+        with tempfile.TemporaryDirectory() as temporary:
+            done = subprocess.run([sys.executable, str(REPO / "evaluation/baselines.py"), backend, "--jobs", "3",
+                                   "--out", temporary, "--repo", *repos],
+                                  cwd=REPO, env=environment(), capture_output=True, text=True, errors="replace")
+            if done.returncode:
+                ok = False
+                print(f"FAILED   baselines.py exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
+            for name in sample:
+                ok &= compare(golden / name, Path(temporary) / name, f"{backend} {name[:-5]}")
     return ok
 
 
@@ -248,17 +321,72 @@ def check_facts(count: int) -> bool:
     return ok and compared > 0
 
 
+def check_graphs(count: int) -> bool:
+    """Build the graphs and facts of count small stored wheels again, into a temporary store, and compare.
+
+    The engine id hashes the files of the call-graph code, so a change of any of them, even one the build
+    does not import, names a new store; this check shows whether the graphs themselves changed."""
+    import argparse as _argparse
+    import contextlib
+    import io
+    import warnings
+
+    import build_store as build
+
+    warnings.simplefilter("ignore")
+    store = STORE / ENGINE
+    options = _argparse.Namespace(inputs=build.INPUTS, workspace=build.DATA["workspace"].resolve(), slice=False,
+                                  entry_points=build.DATA["entry_points"])
+    _, wheels = build.load(options)
+    candidates = []
+    for row in sorted(wheels.values(), key=lambda row: row["sha256"]):
+        ledger = store / "wheels" / f"{row['sha256']}.json"
+        if row["bytes"] < 400_000 and ledger.is_file():
+            roots = build.read_json(ledger).get("roots", {})
+            if roots and all((store / "graphs" / f"{root['key']}.json.gz").is_file() for root in roots.values()):
+                candidates.append((row, roots))
+    build.install_speedups()
+
+    def plain(graph: dict) -> dict:  # a skipped file is named with the temporary folder it was built in
+        for row in graph.get("skipped_files", []):
+            row["file_path"] = row["file_path"].split("deps", 1)[-1]
+        return graph
+
+    ok, compared = True, 0
+    for row, roots in random.Random(16).sample(candidates, min(count, len(candidates))):
+        with tempfile.TemporaryDirectory() as temporary, contextlib.redirect_stdout(io.StringIO()):
+            request = {"workspace": str(options.workspace), "path": row["path"], "sha256": row["sha256"],
+                       "store": str(Path(temporary) / "store")}
+            built = build.build_wheel(request, Path(temporary))["roots"]
+            for name, root in built.items():
+                key = root["key"]
+                same = key == roots.get(name, {}).get("key") and plain(
+                    build.read_json(Path(temporary) / "store/graphs" / f"{key}.json.gz")) == plain(
+                    build.read_json(store / "graphs" / f"{key}.json.gz")) and (
+                    Path(temporary) / FACTS / f"{key}.json.gz").read_bytes() == (STORE / FACTS / f"{key}.json.gz").read_bytes()
+                ok &= same
+                compared += 1
+                if not same:
+                    sys.stderr.write(f"CHANGED  graph of {name} in {row['name']} {row['sha256'][:8]}\n")
+    print(f"{'same' if ok else 'CHANGED':8} graphs and facts of {compared} import roots from "
+          f"{min(count, len(candidates))} wheels (engine id now {build.engine_id()}, store {ENGINE})")
+    return ok and compared > 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("check", choices=("hash", "rerun", "sca", "t1", "facts", "all"))
+    parser.add_argument("check", choices=("hash", "rerun", "sca", "t1", "facts", "graphs", "runs", "baselines", "all"))
     parser.add_argument("--write", action="store_true", help="with hash: record the present digests")
     parser.add_argument("--apps", type=int, default=20, help="applications for t1")
     parser.add_argument("--sources", type=int, default=30, help="wheels or folders for facts")
+    parser.add_argument("--sample", type=int, default=5, help="applications per run for runs and baselines")
     parser.add_argument("--root", type=Path, default=REPO, help="with hash: the checkout whose trees to digest")
     args = parser.parse_args()
     checks = {"hash": lambda: check_hash(args.write, args.root.resolve()), "rerun": check_rerun, "sca": sca_check,
-              "t1": lambda: check_t1(args.apps), "facts": lambda: check_facts(args.sources)}
-    chosen = ["hash", "rerun", "sca", "t1", "facts"] if args.check == "all" else [args.check]
+              "t1": lambda: check_t1(args.apps), "facts": lambda: check_facts(args.sources),
+              "graphs": lambda: check_graphs(args.sources),
+              "runs": lambda: check_runs(args.sample), "baselines": lambda: check_baselines(args.sample)}
+    chosen = ["hash", "rerun", "sca", "t1", "facts", "graphs", "runs", "baselines"] if args.check == "all" else [args.check]
     failed = [name for name in chosen if not checks[name]()]
     print("All checks passed." if not failed else f"Failed: {', '.join(failed)}")
     sys.exit(1 if failed else 0)
