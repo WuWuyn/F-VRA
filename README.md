@@ -1,11 +1,14 @@
 # F-VRA: function-level vulnerability reachability for Python applications
 
-This repository holds the code, the data and the results of one study. It builds a benchmark of 358
-Python applications that pin a vulnerable release of a PyPI package, with one labelled query per
-(application, CVE, vulnerable function): can an entry point of the application call the vulnerable
-function? On this benchmark it compares the F-VRA linker with call-graph tools (PyCG, PyFlow, JARVIS),
-package summaries and SCA scanners, and then replaces the given vulnerable functions by functions
-localized from the advisory.
+This repository holds the code, the data and the results of one study, built on two benchmarks:
+
+- **pyshare-reachability-v16**: 358 Python applications that pin a vulnerable release of a PyPI package,
+  with one labelled query per (application, CVE, vulnerable function): can an entry point of the
+  application call the vulnerable function? On it the study compares the F-VRA linker with call-graph
+  tools (PyCG, PyFlow, JARVIS), package summaries and SCA scanners.
+- **pyshare-cve-vf**: 1,697 CVEs of PyPI packages, each with the functions that hold the flaw and the
+  fixing commits. On it the study localizes the vulnerable functions from the advisory, then feeds them
+  to the reachability analysis in place of the given ones.
 
 - **RQ1.** What determines the effectiveness of function-level reachability for SCA alerts in Python
   applications?
@@ -14,11 +17,12 @@ localized from the advisory.
 
 | | Data | Code | Results |
 |---|---|---|---|
-| Benchmark | `data/benchmark`, `data/dataset` | `benchmark/` | `data/dataset/pyshare-reachability-v16` |
+| Reachability benchmark | `data/benchmark` | `benchmark/` | `data/dataset/pyshare-reachability-v16` |
+| CVE-to-VF benchmark | `data/dataset/pyshare-cve-vf`, `data/localization/adjudication.json` | `vf-freeze` in `src/pyshare/cli/commands/eval.py`, `src/pyshare/evaluation/vf_localize.py` | `data/localization/prepared_manifest_v6.*` |
 | RQ1: reachability, its cost, SCA alerts | `data/evaluation`, `data/store`, `data/sca` | `src/pyshare/fvra`, `evaluation/` | `report/results`, `report/figures` |
 | RQ2: localized vulnerable functions | `data/localization` | `src/pyshare/evaluation/vf_*`, `src/pyshare/localization`, `report/localization*.py`, `report/targets*.py` | `report/data`, `report/results/localization_*.json` |
 
-The benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). Earlier captures
+The reachability benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). Earlier captures
 and the code only they used are kept under the git tag `pre-refactor-2026-12-18`.
 
 ## Contents
@@ -44,7 +48,7 @@ src/pyshare/          the library
   analysis/           call graphs and summaries of packages and applications (configurations N, S0-S4)
   evaluation/         localization runner (vf_*), reachability workers
   localization/       retrieval and ranking used by the localization modes
-  cli/                python -m pyshare.cli.main eval vf-* (pipeline C, RQ2)
+  cli/                python -m pyshare.cli.main eval vf-* (pipeline C, RQ2), vf-freeze included
   paths.py            every data folder below, in one place
 report/               pipeline D: the scripts behind every table and figure, with results/, data/, figures/
 tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py
@@ -58,11 +62,13 @@ data/
     vf_labels/        * vulnerable functions per installed release (step 6)
     path_labels/      * the path label of every query (step 7)
     calibration/      * the step 5 trial
-  dataset/            the released dataset pyshare-reachability-v16 (folder and zip)
+  dataset/
+    pyshare-reachability-v16/   the reachability benchmark as released (folder and zip)
+    pyshare-cve-vf/             the CVE-to-VF benchmark: cve_vf_benchmark.jsonl and its card
   evaluation/
     inputs/           frozen queries, scopes, entry points and labels, with digest.json
     eval/<run>/<configuration>/<owner>__<name>.json   answers; scores.json per run
-    merged.json, slice.json, misses.json, reuse/, logs/
+    merged.json, slice.json, misses.json, reuse/
   store/
     63fca8065776/     wheel and project records of the build store; graphs/ * holds the call graphs
     facts-7/          * syntax facts of every import root (all T1 reads)
@@ -70,7 +76,9 @@ data/
     scans/            * the raw SCA scans
     alerts/           one SCA verdict per query (query_alerts.csv)
   localization/
-    prepared_manifest_v6.*, adjudication.json, inputs/vf-input-aa79242b904b7c68/, shard-plans/
+    adjudication.json   case decisions applied when the CVE-to-VF benchmark is frozen
+    prepared_manifest_v6.*   the frozen benchmark: sources, patches, CWE text, eligibility
+    inputs/vf-input-aa79242b904b7c68/, shard-plans/   the inputs of each mode and the six machine plans
     outputs/          * the six machine archives of the localization run
 envs/                 * baseline-env (PyCG, PyFlow) and jarvis-env (JARVIS)
 ```
@@ -203,17 +211,26 @@ The SCA scans of step 4.5 ran once, on the 376 repositories of the cohort, with 
 
 #### RQ2: vulnerable functions localized from the advisory (pipeline C)
 
+The input is the CVE-to-VF benchmark, `data/dataset/pyshare-cve-vf` (its README gives the fields).
+
 ```powershell
+python -m pyshare.cli.main eval vf-freeze --materialize-sources --materialize-patches --reuse-manifest-from data/localization/prepared_manifest_v6.jsonl
 python -m pyshare.cli.main eval vf-prepare --cases data/localization/prepared_manifest_v6.jsonl --output-root data/localization/inputs --workers 2
 python -m pyshare.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6 --output-root data/localization/shard-plans/vf-input-aa79242b904b7c68
 python -m pyshare.cli.main eval vf-run-index-shard data/localization/inputs/vf-input-aa79242b904b7c68 data/localization/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-cross-machine-v1 --workers 2 --case-limit 0
 python -m pyshare.cli.main eval vf-merge data/localization/inputs/vf-input-aa79242b904b7c68 --shard-run-dir <the six machine folders> --run-id vf-cross-machine-v1 --output-root data/localization/results
 ```
 
+`vf-freeze` audits the benchmark, applies `data/localization/adjudication.json`, exports the source at
+each vulnerable commit to `~/rq3-snapshots` (or `PYSHARE_SNAPSHOT_ROOT`), fetches each fixing diff, resolves
+the CWE text and writes `prepared_manifest_v6.*`. With `--reuse-manifest-from` it reuses the sources and
+patches of the frozen manifest whose identities match and the CWE text it cached, so it fetches nothing
+already there. The frozen summary also counts the overlap with an earlier reachability benchmark
+(`downstream_rows`, `--downstream`); nothing in the results reads it.
+
 The four modes are `D_LEX` (lexical retrieval), `D_SEM` (embedding retrieval), `P_DUAL_PRESENT` and
 `P_DUAL_HIDDEN` (pairwise ranking by the model, with and without the fixing patch); `ORACLE` gives the
-reference functions. `vf-prepare` needs the source snapshots named in the manifest (`~/rq3-snapshots`, or
-`PYSHARE_SNAPSHOT_ROOT`); the prepared input `vf-input-aa79242b904b7c68` is in git, so a rerun can start at
+reference functions. `vf-prepare` needs the same source snapshots; the prepared input `vf-input-aa79242b904b7c68` is in git, so a rerun can start at
 `vf-shard-plan`, which gives the plans in `data/localization/shard-plans` byte for byte. Each machine runs
 the plan of one shard (K = 1 to 6) and returns its folder as a zip; the six archives are in
 `data/localization/outputs`.
@@ -267,7 +284,7 @@ on five development repositories outside the benchmark.
 `tools/check_golden.py` compares the outputs with those of the study:
 
 ```powershell
-python tools/check_golden.py hash       # SHA-256 of 18 trees against tools/golden-sha256.txt
+python tools/check_golden.py hash       # SHA-256 of 19 trees against tools/golden-sha256.txt
 python tools/check_golden.py rerun      # level 1 again, compared with git
 python tools/check_golden.py sca        # B11 again, into a temporary folder
 python tools/check_golden.py t1         # 20 applications linked again with T1

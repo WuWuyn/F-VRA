@@ -1,11 +1,12 @@
 """CVE-to-vulnerable-function localization runs (RQ2). Each command reads a frozen input snapshot.
 
+  python -m pyshare.cli.main eval vf-freeze --materialize-sources --materialize-patches
   python -m pyshare.cli.main eval vf-prepare --workers 2
   python -m pyshare.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6
   python -m pyshare.cli.main eval vf-run-index-shard <inputs> <plan>/machine-00K-of-006/shard_manifest.json --run-id <id>
   python -m pyshare.cli.main eval vf-merge <inputs> --shard-run-dir <machine run> ... --run-id <id>
 
-See docs/REPRODUCE.md for the full order and for the scoring the report uses.
+README.md gives the full order and the scoring the report uses.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import typer
 
+from pyshare.core.config import settings
 from pyshare.evaluation.vf_experiment import dispatch_vf_mode, prepare_vf_inputs
 from pyshare.evaluation.vf_metrics import compute_vf_report
 from pyshare.evaluation.vf_sharding import (
@@ -23,14 +25,44 @@ from pyshare.evaluation.vf_sharding import (
     run_vf_index_shard,
     run_vf_machine_shard,
 )
-from pyshare.paths import LOCALIZATION
+from pyshare.evaluation.vf_localize import audit_vf_benchmark, freeze_vf_benchmark
+from pyshare.paths import CVE_VF_DATASET, LOCALIZATION
 
 app = typer.Typer(help="Prepare, run and merge the localization runs", no_args_is_help=True)
+DEFAULT_VF_BENCHMARK = CVE_VF_DATASET / "cve_vf_benchmark.jsonl"
+DEFAULT_VF_ADJUDICATION = LOCALIZATION / "adjudication.json"
 DEFAULT_VF_MANIFEST = LOCALIZATION / "prepared_manifest_v6.jsonl"
 DEFAULT_VF_INPUTS = LOCALIZATION / "inputs"
 DEFAULT_VF_RESULTS = LOCALIZATION / "results"
 DEFAULT_VF_SHARDS = LOCALIZATION / "shards"
 DEFAULT_VF_SHARD_PLANS = LOCALIZATION / "shard-plans"
+
+
+@app.command("vf-freeze")
+def vf_freeze(
+    benchmark: Path = typer.Option(DEFAULT_VF_BENCHMARK, exists=True, help="The CVE-to-VF benchmark (one case per CVE and package)"),
+    output: Path = typer.Option(DEFAULT_VF_MANIFEST, help="The frozen manifest; its .summary, .audit, caches sit beside it"),
+    adjudication: Path | None = typer.Option(DEFAULT_VF_ADJUDICATION, help="Approved case-specific evidence decisions (JSON)"),
+    downstream: Path | None = typer.Option(None, help="Optional reachability benchmark whose CVE groups are counted as overlap"),
+    snapshot_root: Path | None = typer.Option(None, help="Folder of the exported source snapshots (default ~/rq3-snapshots)"),
+    snapshot_cache: Path = typer.Option(LOCALIZATION / "source_cache"),
+    patch_cache: Path = typer.Option(LOCALIZATION / "patches"),
+    materialize_sources: bool = typer.Option(False, help="Fetch and archive each exact vulnerable commit"),
+    materialize_patches: bool = typer.Option(False, help="Fetch the exact canonical fixing-commit diffs"),
+    resolve_cwe: bool = typer.Option(True, "--resolve-cwe/--no-resolve-cwe"),
+    reuse_manifest_from: Path | None = typer.Option(None, help="Reuse artifacts of an earlier manifest when their source and patch identities match"),
+) -> None:
+    """Audit the CVE-to-VF benchmark and freeze its accepted cases, fix parents, sources, patches and CWE text."""
+    audit = audit_vf_benchmark(benchmark, downstream)
+    frozen = freeze_vf_benchmark(
+        benchmark, output, downstream=downstream, snapshot_cache=snapshot_cache, patch_cache=patch_cache,
+        materialize_sources=materialize_sources, materialize_patches=materialize_patches, resolve_cwe=resolve_cwe,
+        adjudication=adjudication, reuse_manifest_from=reuse_manifest_from,
+        snapshot_root=snapshot_root or Path(settings.pyshare_snapshot_root).expanduser(),
+    )
+    typer.echo(json.dumps({"audit": audit, "freeze": frozen}, indent=2))
+    if not frozen.get("full_batch_ready"):
+        raise typer.Exit(2)
 
 
 @app.command("vf-prepare")

@@ -62,11 +62,13 @@ desktop.ini
 /data/store/facts-*/
 /data/evaluation/eval/baselines/jarvis/
 /data/evaluation/eval/golden-check/
+/data/evaluation/logs/
 /data/sca/scans/
 /data/localization/outputs/
 /data/localization/results/
 /data/localization/shards/
 /data/localization/source_cache/
+/data/localization/patches/
 /data/localization/inventory_cache/
 /data/localization/inputs/**/catalogs/
 /data/localization/inputs/**/inventory_cache/

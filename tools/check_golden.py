@@ -43,6 +43,7 @@ DIGESTS = REPO / "tools/golden-sha256.txt"
 # as absent, and hash --write leaves their earlier digest in place.
 GOLDEN = (
     "data/dataset/pyshare-reachability-v16",
+    "data/dataset/pyshare-cve-vf",
     "data/benchmark/steps",
     "data/evaluation/inputs",
     "data/evaluation/eval/slice-2",

@@ -31,6 +31,7 @@ VF_LABELS = BENCHMARK / "vf_labels"             # vulnerable functions per relea
 CALIBRATION = BENCHMARK / "calibration"         # limits and trial runs of step 5 (outside git)
 
 DATASET = DATA / "dataset/pyshare-reachability-v16"
+CVE_VF_DATASET = DATA / "dataset/pyshare-cve-vf"
 
 EVALUATION = DATA / "evaluation"
 INPUTS = EVALUATION / "inputs"                  # queries, scopes, entry points, labels; digest.json
