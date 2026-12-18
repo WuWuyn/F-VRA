@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-chromadb 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "c7fe7fe45bcfddb403d2b1815d60f181d4012b6a1a83965f06bee81d1b658dd5", "seconds": 0.13}}, "seconds": 1.2, "status": "DONE"}

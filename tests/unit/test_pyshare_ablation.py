@@ -1,15 +1,12 @@
-"""Each switch of tools/pyshare_ablation.py removes its own part and leaves the others."""
+"""Each switch of pyshare/fvra/ablation.py removes its own part and leaves the others."""
 import gzip
 import json
-from pathlib import Path
-import sys
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from pyshare_ablation import PARTS, analyse  # noqa: E402
-from pyshare_facts import FACTS_FORMAT, facts_below  # noqa: E402
-from pyshare_link import Program  # noqa: E402
+from pyshare.fvra.ablation import PARTS, analyse  # noqa: E402
+from pyshare.fvra.facts import FACTS_FORMAT, facts_below  # noqa: E402
+from pyshare.fvra.link import Program  # noqa: E402
 
 LIBRARY = """
 class Client:

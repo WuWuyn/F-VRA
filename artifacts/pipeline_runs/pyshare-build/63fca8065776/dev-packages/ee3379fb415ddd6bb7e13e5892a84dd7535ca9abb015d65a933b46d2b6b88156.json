@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-replicate 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "cf0a2f26acd57d835e577c7dcce9e2474bf7808c9982f5817580aef390d8a98e", "seconds": 0.12}}, "seconds": 1.3, "status": "DONE"}

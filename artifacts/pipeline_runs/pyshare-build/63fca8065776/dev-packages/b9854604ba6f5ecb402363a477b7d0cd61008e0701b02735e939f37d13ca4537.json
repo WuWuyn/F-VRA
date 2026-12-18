@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-weaviate 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "792a66b51c410894af5ec7a65a5fe1c8d1b76c3fda3fa6afbe3c4e6621fce50e", "seconds": 0.09}}, "seconds": 1.1, "status": "DONE"}

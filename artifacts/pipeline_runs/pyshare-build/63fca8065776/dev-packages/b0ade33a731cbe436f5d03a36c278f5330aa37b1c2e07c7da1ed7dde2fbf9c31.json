@@ -1,1 +1,0 @@
-{"label": "nvidia-curand-cu12 10.3.9.90", "peak_gib": 0.04, "roots": {"nvidia": {"built": true, "key": "4e8e54117f3cd54a969a51a27af39181ba0a1e4371ad2eab8e02b7aca318ff69", "seconds": 0.02}}, "seconds": 1.3, "status": "DONE"}

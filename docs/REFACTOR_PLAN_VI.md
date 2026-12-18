@@ -301,12 +301,20 @@ Kết quả lần đầu, trên `refactor/structure` khi đã ghim engine id: c�
 
 ## 6. Việc cần xác minh trước khi bắt đầu
 
-- [ ] Cờ chính xác của run `eval/final` (đọc trong `evaluation-v16-20261214/logs`).
-- [ ] Cách dựng `baseline-env` (phiên bản PyCG, PyFlow).
-- [ ] `output-rq3/*.zip` và `pyshare-build` có đủ để chạy lại D1–D7 trên máy này không (đúng ra là có).
+- [x] Cờ chính xác của run `eval/final`: `--merge --tag final` (results_v16.py đọc `cases(merged=True)` cho run này).
+- [x] Cách dựng `baseline-env`: `evaluation/envs/baseline-env.txt` (pycg 0.0.8; PyFlow nạp từ `vendor/pyflow`).
+- [x] `output-rq3/*.zip` và `pyshare-build` đủ để chạy lại D1–D7: `check_golden rerun` qua.
 - [x] Kết quả `pytest` trước refactor (xem mục 7).
-- [ ] Các script report cũ ở cuối mục 3.4: giữ hay bỏ.
+- [x] Các script report cũ ở cuối mục 3.4: bỏ, theo yêu cầu chỉ giữ một phiên bản (xem docs/ARCHIVE.md).
 
 ## 7. Trạng thái test trước refactor
 
 18/12/2026, tại commit `f2672f19a`: `pytest` cho **335 passed, 15 skipped** (96 s). Chạy bằng `.venv/Scripts/python.exe -m pytest -q`. Sau giai đoạn 1, số test sẽ giảm vì các test của code chết bị xoá theo; số test còn lại phải đạt hết.
+
+## 8. Kết quả giai đoạn 1 (18/12/2026, nhánh `refactor/structure`)
+
+Đã làm: chỉ giữ v16, chuyển code vào `benchmark/`, `evaluation/`, `src/pyshare/fvra/`, `report/`, `tools/`, chuyển dữ liệu vào `data/` theo `src/pyshare/paths.py`, xoá code chết theo bao đóng import từ các điểm vào còn dùng. Cách chạy lại nằm ở `docs/REPRODUCE.md`, những gì đã bỏ nằm ở `docs/ARCHIVE.md`.
+
+Kiểm tra: `pytest` cho 244 passed (các test của code đã xoá bị xoá theo). `tools/check_golden.py all` qua: hash của 18 cây, chạy lại các bước báo cáo, SCA, T1 trên 20 ứng dụng, facts của 30 nguồn. Ba thay đổi có chủ đích được ghi trong `docs/ARCHIVE.md`.
+
+Còn lại: gộp `refactor/structure` về `experiment` cùng các sửa JARVIS-trong-RQ1 chưa commit ở checkout gốc; sau đó dùng `python tools/link_data.py --source <checkout cũ> --move` để chuyển dữ liệu ngoài git sang cấu trúc mới. Các file `facts-7/sources.txt` ghi đường dẫn tuyệt đối của checkout cũ, nên kiểm tra `facts` cần chạy trước khi chuyển hoặc sau khi sửa đường dẫn đó.

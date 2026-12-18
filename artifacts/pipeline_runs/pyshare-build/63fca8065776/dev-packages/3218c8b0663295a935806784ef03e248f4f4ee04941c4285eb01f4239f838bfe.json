@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-mistralai 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "72b274efb90f212b994f1f20021c05bf5325a8aab0bd04fffe4c6dfe609a58bf", "seconds": 0.19}}, "seconds": 1.3, "status": "DONE"}

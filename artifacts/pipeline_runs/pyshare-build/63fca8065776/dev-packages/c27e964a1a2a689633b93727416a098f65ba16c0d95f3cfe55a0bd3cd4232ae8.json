@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-cohere 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "80af753edd9cb45321198450958d4f48f66d1306f857f976162c3043ffd5eb58", "seconds": 0.17}}, "seconds": 1.4, "status": "DONE"}

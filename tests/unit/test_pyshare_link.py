@@ -1,15 +1,12 @@
-"""Small programs whose answer is known, for tools/pyshare_facts.py and tools/pyshare_link.py."""
+"""Small programs whose answer is known, for pyshare/fvra/facts.py and pyshare/fvra/link.py."""
 import gzip
 import json
-from pathlib import Path
-import sys
 from textwrap import dedent
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from pyshare_facts import FACTS_FORMAT, facts_below  # noqa: E402
-from pyshare_link import Program, analyse  # noqa: E402
+from pyshare.fvra.facts import FACTS_FORMAT, facts_below  # noqa: E402
+from pyshare.fvra.link import Program, analyse  # noqa: E402
 
 LIBRARY = """
     from functools import wraps

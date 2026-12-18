@@ -1,1 +1,0 @@
-{"label": "duckdb 1.2.2", "peak_gib": 0.06, "roots": {"adbc_driver_duckdb": {"built": true, "key": "bc9940210ac66cee516b5841fd1ff49eddcb1441e518263eb0b3a2d02b6f9575", "seconds": 0.1}, "duckdb": {"built": true, "key": "cbfa192afeeb267118e1222a9427a2ae7260d0f66a9d0b26e89dd823f736f27c", "seconds": 3.24}}, "seconds": 6.0, "status": "DONE"}

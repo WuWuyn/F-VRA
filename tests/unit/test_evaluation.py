@@ -1,18 +1,11 @@
 from __future__ import annotations
 
-import csv
 import json
 from pathlib import Path, PurePosixPath
 
-import pytest
-from openpyxl import Workbook
 
-from pyshare.evaluation.artifacts import ArtifactStore
-from pyshare.evaluation.contracts import Decision, PackageID
-from pyshare.evaluation.io import read_parquet, write_json, write_parquet
-from pyshare.evaluation.metrics import cluster_bootstrap, vf_input_quality
-from pyshare.evaluation.oracle import adjudicate_oracle, import_oracle
-from pyshare.evaluation.runner import ExperimentRunner
+from pyshare.evaluation.contracts import PackageID
+from pyshare.evaluation.io import write_json, write_parquet
 from pyshare.evaluation.environment_probe import _anchor, _hash_files, _root_paths
 from pyshare.evaluation import environment as environment_module
 from pyshare.evaluation.vf import _patch_candidates
@@ -25,100 +18,6 @@ def _package(**changes) -> PackageID:
         ast_adapter_version="ast-v1", analysis_config_hash="config-a",
     )
     return PackageID(**(values | changes))
-
-
-def test_artifact_identity_rejects_changed_context_and_corruption(tmp_path: Path) -> None:
-    store = ArtifactStore(tmp_path)
-    fragment = {"root": "example.entry", "inner_paths": {}, "outer_paths": {}}
-    original = _package()
-    store.write("global", original.package_id, "example.entry", fragment)
-    assert store.read("global", original.package_id, "example.entry")[1] == "HIT"
-    for changed in (
-        {"source_hash": "source-b"}, {"version": "2.0"}, {"platform_tag": "win-amd64"},
-        {"python_abi": "cpython-312"}, {"backend_version": "jarvis-b"},
-        {"analysis_config_hash": "config-b"}, {"distribution": "other"},
-    ):
-        assert store.read("global", _package(**changed).package_id, "example.entry")[1] == "MISS"
-    path = store._path("global", store.compatibility_key(original.package_id, "example.entry"))
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    payload["fragment"]["root"] = "tampered"
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    assert store.read("global", original.package_id, "example.entry")[1] == "CONTENT_HASH_MISMATCH"
-
-
-def test_oracle_import_resolves_semicolon_package_without_accepting_label(tmp_path: Path) -> None:
-    candidate = {
-        "project_id": "app", "cve_id": "CVE-1", "candidate_id": "candidate-a",
-        "affected_distribution": "jaraco-context", "affected_versions_claimed": ["1.0"],
-    }
-    query = {"project_id": "app", "cve_id": "CVE-1", "query_id": "query-a", "affected_distribution": "jaraco-context"}
-    write_parquet(tmp_path / "query_candidates.parquet", [candidate])
-    write_parquet(tmp_path / "queries.parquet", [query])
-    book = Workbook()
-    sheet = book.active
-    sheet.title = "manual_annotation"
-    sheet.append(["project", "cve", "package", "version", "manual_label", "manual_reason", "Path(nếu reach)", "annotator"])
-    sheet.append(["app", "CVE-1", "jaraco-context; jaraco.context", "1.0", "reachable", "inspected source", "app.main -> jaraco.context.sink", "Reviewer"])
-    path = tmp_path / "manual.xlsx"
-    book.save(path)
-    result = import_oracle(path, tmp_path)
-    labels = read_parquet(tmp_path / "oracle_labels.parquet")
-    assert result["matched"] == 1
-    assert labels[0]["decision"] == Decision.REACHABLE.value
-    assert labels[0]["candidate_id"] == "candidate-a"
-    assert labels[0]["query_id"] == "query-a"
-    assert labels[0]["review_status"] == "pending_review"
-
-
-def test_oracle_csv_import_uses_manual_label_and_ignores_auto_reachability(tmp_path: Path) -> None:
-    candidate = {
-        "project_id": "app", "cve_id": "CVE-1", "candidate_id": "candidate-a",
-        "affected_distribution": "example", "affected_versions_claimed": ["1.0"],
-    }
-    query = {"project_id": "app", "cve_id": "CVE-1", "query_id": "query-a"}
-    write_parquet(tmp_path / "query_candidates.parquet", [candidate])
-    write_parquet(tmp_path / "queries.parquet", [query])
-    path = tmp_path / "manual_annotation.csv"
-    fields = [
-        "project", "cve", "package", "version", "auto_reachability", "manual_label",
-        "manual_reason", "Path(nếu reach)", "annotator",
-    ]
-    with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
-        writer.writeheader()
-        writer.writerow({
-            "project": "app", "cve": "CVE-1", "package": "example", "version": "1.0",
-            "auto_reachability": "reachable", "manual_label": "unreachable",
-            "manual_reason": "manual source review found no path", "annotator": "Reviewer",
-        })
-
-    result = import_oracle(path, tmp_path)
-    labels = read_parquet(tmp_path / "oracle_labels.parquet")
-
-    assert result["matched"] == 1
-    assert labels[0]["decision"] == Decision.UNREACHABLE.value
-    assert labels[0]["reason"] == "manual source review found no path"
-
-
-def test_oracle_acceptance_requires_eligibility_reviewer_and_decision_evidence(tmp_path: Path) -> None:
-    write_parquet(tmp_path / "oracle_labels.parquet", [{
-        "candidate_id": "c1", "query_id": "q1", "decision": "UNREACHABLE",
-        "reason": "manual inspection", "witness": "", "annotator": "A",
-        "source_workbook_hash": "hash", "review_status": "pending_review",
-        "review_reason": "", "reviewer": "", "reviewed_at": "",
-    }])
-    write_parquet(tmp_path / "query_eligibility.parquet", [{"candidate_id": "c1", "query_eligible": True}])
-    decisions = tmp_path / "reviews.jsonl"
-    incomplete = {
-        "candidate_id": "c1", "review_status": "accepted", "evidence": "source review",
-        "reviewer": "Reviewer", "reviewed_at": "2026-09-20T00:00:00Z",
-    }
-    decisions.write_text(json.dumps(incomplete) + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="complete reviewed frontier"):
-        adjudicate_oracle(tmp_path, decisions)
-    decisions.write_text(json.dumps(incomplete | {"frontier_complete": True}) + "\n", encoding="utf-8")
-    result = adjudicate_oracle(tmp_path, decisions)
-    assert result == {"updated": 1, "accepted": 1, "rejected": 0}
 
 
 class FakeAdapter:
@@ -157,54 +56,6 @@ def _fixture_dataset(tmp_path: Path) -> Path:
         {"query_id": "q2", "candidate_id": "c2", "project_id": "app2", "project_snapshot_id": "p2", "env_id": "e2", "cve_id": "CVE-1", "affected_package_id": "shared-package", "affected_distribution": "example", "vf_set": [{"qualified_name": "example.sink"}], "eligibility_reason": "eligible"},
     ])
     return dataset
-
-
-def test_policies_share_only_when_allowed_and_preserve_decisions(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    runner = ExperimentRunner(dataset, tmp_path)
-    fake = FakeAdapter()
-    runner.adapter = fake
-    runner._project_graph = lambda env: ({"usage_index": ["example.entry"]}, True)
-    results = {}
-    for strategy in ("fresh", "project_local", "eager_shared", "progressive_shared"):
-        before = fake.builds
-        summary = runner.run(tmp_path / "runs", strategy=strategy, order="PROJECT_MAJOR")
-        results[strategy] = summary
-        expected = 1 if strategy in {"eager_shared", "progressive_shared"} else 2
-        assert fake.builds - before == expected
-        assert summary["verdict_counts"] == {"REACHABLE": 2}
-    assert results["eager_shared"]["precomputation_ms"] > 0
-    eager_events = read_parquet(tmp_path / "runs" / results["eager_shared"]["run_id"] / "artifact_events.parquet")
-    assert any(event.get("precomputation") for event in eager_events)
-
-
-def test_budget_and_missing_source_cannot_become_unreachable(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    runner = ExperimentRunner(dataset, tmp_path)
-    runner.adapter = FakeAdapter()
-    runner._project_graph = lambda env: ({"usage_index": ["example.entry"]}, True)
-    budget = runner.run(tmp_path / "runs", strategy="fresh", order="PROJECT_MAJOR", root_budget=0, limit=1)
-    assert budget["verdict_counts"] == {"UNKNOWN": 1}
-    runner.by_env["e1"]["example"][0]["source_status"] = "NATIVE_ONLY"
-    source = runner.run(tmp_path / "runs", strategy="fresh", order="PROJECT_MAJOR", limit=1)
-    assert source["verdict_counts"] == {"UNKNOWN": 1}
-
-
-def test_namespace_collision_expands_every_source_provider(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    packages = read_parquet(dataset / "packages.parquet")
-    packages.append({
-        "env_id": "e1", "package_id": "namespace-peer", "import_roots": ["example"],
-        "source_status": "SOURCE_AVAILABLE",
-    })
-    write_parquet(dataset / "packages.parquet", packages)
-    runner = ExperimentRunner(dataset, tmp_path)
-    fake = FakeAdapter()
-    runner.adapter = fake
-    runner._project_graph = lambda env: ({"usage_index": ["example.entry"], "frontier_complete": True}, True)
-    summary = runner.run(tmp_path / "runs", strategy="fresh", order="PROJECT_MAJOR", limit=1)
-    assert summary["verdict_counts"] == {"REACHABLE": 1}
-    assert fake.builds == 2
 
 
 def test_probe_keeps_pep420_namespace_directory(tmp_path: Path) -> None:
@@ -353,54 +204,6 @@ def test_poetry_environment_materializes_original_lock_without_regeneration(tmp_
     assert "poetry install" not in dockerfile
 
 
-def test_rq1_baselines_use_installed_package_and_project_usage(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    runner = ExperimentRunner(dataset, tmp_path)
-    runner.adapter = FakeAdapter()
-    runner._project_graph = lambda env: ({"usage_index": ["example.entry"], "frontier_complete": True}, True)
-    exposed = runner.run(tmp_path / "runs", strategy="package_exposure", order="PROJECT_MAJOR")
-    usage = runner.run(tmp_path / "runs", strategy="usage_filter", order="PROJECT_MAJOR")
-    assert exposed["verdict_counts"] == {"REACHABLE": 2}
-    assert usage["verdict_counts"] == {"REACHABLE": 2}
-    runner._project_graph = lambda env: ({"usage_index": [], "frontier_complete": True}, True)
-    unused = runner.run(tmp_path / "runs", strategy="usage_filter", order="PROJECT_MAJOR", run_label="unused")
-    assert unused["verdict_counts"] == {"UNREACHABLE": 2}
-
-
-def test_runner_excludes_queries_that_failed_eligibility_gate(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    rows = read_parquet(dataset / "queries.parquet")
-    rows.append(rows[0] | {"query_id": "ineligible", "eligibility_reason": "UNKNOWN_VF_MISMATCH"})
-    write_parquet(dataset / "queries.parquet", rows)
-    runner = ExperimentRunner(dataset, tmp_path)
-    assert {row["query_id"] for row in runner.queries} == {"q1", "q2"}
-    assert {row["query_id"] for row in runner.all_queries} == {"q1", "q2", "ineligible"}
-
-
-def test_run_registry_resumes_completed_config(tmp_path: Path) -> None:
-    dataset = _fixture_dataset(tmp_path)
-    runner = ExperimentRunner(dataset, tmp_path)
-    fake = FakeAdapter()
-    runner.adapter = fake
-    runner._project_graph = lambda env: ({"usage_index": ["example.entry"], "frontier_complete": True}, True)
-    first = runner.run(tmp_path / "runs", strategy="fresh", order="PROJECT_MAJOR")
-    build_count = fake.builds
-    second = runner.run(tmp_path / "runs", strategy="fresh", order="PROJECT_MAJOR")
-    assert second["run_id"] == first["run_id"]
-    assert second["resumed"] is True
-    assert fake.builds == build_count
-    registry = read_parquet(tmp_path / "run_registry.parquet")
-    assert [row["status"] for row in registry] == ["COMPLETE"]
-
-
-def test_cluster_bootstrap_is_deterministic_by_project() -> None:
-    records = [
-        {"project_id": "a", "value": 1.0}, {"project_id": "a", "value": 0.0},
-        {"project_id": "b", "value": 1.0}, {"project_id": "c", "value": 0.0},
-    ]
-    assert cluster_bootstrap(records, "value", iterations=300, seed=23) == cluster_bootstrap(records, "value", iterations=300, seed=23)
-
-
 def test_patch_vf_candidates_support_dict_and_list_shapes(tmp_path: Path) -> None:
     path = tmp_path / "patch.jsonl"
     path.write_text(
@@ -414,15 +217,3 @@ def test_patch_vf_candidates_support_dict_and_list_shapes(tmp_path: Path) -> Non
     assert parsed[("CVE-2", "other")] == ["other.vf"]
 
 
-def test_vf_input_precision_and_recall_use_bound_function_identity() -> None:
-    expected = {
-        "q1": [{"package_id": "p", "qualified_name": "pkg.a", "function_hash": "ha"}],
-        "q2": [{"package_id": "p", "qualified_name": "pkg.b", "function_hash": "hb"}],
-    }
-    observed = {
-        "q1": [{"package_id": "p", "qualified_name": "pkg.a", "function_hash": "ha"}],
-        "q2": [{"package_id": "p", "qualified_name": "pkg.c", "function_hash": "hc"}],
-    }
-    metrics = vf_input_quality(expected, observed)
-    assert metrics["vf_precision"] == 0.5
-    assert metrics["vf_recall"] == 0.5

@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-google-generativeai 0.49.6", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "69b6916c786338b87c3ffd1858b631e4afd591b90f5ea89e8adea3a9cec3214b", "seconds": 0.3}}, "seconds": 1.5, "status": "DONE"}

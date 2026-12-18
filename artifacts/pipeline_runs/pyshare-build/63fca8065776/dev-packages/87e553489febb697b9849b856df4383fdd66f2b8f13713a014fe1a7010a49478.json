@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-groq 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "645121bfadfe84eb4a55196a2719295117dffa16be6d56f39999e5be1c80f00f", "seconds": 0.26}}, "seconds": 1.4, "status": "DONE"}

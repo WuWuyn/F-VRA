@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-qdrant 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "eafb64478fb2032f22b7ac287d3a459f24a1acd6425ee9350a59ef4d5561e79e", "seconds": 0.09}}, "seconds": 1.4, "status": "DONE"}

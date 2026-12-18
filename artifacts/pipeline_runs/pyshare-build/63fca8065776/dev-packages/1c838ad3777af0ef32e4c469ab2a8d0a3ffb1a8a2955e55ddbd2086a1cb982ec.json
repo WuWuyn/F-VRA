@@ -1,1 +1,0 @@
-{"label": "sympy 1.14.0", "peak_gib": 1.05, "roots": {"isympy": {"built": true, "key": "2f4f9c1af71d3ed3612f5ed717ae03f0b8767c4e32e824ad343911da3832cc0b", "seconds": 0.04}, "sympy": {"built": true, "key": "a60b6b841521524871b64412fbb7df88cefd9956164f4e81626c26110095c5a4", "seconds": 392.26}}, "seconds": 636.2, "status": "DONE"}

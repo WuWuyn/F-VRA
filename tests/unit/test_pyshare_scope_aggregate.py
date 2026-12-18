@@ -4,8 +4,8 @@ from importlib.machinery import PathFinder
 
 import pytest
 
-from experiments.reachability_pipeline import step08_pyshare_only as scoped
-from experiments.reachability_pipeline.source_worker import pyshare
+from benchmark import step08_pyshare_only as scoped
+from benchmark.source_worker import pyshare
 
 
 def test_scope_preparation_matches_independent_cold_queries(tmp_path):

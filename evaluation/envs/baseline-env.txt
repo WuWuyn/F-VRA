@@ -1,0 +1,10 @@
+asciitree==1.0.0
+graphviz==0.21
+mypy-extensions==1.2.0
+networkx==3.7
+packaging==26.4
+psutil==7.2.2
+pycg==0.0.8
+rstr==4.0.0
+typing-extensions==4.16.0
+typing-inspect==0.9.0

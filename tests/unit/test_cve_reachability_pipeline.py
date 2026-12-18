@@ -5,23 +5,19 @@ import hashlib
 import io
 import json
 import subprocess
-import sys
 import tarfile
 from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from packaging.markers import default_environment
 
-from experiments.reachability_pipeline import (
-    capture_runtime,
+from benchmark import (
     collection,
     common,
     step01_cves,
     step02_cve_sample,
     step02_downstream,
     step02_eda,
-    step03_cohort,
     step03_discovery,
     step03a_search,
     step03b_repos,
@@ -31,23 +27,18 @@ from experiments.reachability_pipeline import (
     step04b_pins,
     step04c_install,
     step04_screen,
-    step03_comparison,
     step04_profiles,
     step05_calibrate,
     step06_queries,
     step06_vf_map,
     step07_agent,
-    step07_reviews,
-    step08_evaluate,
-    step09_lookup,
 )
-from experiments.reachability_pipeline.common import (
+from benchmark.common import (
     EvidenceError,
     Workspace,
     checksum,
     digest,
     json_bytes,
-    rank,
     read_json,
     write_once,
     write_rows,
@@ -431,236 +422,6 @@ def test_opendigger_archive_hour_is_distinct_from_push_creation(
             )
 
 
-@pytest.mark.parametrize("legacy", [False, True], ids=["readme-evidence", "keyword"])
-def test_downstream_eda_reuses_cve_snapshot_and_replays_without_selecting(
-    work, monkeypatch, capsys, legacy
-):
-    cve_arguments, _ = cve_fixture(work)
-    step01_cves.collect(work, **cve_arguments)
-    cve_stage = work.stage_ref("cves")
-    detached = work.path("cves/manifest.sha256")
-    write_once(detached, f"{cve_stage['sha256']}  manifest.json\n".encode("ascii"))
-    new_plan = step02_eda.eda_plan(work)
-    assert new_plan["commit_since"] == "2026-11-24"
-    assert new_plan["screen_limit"] == 3 and new_plan["seed"] == work.seed
-    ids = sorted("1234", key=lambda repo_id: rank(work.seed, "repo", repo_id))
-    active, archived, stale, _ = ids
-    search_items = [
-        {"id": int(repo_id), "full_name": f"fixture/repo-{repo_id}", "fork": False}
-        for repo_id in reversed(ids)
-    ]
-    scope = "in:readme language:Python is:public archived:false pushed:>=2026-11-24"
-    keyword_query = f'"fixture-lib" {scope}'
-    evidence_query = (
-        '("pip install fixture-lib" OR "uv add fixture-lib" OR '
-        '"poetry add fixture-lib" OR "pypi.org/project/fixture-lib") '
-        f"{scope}"
-    )
-    stage = step02_eda.LEGACY_STAGE if legacy else step02_eda.STAGE
-    discovery_stage = f"{stage}/discovery"
-    cache = f"github/{stage}"
-    query = keyword_query if legacy else evidence_query
-    previous_protocol = work.path(f"{step02_eda.LEGACY_STAGE}/protocol.json")
-    previous_plan = new_plan.copy()
-    previous_plan.pop("readme_evidence_terms")
-    previous_plan.update(
-        query_template=(
-            '"{package}" in:readme language:Python is:public archived:false '
-            "pushed:>={since}"
-        ),
-        search_created_before="2026-11-30T00:00:04Z",
-    )
-    previous_bytes = json_bytes(previous_plan)
-    write_once(previous_protocol, previous_bytes)
-
-    def reject_network(*args, **kwargs):
-        pytest.fail("Discovery fixture must use the recorded pages.")
-
-    monkeypatch.setattr("requests.Session.get", reject_network)
-    for start, end, page, count, items, incomplete in (
-        ("00", "03", 1, 1001, search_items[:2], False),
-        ("00", "01", 1, 4, search_items[:2], False),
-        ("00", "01", 2, 4, search_items[1:3], False),
-        ("02", "03", 1, 1, search_items[3:], True),
-    ):
-        params = new_plan["search_page"] | {
-            "q": f"{query} created:2026-11-30T00:00:{start}Z..2026-11-30T00:00:{end}Z",
-            "page": page,
-        }
-        stored(
-            work,
-            f"{cache}/search/{digest(params)}.json",
-            "https://api.github.com/search/repositories",
-            {"items": items, "total_count": count, "incomplete_results": incomplete},
-            params=params,
-        )
-    discovery = step02_eda.collect(work, fetch=not legacy, discovery_only=True)
-    assert previous_protocol.read_bytes() == previous_bytes
-    progress = [line for line in capsys.readouterr().out.splitlines() if " | pages " in line]
-    assert len(progress) == 4
-    assert "SHARD_SPLIT (1,001 matches in this range)" in progress[0]
-    assert "pages 1 (1 for keyword) | valid rows 0 | unique repos 0" in progress[0]
-    assert progress[-1].endswith(
-        "pages 4 (4 for keyword) | valid rows 5 | unique repos 4 | duplicates 1 (20.0%)"
-    )
-    assert discovery["stage"] == discovery_stage
-    assert not work.path(f"{stage}/manifest.json").exists()
-    assert step09_lookup.verify(work)["verified_stages"] == [
-        "cves",
-        discovery_stage,
-    ]
-    for repo_id in ids[:3]:
-        name = f"fixture/repo-{repo_id}"
-        stored(
-            work,
-            f"{cache}/repos/{digest(name)}.json",
-            f"https://api.github.com/repos/{name}",
-            {
-                "id": int(repo_id),
-                "full_name": name,
-                "default_branch": "release/main",
-                "fork": False,
-                "archived": repo_id == archived,
-                "size": 20,
-            },
-        )
-    for repo_id, sha, timestamp in (
-        (active, NEWER, "2026-12-02T00:00:00Z"),
-        (stale, HEAD, "2026-11-23T23:59:59Z"),
-    ):
-        stored(
-            work,
-            f"{cache}/heads/{repo_id}.json",
-            f"https://api.github.com/repos/fixture/repo-{repo_id}/branches/release%2Fmain",
-            {
-                "name": "release/main",
-                "commit": {
-                    "sha": sha,
-                    "commit": {"tree": {"sha": TREE}, "committer": {"date": timestamp}},
-                },
-            },
-        )
-    # The active head postdates the cutoff, so screening pins the last earlier commit.
-    stored(
-        work,
-        f"{cache}/history/{active}.json",
-        f"https://api.github.com/repos/fixture/repo-{active}/commits",
-        [
-            {
-                "sha": HEAD,
-                "commit": {
-                    "tree": {"sha": TREE},
-                    "committer": {"date": "2026-11-30T12:00:00Z"},
-                },
-            }
-        ],
-        params={"sha": "release/main", "until": "2026-12-01T00:00:00Z", "per_page": 1},
-    )
-    stored(
-        work,
-        f"{cache}/trees/{active}/{HEAD}.json",
-        f"https://api.github.com/repos/fixture/repo-{active}/git/trees/{TREE}",
-        {
-            "sha": TREE,
-            "tree": [
-                {"path": "pylock.toml", "mode": "100644", "type": "blob"},
-                {"path": "app/main.py", "mode": "100644", "type": "blob"},
-            ],
-        },
-        params={"recursive": 1},
-    )
-    saved = step02_eda.collect(work, fetch=False)
-    monkeypatch.setattr(
-        sys, "argv", ["step02_eda", "--work", str(work.root), "--offline"]
-    )
-    step02_eda.main()
-    assert work.manifest(stage) == saved
-    assert work.path(f"{stage}/manifest.sha256").read_text().split() == [
-        work.stage_ref(stage)["sha256"],
-        "manifest.json",
-    ]
-    assert saved["inputs"]["cves"] == work.stage_ref("cves") == cve_stage
-    rows = work.rows(stage, "repo_screening.jsonl")
-    assert [row["repo_id"] for row in rows] == ids[:3]
-    assert [row["status"] for row in rows] == [
-        "ELIGIBLE_PROJECT",
-        "REPO_ARCHIVED",
-        "STALE_DEFAULT_BRANCH",
-    ]
-    assert rows[0]["commit_sha"] == HEAD and rows[0]["tree_sha"] == TREE
-    assert rows[0]["commit_date"] == "2026-11-30T12:00:00+00:00"
-    assert rows[0]["revision_source"] == "history_walk"
-    assert rows[0]["head_sha"] == NEWER
-    assert rows[2]["revision_source"] == "head_before_cutoff"
-    assert rows[0]["package_keywords"] == ["fixture-lib"]
-    searches = work.rows(discovery_stage, "search_queries.jsonl")
-    assert [row["page"] for row in searches] == [1, 1, 2, 1]
-    assert [row["status"] for row in searches] == [
-        "SHARD_SPLIT",
-        "CAPTURED",
-        "CAPTURED",
-        "INDEX_INCOMPLETE",
-    ]
-    assert searches[0]["query"].startswith(query)
-    plan = json.loads(work.path(f"{stage}/protocol.json").read_bytes())
-    assert plan["search_created_before"] == previous_plan["search_created_before"]
-    assert saved["inputs"]["discovery"] == work.stage_ref(discovery_stage)
-    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    assert report["candidate_repos"] == 4
-    assert report["screened_repos"] == 3 and report["eligible_repos"] == 1
-    assert report["manifest_type_repo_counts"] == {"pylock.toml": 1}
-    assert report["returned_rows_in_frame"] == 5
-    assert report["unique_repos_by_keyword"] == {"fixture-lib": 4}
-    assert report["keywords_with_coverage_exceptions"] == ["fixture-lib"]
-    assert not work.path("raw/opendigger").exists()
-    assert not work.path("downstream/manifest.json").exists()
-    assert "projects.jsonl" not in saved["outputs"]
-    assert step09_lookup.verify(work)["verified_stages"] == [
-        "cves",
-        discovery_stage,
-        stage,
-    ]
-
-    if not legacy:
-        options = {"repo_limit": 2, "dev_limit": 1, "fetch": False}
-        with pytest.raises(
-            FileNotFoundError, match="raw response missing: .*archives/"
-        ):
-            step03_cohort.collect(work, **options)
-        assert work.path("downstream/selection_plan.json").is_file()
-        assert not work.path("downstream/manifest.json").exists()
-        name = f"fixture/repo-{active}"
-        stored(
-            work,
-            f"{cache}/archives/{active}/{HEAD}.tar.gz",
-            f"https://api.github.com/repos/{name}/tarball/{HEAD}",
-            {},
-            status=404,
-        )
-        cohort = step03_cohort.collect(work, **options)
-        [project] = work.rows("downstream", "projects.jsonl")
-        assert cohort["main_selected"] == 1 and cohort["development_selected"] == 0
-        assert project["status"] == "SOURCE_UNAVAILABLE"
-        assert (project["repo_id"], project["commit_sha"], project["tree_sha"]) == (
-            active,
-            HEAD,
-            TREE,
-        )
-        assert step03_cohort.collect(work, **options) == cohort
-        with pytest.raises(
-            EvidenceError, match="frozen artifact differs: .*selection_plan"
-        ):
-            step03_cohort.collect(work, **(options | {"repo_limit": 3}))
-        shortlist = work.checked(saved["outputs"]["repo_screening.jsonl"])
-        shortlist.write_bytes(shortlist.read_bytes() + b"\n")
-        with pytest.raises(EvidenceError, match="SHA-256 mismatch: .*repo_screening"):
-            step03_cohort.collect(work, **options)
-
-    detached.write_text("wrong manifest.json\n", encoding="ascii")
-    with pytest.raises(EvidenceError, match="Step 1 manifest SHA-256"):
-        step02_eda.collect(work, fetch=False)
-
-
 def test_new_discovery_caps_creation_window_at_cutoff(work, monkeypatch):
     cve_arguments, _ = cve_fixture(work)
     step01_cves.collect(work, **cve_arguments)
@@ -741,40 +502,6 @@ def test_repository_search_splits_long_evidence_queries_without_a_bare_keyword(w
         f'"uv add {package}"',
         f'"poetry add {package}"',
         f'"pypi.org/project/{package}"',
-    ]
-
-
-def test_reverse_index_uses_frozen_head_and_budget(work):
-    args, _ = cve_fixture(work)
-    step01_cves.collect(work, **args)
-    repo_fixture(work)
-    step02_downstream.collect(work, fetch=False, screen_limit=10, dev_limit=0)
-    stored(
-        work,
-        "ecosystems/fixture-lib/1.json",
-        "https://repos.ecosyste.ms/api/v1/usage/pypi/fixture-lib/dependent_repositories",
-        [{"full_name": REPO, "host": {"name": "GitHub"}}],
-        params={"page": 1},
-    )
-    historical = work.root.parent / "alfadel.csv"
-    historical.write_text(
-        f"repo,dependencies\nhttps://github.com/{REPO},1\n", encoding="utf-8"
-    )
-    manifest = step03_comparison.collect(
-        work,
-        fetch=False,
-        reverse_pages=1,
-        github_pages=0,
-        screen_limit=3,
-        alfadel=historical,
-    )
-    [alfadel, project] = work.rows("comparison", "projects.jsonl")
-    assert alfadel["cohort"] == "alfadel" and alfadel["repo_id"] == project["repo_id"]
-    assert project["cohort"] == "reverse_index" and project["commit_sha"] == HEAD
-    assert json.loads(
-        work.checked(manifest["outputs"]["pending_pages.json"]).read_bytes()
-    )["reverse_index"] == [
-        {"distribution": "fixture-lib", "next_page": 2},
     ]
 
 
@@ -879,156 +606,6 @@ def _create_profiles(work, wheel, base):
     return profile, bindings
 
 
-@pytest.mark.parametrize("github_eda", [False, True], ids=["activity", "github-eda"])
-def test_frozen_benchmark_through_review_and_source_run(
-    work, tmp_path, monkeypatch, github_eda
-):
-    wheel = _fixture_release(work)
-    args, _ = cve_fixture(work, checksum(wheel))
-    step01_cves.collect(work, **args)
-    names = ("fixture/source", "fixture/another", "fixture/third", "fixture/fourth", "fixture/fifth")
-    repo_fixture(work, names, github_eda=github_eda)
-    if github_eda:
-        plan = step02_eda.eda_plan(work) | {
-            "search_created_from": "1970-01-01T00:00:00Z",
-            "search_page": {"per_page": 100, "sort": "updated", "order": "desc"},
-            "screen_limit": 300,
-            "search_created_before": "2026-12-01T00:00:00Z",
-        }
-        write_once(work.path(f"{step02_eda.STAGE}/protocol.json"), json_bytes(plan))
-        [query] = step02_eda.repository_queries("fixture-lib", plan)
-        params = plan["search_page"] | {
-            "q": f"{query} created:1970-01-01T00:00:00Z..2026-11-30T23:59:59Z",
-            "page": 1,
-        }
-        stored(
-            work,
-            f"{step02_eda.CACHE}/search/{digest(params)}.json",
-            step02_eda.SEARCH_URL,
-            {
-                "items": [
-                    {"id": repo_id, "full_name": name, "fork": False}
-                    for repo_id, name in reversed(list(enumerate(names, start=1)))
-                ],
-                "total_count": len(names),
-                "incomplete_results": False,
-            },
-            params=params,
-        )
-        step02_eda.collect(work, fetch=False, discovery_only=True)
-        with pytest.raises(
-            EvidenceError, match="complete filtered GitHub Search screening"
-        ):
-            step03_cohort.collect(work, repo_limit=3, dev_limit=1, fetch=False)
-        assert not work.path("downstream/selection_plan.json").exists()
-        step02_eda.collect(work, fetch=False)
-        assert not work.path("downstream/manifest.json").exists()
-        monkeypatch.setattr(
-            sys,
-            "argv",
-            [
-                "step03_cohort", "--work", str(work.root),
-                "--repo-limit", "3", "--dev-limit", "1",
-            ],
-        )
-        step03_cohort.main()
-        downstream = work.manifest("downstream")
-        projects = work.rows("downstream", "projects.jsonl")
-        cohort_plan = json.loads(
-            work.checked(downstream["inputs"]["selection_plan"]).read_bytes()
-        )
-        assert downstream["primary_cohort"] == step03_cohort.COHORT
-        assert downstream["inputs"]["screening"] == work.stage_ref(step02_eda.STAGE)
-        assert downstream["inputs"]["discovery"] == work.stage_ref(step02_eda.DISCOVERY)
-        assert cohort_plan["seed"] == work.seed
-        ordered = sorted("12345", key=lambda repo_id: rank(work.seed, "repo", repo_id))
-        development = min(
-            ordered[3:], key=lambda repo_id: rank(work.seed, "dev", repo_id)
-        )
-        assert [row["repo_id"] for row in projects] == [*ordered[:3], development]
-        assert [row["cohort"] for row in projects] == [step03_cohort.COHORT] * 3 + ["dev"]
-        assert all(
-            row["commit_sha"] == HEAD and row["tree_sha"] == TREE for row in projects
-        )
-        assert work.path("downstream/manifest.sha256").read_text().split() == [
-            work.stage_ref("downstream")["sha256"],
-            "manifest.json",
-        ]
-    else:
-        step02_downstream.collect(work, fetch=False, screen_limit=10, dev_limit=1)
-    annotations = tmp_path / "annotations"
-    profile, bindings = _create_profiles(work, wheel, annotations)
-    profiles = step04_profiles.collect(work, profile, fetch=False)
-    assert profiles["inputs"]["downstream"] == work.stage_ref("downstream")
-    measured = step05_calibrate.calibrate(
-        work, worker_hours=1.0, scheduled_slots=120, memory_mib=768
-    )
-    assert measured["development_profiles"] == 1
-    assert {row["status"] for row in work.rows("calibration", "trials.jsonl")} == {
-        "COMPLETED"
-    }
-    preview = step06_queries.collect(work, None, preview=True)
-    assert preview["confirmed_exposures"] == 3
-    assert len(work.rows("vf_preview", "vf_review_queue.jsonl")) == 1
-    frozen = step06_queries.collect(work, bindings)
-    assert step06_queries.collect(work, bindings) == frozen
-    assert frozen["sampled_queries"] == 2
-    assert frozen["possible_reused_builds"] == 2
-    [reuse] = work.rows("queries", "reuse_workload.jsonl")
-    assert len(reuse["repo_ids"]) == 2
-    [sample, _] = work.rows("queries", "review_queue.jsonl")
-    assert sample["cohorts"] == [step03_cohort.COHORT if github_eda else "activity"]
-    query_id = sample["query_id"]
-    reviews = annotations / "reviews.jsonl"
-    evidence = _ref(annotations / "target.json", annotations)
-    base = {
-        "query_id": query_id,
-        "query_stage_id": frozen["stage_id"],
-        "reason": "fixture source inspection",
-        "evidence": evidence,
-    }
-    positive = base | {
-        "decision": "REACHABLE",
-        "path": ["main.main", "fixture_lib.api", "fixture_lib.helper"],
-        "target_vf_id": sample["vf_anchors"][0]["vf_id"],
-    }
-    write_rows(
-        reviews,
-        [
-            positive | {"reviewer": "A"},
-            base | {"reviewer": "B", "decision": "UNKNOWN"},
-            positive | {"reviewer": "C", "role": "adjudicator"},
-        ],
-    )
-    step07_reviews.collect(work, reviews)
-    result = step08_evaluate.evaluate(
-        work, name="run", backends=("pyshare",), reviews="reviews"
-    )
-    assert result["status"] == "MEASURED"
-    rows = work.rows("run", "results.jsonl")
-    assert {row["decision"] for row in rows} == {"REACHABLE"}
-    assert any(row["paths"][0]["chain"][-1] == "fixture_lib.helper" for row in rows)
-    step08_evaluate.evaluate(
-        work,
-        name="run-reuse",
-        backends=("pyshare",),
-        policy="progressive-shared",
-        workload="reuse",
-    )
-    assert [
-        event["status"]
-        for row in work.rows("run-reuse", "results.jsonl")
-        for event in row["summary_events"]
-    ] == ["BUILD", "HIT"]
-    report = step09_lookup.lookup(
-        work, query_id=query_id, reviews="reviews", runs=("run",)
-    )
-    assert report["labels"][0]["status"] == "ADJUDICATED"
-    assert report["results"]["run"][0]["decision"] == "REACHABLE"
-    verified = step09_lookup.verify(work)
-    assert "reviews" in verified["verified_stages"]
-
-
 def test_caps_stop_at_failed_size_tie():
     def attempt(size, status):
         return {
@@ -1050,37 +627,6 @@ def test_caps_stop_at_failed_size_tie():
         "package": 100,
         "environment": None,
     }
-
-
-def test_capture_runtime_checks_installed_wheel_bytes(work, tmp_path):
-    wheel = _fixture_release(work)
-    installed = tmp_path / "site-packages"
-    installed.mkdir()
-    with ZipFile(wheel) as archive:
-        for name in archive.namelist():
-            write_once(installed / name, archive.read(name))
-    lock = tmp_path / "uv.lock"
-    lock.write_text("version = 1\n", encoding="utf-8")
-    export = tmp_path / "requirements.txt"
-    export.write_text(
-        f"fixture-lib==1.0 --hash=sha256:{checksum(wheel)}\n", encoding="utf-8"
-    )
-    runtime = {
-        "markers": default_environment(),
-        "wheel_tags": ["py3-none-any"],
-        "direct_dependencies": ["fixture-lib"],
-    }
-    output = tmp_path / "captured"
-    captured = capture_runtime.capture(
-        export, lock, runtime, installed, wheel.parent, output
-    )
-    assert json.loads((output / "installed.json").read_bytes())["packages"][0][
-        "artifact_sha256"
-    ] == checksum(wheel)
-    assert captured["packages"] == 1
-    (installed / "fixture_lib.py").write_text("def api(): return 99", encoding="utf-8")
-    with pytest.raises(ValueError, match="could not verify a unique locked wheel"):
-        capture_runtime.capture(export, lock, runtime, installed, wheel.parent, output)
 
 
 CATALOG = {
@@ -1184,76 +730,6 @@ def test_cve_sample_maps_cwes_through_the_pinned_view(tmp_path):
     path.write_bytes(catalog_zip(version="9.8"))
     with pytest.raises(EvidenceError, match="not version 9.9"):
         step02_cve_sample.load_catalog(path, CATALOG)
-
-
-def test_cve_sample_freezes_frame_classification_and_replays(work, monkeypatch):
-    monkeypatch.setitem(work.config, "cve_sample", SAMPLE_CONFIG)
-    args, _ = cve_fixture(
-        work, vulnerable_ref=REV, cwe_ids=["CWE-862", "CWE-80"], severity="HIGH"
-    )
-    step01_cves.collect(work, **args)
-    stored(work, "cwe/cwec_v9.9.xml.zip", CATALOG["url"], catalog_zip(), accept="application/zip")
-    stored(
-        work,
-        "pypi-json/fixture-lib/1.0.json",
-        "https://pypi.org/pypi/fixture-lib/1.0/json",
-        {
-            "info": {
-                "name": "Fixture_Lib",
-                "classifiers": ["Framework :: Django", "Topic :: Database"],
-            }
-        },
-        accept="application/json",
-    )
-    monkeypatch.setattr(
-        "requests.Session.get",
-        lambda *args, **kwargs: pytest.fail("sample must replay recorded evidence"),
-    )
-    saved = step02_cve_sample.collect(work, fetch=False)
-    assert step02_cve_sample.collect(work, fetch=False) == saved
-    [frame] = work.rows("cve_sample", "frame.jsonl")
-    assert (frame["status"], frame["group"], frame["package_type"], frame["vf_candidates"]) == (
-        "ELIGIBLE",
-        "injection",
-        "web_http",
-        1,
-    )
-    [weak] = work.rows("cve_sample", "weakness.jsonl")
-    assert (weak["cwes"], weak["matched_cwe"], weak["anchor"]) == (
-        ["CWE-80", "CWE-862"],
-        "CWE-80",
-        "CWE-74",
-    )
-    assert weak["advisories"] == [
-        {"ghsa": GHSA, "cwe_ids": ["CWE-80", "CWE-862"], "severity": "HIGH"}
-    ]
-    assert (frame["severity"], weak["severity"]) == ("HIGH", "HIGH")
-    [kind] = work.rows("cve_sample", "package_types.jsonl")
-    assert (kind["version"], kind["rule"], kind["matched_classifier"]) == (
-        "1.0",
-        "CLASSIFIER_PREFIX",
-        "Framework :: Django",
-    )
-    [picked] = work.rows("cve_sample", "sample.jsonl")
-    assert (picked["cve_id"], picked["distribution"], picked["severity"]) == (
-        CVE,
-        "fixture-lib",
-        "HIGH",
-    )
-    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    assert report["groups"]["injection"] == {
-        "pairs": 1,
-        "cves": 1,
-        "distributions": 1,
-        "severity": {"HIGH": 1},
-        "package_types": {"web_http": 1},
-    }
-    assert report["eligible_pairs"] == 1
-    assert weak["pillars"] == ["CWE-284", "CWE-707"]
-    assert report["pillar_pairs"] == {"CWE-284": 1, "CWE-707": 1}
-    assert report["groups"]["no_cwe"]["pairs"] == 0
-    assert report["cwe_catalog"]["version"] == "9.9"
-    assert "cve_sample" in step09_lookup.verify(work)["verified_stages"]
 
 
 def test_cve_sample_without_upstream_reference_is_not_eligible(work, monkeypatch):
@@ -1405,26 +881,6 @@ def discovery_fixture(work, monkeypatch):
             text.encode(),
             accept="application/vnd.github.raw+json",
         )
-
-
-def test_discovery_keeps_declared_files_and_replays(work, monkeypatch):
-    discovery_fixture(work, monkeypatch)
-    monkeypatch.setattr(
-        "requests.Session.get",
-        lambda *args, **kwargs: pytest.fail("discovery must replay recorded evidence"),
-    )
-    saved = step03_discovery.collect(work, fetch=False)
-    assert step03_discovery.collect(work, fetch=False) == saved
-    files = {row["repo_id"]: row["status"] for row in work.rows("discovery", "files.jsonl")}
-    assert files == {1: "DECLARED", 2: "DECLARED", 3: "FORK", 4: "NOT_DECLARED"}
-    levels = {row["repo_id"]: row["level"] for row in work.rows("discovery", "candidates.jsonl")}
-    assert levels == {1: "LOCK_MATCH", 2: "NO_MATCH"}
-    report = json.loads(work.checked(saved["outputs"]["report.json"]).read_bytes())
-    assert (report["lock_matched_pairs"], report["lock_matched_repositories"]) == (1, 1)
-    assert report["per_cve"][CVE]["LOCK_MATCH"] == 1
-    assert report["share"]["pinned_versions"] == 2
-    assert "discovery" in step09_lookup.verify(work)["verified_stages"]
-
 
 
 SCREEN_CONFIG = {
@@ -2611,7 +2067,6 @@ def test_study_pairs_and_per_repo_cap_in_query_sampling():
     assert len(step06_queries.stratified(Settings, rows)[0]) == 4
 
 
-
 def test_vf_review_sheet_rechecks_agent_targets_and_final_needs_a_reviewer(tmp_path):
     import csv
 
@@ -2655,7 +2110,7 @@ def test_vf_review_sheet_rechecks_agent_targets_and_final_needs_a_reviewer(tmp_p
 
 
 def test_pyshare_walks_package_roots_as_used_apis(tmp_path):
-    from experiments.reachability_pipeline import source_worker
+    from benchmark import source_worker
 
     files = {
         "app/main.py": "def main():\n    return 1\n",

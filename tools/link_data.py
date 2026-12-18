@@ -1,16 +1,23 @@
-"""Let a second checkout, such as the refactor worktree, read the data that git does not hold.
+"""Bring the data that git does not hold into this checkout's layout.
 
-  python tools/link_data.py --source ../F-VRA          make the links
+  python tools/link_data.py --source ../F-VRA          link each folder below to the old checkout
   python tools/link_data.py --source ../F-VRA --check  list what is linked, missing or a real folder
   python tools/link_data.py --unlink                   remove the links, never what they point to
+  python tools/link_data.py --source ../F-VRA --move   move the folders of the old checkout here
 
-Each folder below is joined to the same folder of the source checkout: an NTFS junction on Windows,
-a symbolic link elsewhere. The links are for reading. A command that writes below one of them writes
-into the source checkout, so build steps (build_reachability.py wheels, facts, projects) must not run
-through them; run those in the source checkout or with a --store of their own.
+The large outputs of the experiments (the benchmark workspace, call graphs, facts, SCA scans, RQ3
+runs and the baseline environments) stay outside git. LAYOUT lists where each one lives in this
+checkout and where it lived in a checkout from before the refactor (tag pre-refactor-2026-12-18).
 
-Remove the links with --unlink before git clean -x, git worktree remove or deleting the checkout:
-those can follow a junction and delete the data of the source checkout.
+A link is an NTFS junction on Windows and a symbolic link elsewhere. Links are for reading: a command
+that writes below one writes into the old checkout, so build steps (evaluation/build_store.py wheels,
+facts, projects) must not run through them; give those a --store of their own.
+
+Remove the links with --unlink before git clean -x, git worktree remove or deleting the checkout: those
+can follow a junction and delete the data of the old checkout.
+
+--move renames the folders instead (same disk only), so the old checkout loses them. Use it once,
+when this layout replaces the old one; it refuses when the target exists.
 """
 
 from __future__ import annotations
@@ -23,25 +30,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 RUNS = "artifacts/pipeline_runs"
 
-# Folders outside git that the v16 tools, the report scripts and check_golden.py read.
-FOLDERS = (
-    f"{RUNS}/pyshare-build/63fca8065776/graphs",
-    f"{RUNS}/pyshare-build/facts-7",
-    f"{RUNS}/reachability-v16",
-    f"{RUNS}/evaluation-v16-20261214/eval/baselines/jarvis",
-    f"{RUNS}/evaluation-v16-20261214/jarvis-env",
-    f"{RUNS}/sca-coverage-v15",
-    f"{RUNS}/sca-four-v15-20261213",
-    f"{RUNS}/path-review-all",
-    f"{RUNS}/path-review-v16",
-    # v15 inputs that some v16 steps and sharing.py still read, and the PyCG and PyFlow environment.
-    f"{RUNS}/reachability-v15",
-    f"{RUNS}/evaluation-v15-20261214",
-    f"{RUNS}/measurement-v15-20261213",
-    f"{RUNS}/path-review-v15",
-    "output-rq3",
-)
-FILES = (f"{RUNS}/protocol-v16.json",)  # small files are copied rather than linked
+# This checkout                          the checkout before the refactor
+LAYOUT = {
+    "data/benchmark/workspace":            f"{RUNS}/reachability-v16",
+    "data/benchmark/path_review":          f"{RUNS}/path-review-v16",
+    "data/benchmark/vf_review":            f"{RUNS}/vf-review-v15",
+    "data/benchmark/calibration":          f"{RUNS}/reachability-v14-caltry/calibration",
+    "data/store/63fca8065776/graphs":      f"{RUNS}/pyshare-build/63fca8065776/graphs",
+    "data/store/facts-7":                  f"{RUNS}/pyshare-build/facts-7",
+    "data/evaluation/eval/baselines/jarvis": f"{RUNS}/evaluation-v16-20261214/eval/baselines/jarvis",
+    "data/sca/scans/coverage":             f"{RUNS}/sca-coverage-v15",
+    "data/sca/scans/four":                 f"{RUNS}/sca-four-v15-20261213",
+    "data/sca/scans/projects":             f"{RUNS}/sca-projects-v15-20261213",
+    "data/sca/scans/cve_to_vf":            f"{RUNS}/sca-cve-vf-v15",
+    "data/rq3/outputs":                    "output-rq3",
+    "envs/baseline-env":                   f"{RUNS}/evaluation-v15-20261214/baseline-env",
+    "envs/jarvis-env":                     f"{RUNS}/evaluation-v16-20261214/jarvis-env",
+}
 
 
 def link(target: Path, source: Path) -> None:
@@ -52,37 +57,43 @@ def link(target: Path, source: Path) -> None:
         target.symlink_to(source, target_is_directory=True)
 
 
+def is_link(path: Path) -> bool:
+    return path.is_junction() or path.is_symlink()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", type=Path, help="the checkout that holds the data")
+    parser.add_argument("--source", type=Path, help="the checkout from before the refactor that holds the data")
     parser.add_argument("--check", action="store_true", help="only report")
     parser.add_argument("--unlink", action="store_true", help="remove the links this script made")
+    parser.add_argument("--move", action="store_true", help="move the folders from --source instead of linking")
     args = parser.parse_args()
     if args.unlink:
-        for name in FOLDERS:
+        for name in LAYOUT:
             here = REPO / name
-            if here.is_junction() or here.is_symlink():
+            if is_link(here):
                 os.rmdir(here) if here.is_junction() else here.unlink()  # the link only
                 print(f"unlinked          {name}")
         return
     if args.source is None:
-        raise SystemExit("--source is needed to make or check the links.")
+        raise SystemExit("--source is needed to link, check or move.")
     source = args.source.resolve()
     if source == REPO:
         raise SystemExit("The source is this checkout.")
-    for name in (*FOLDERS, *FILES):
-        here, there = REPO / name, source / name
+    for name, old in LAYOUT.items():
+        here, there = REPO / name, source / old
         if not there.exists():
-            print(f"absent in source  {name}")
-        elif here.is_junction() or here.is_symlink():
+            print(f"absent in source  {name}  ({old})")
+        elif is_link(here):
             print(f"linked            {name}")
         elif here.exists():
             print(f"real here         {name}")
         elif args.check:
             print(f"missing           {name}")
-        elif name in FILES:
-            here.write_bytes(there.read_bytes())
-            print(f"copied            {name}")
+        elif args.move:
+            here.parent.mkdir(parents=True, exist_ok=True)
+            there.rename(here)
+            print(f"moved             {old} -> {name}")
         else:
             link(here, there)
             print(f"linked now        {name}")

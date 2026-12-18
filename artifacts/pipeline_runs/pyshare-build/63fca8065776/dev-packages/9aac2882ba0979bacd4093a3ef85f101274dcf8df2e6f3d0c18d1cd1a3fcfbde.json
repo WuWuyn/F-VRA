@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-transformers 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "212329fc506a01136dca652efd537a1ede8b775f9805e5bae58df01c4a6d3375", "seconds": 0.14}}, "seconds": 1.2, "status": "DONE"}

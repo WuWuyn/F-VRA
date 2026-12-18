@@ -1,16 +1,13 @@
-"""The application context of tools/pyshare_context.py: what it must still find, and what it must keep apart."""
+"""The application context of pyshare/fvra/context.py: what it must still find, and what it must keep apart."""
 import gzip
 import json
-from pathlib import Path
-import sys
 from textwrap import dedent
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-import pyshare_context  # noqa: E402
-from pyshare_facts import FACTS_FORMAT, facts_below  # noqa: E402
-import pyshare_link  # noqa: E402
+from pyshare.fvra import context as pyshare_context  # noqa: E402
+from pyshare.fvra.facts import FACTS_FORMAT, facts_below  # noqa: E402
+from pyshare.fvra import link as pyshare_link  # noqa: E402
 
 LIBRARY = """
     from functools import wraps

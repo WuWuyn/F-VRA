@@ -1,1 +1,0 @@
-{"label": "cuda-bindings 12.9.4", "peak_gib": 0.04, "roots": {"_cuda_bindings_redirector": {"built": true, "key": "7b9d5d761601f58ac54dd1dc495b82e707b3a84efcdcbe0b06fbf43907638b7c", "seconds": 0.04}, "cuda": {"built": true, "key": "d2f56224a2612dd5291606afe788b90de4a3a0592d715d7df373f8afd5deab07", "seconds": 0.04}}, "seconds": 3.0, "status": "DONE"}

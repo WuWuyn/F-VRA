@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-redis 0.60b0", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "ef8a1a6cca20bcdbb97fcef0efbfc464b4cabb39c5467a40c5cb1f3ae3cefa50", "seconds": 0.17}}, "seconds": 1.4, "status": "DONE"}

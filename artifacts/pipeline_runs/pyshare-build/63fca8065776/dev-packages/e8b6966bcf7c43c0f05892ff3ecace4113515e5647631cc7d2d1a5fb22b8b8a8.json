@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-fastapi 0.48b0", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "2a80fa51c633ffe9912d85755b229570c480e1fca14425bf754f3ca678fc7d05", "seconds": 0.06}}, "seconds": 1.2, "status": "DONE"}

@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-anthropic 0.49.6", "peak_gib": 0.05, "roots": {"opentelemetry": {"built": true, "key": "f57a77a4cea77353a0190fc7d0358b581109520c50d96d90e83f0ac942ad0c6a", "seconds": 0.71}}, "seconds": 2.0, "status": "DONE"}

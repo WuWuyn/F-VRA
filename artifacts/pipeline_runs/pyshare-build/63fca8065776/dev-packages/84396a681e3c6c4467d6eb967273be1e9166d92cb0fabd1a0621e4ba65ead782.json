@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-crewai 0.46.1", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "22e0d7cb8a89ffc47bac9f24241574c1419fe29b51adc7361035733d8f202ab8", "seconds": 0.14}}, "seconds": 1.5, "status": "DONE"}

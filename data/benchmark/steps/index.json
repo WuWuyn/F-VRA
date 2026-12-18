@@ -1,0 +1,622 @@
+[
+ {
+  "file": "01_cves/manifest.json",
+  "rows": null,
+  "bytes": 52845,
+  "sha256": "2087792d0c6b01e7e93bc9a534f653d6fb85d3ed42c6a2ada631a8b5d101bbb1",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/cves/manifest.json"
+  ]
+ },
+ {
+  "file": "01_cves/collection-summary.json",
+  "rows": null,
+  "bytes": 278,
+  "sha256": "e214bff86474c6855d64a02437d9a3d33505633b7741ed7659e995a25ea6e09e",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/cves/collection-summary.json"
+  ]
+ },
+ {
+  "file": "02_cve_sample/manifest.json",
+  "rows": null,
+  "bytes": 1015,
+  "sha256": "98a5214eeb9f61d1b82f0a3c7ed4b06409a9edd67ee61abf2d17ada8f362236d",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/cve_sample/manifest.json"
+  ]
+ },
+ {
+  "file": "02_cve_sample/report.json",
+  "rows": null,
+  "bytes": 3671,
+  "sha256": "36828d5c35661f5645faac80f3e55b31fd8598bc21d562a93c4783de73e65be4",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/cve_sample/report.json"
+  ]
+ },
+ {
+  "file": "03a_search/manifest.json",
+  "rows": null,
+  "bytes": 853,
+  "sha256": "18429c42b1d093bf39d9edc7e1b97ed4b5af192e5b4079a22994d063e4e85a71",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/search/manifest.json"
+  ]
+ },
+ {
+  "file": "03a_search/report.json",
+  "rows": null,
+  "bytes": 390,
+  "sha256": "1462c93dcf773fdbecadb31b881701b0ca32db94f1ef9b8b4a1e0d364f59c82a",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/search/report.json"
+  ]
+ },
+ {
+  "file": "03b_repos/manifest.json",
+  "rows": null,
+  "bytes": 770,
+  "sha256": "1cfbfd9defc38e10a07b2cba188667ec6d2f7495a5d72b12480d7b66d6f7cc3a",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/repos/manifest.json"
+  ]
+ },
+ {
+  "file": "03b_repos/report.json",
+  "rows": null,
+  "bytes": 4604,
+  "sha256": "68d19191769ab1cd881adb51b7c7a50aeb3ebbe1a61109021c98a1c1fec76ffd",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/repos/report.json"
+  ]
+ },
+ {
+  "file": "03b_sbom/manifest.json",
+  "rows": null,
+  "bytes": 1109,
+  "sha256": "736c981386d676834444dc5ae41abb49a9c9639260022bc33772470e57e7b548",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/sbom/manifest.json"
+  ]
+ },
+ {
+  "file": "03b_sbom/report.json",
+  "rows": null,
+  "bytes": 1305,
+  "sha256": "289032876407f4d8768a932825e442757aa2911949d70a318f839a30df823adc",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/sbom/report.json"
+  ]
+ },
+ {
+  "file": "03c_lockfiles/manifest.json",
+  "rows": null,
+  "bytes": 1369,
+  "sha256": "9ba049997f34212aecc63890a4ea4dd9b59ef1b69fc7bb2bf176e5792fa22db9",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/lockfiles/manifest.json"
+  ]
+ },
+ {
+  "file": "03c_lockfiles/report.json",
+  "rows": null,
+  "bytes": 2382,
+  "sha256": "a1b8641bfead5df2d43ce25229a469ae1fbcc7c47c873e2f9264275471dbd400",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/lockfiles/report.json"
+  ]
+ },
+ {
+  "file": "04.1a_screen/manifest.json",
+  "rows": null,
+  "bytes": 906,
+  "sha256": "a7c18d48263d37d6d7f91ba0d91f27aa9e1e60667948b32d7ecc75f855b927fe",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/screen/manifest.json"
+  ]
+ },
+ {
+  "file": "04.1a_screen/report.json",
+  "rows": null,
+  "bytes": 2072,
+  "sha256": "2a6dfa24255ae98bc49ec1b7eb6192f843603bc6a348d7c4cc49698e12878124",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/screen/report.json"
+  ]
+ },
+ {
+  "file": "04.1b_library/manifest.json",
+  "rows": null,
+  "bytes": 894,
+  "sha256": "567dbc4d017e8596d13179a618400953a292284c08f235c17a9271d8b4f27c3b",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/library/manifest.json"
+  ]
+ },
+ {
+  "file": "04.1b_library/report.json",
+  "rows": null,
+  "bytes": 562,
+  "sha256": "11c4809321a79a0e14efc3dbe4be9260429b1c66e95226c567896a27c548519a",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/library/report.json"
+  ]
+ },
+ {
+  "file": "04.1c_cohort/manifest.json",
+  "rows": null,
+  "bytes": 1118,
+  "sha256": "51ca3e7738a4d80ece43affe023a7d256802f13a5c0e84b0584d00f67767f7ae",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/downstream/manifest.json"
+  ]
+ },
+ {
+  "file": "04.1c_cohort/report.json",
+  "rows": null,
+  "bytes": 7516,
+  "sha256": "6ec20d0af3d3351100553a48bf00115d05177f55eea6af5567bba2125d6280de",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/downstream/report.json"
+  ]
+ },
+ {
+  "file": "04.2_pins/manifest.json",
+  "rows": null,
+  "bytes": 735,
+  "sha256": "522b5659bc6c3d26d564b43bd48e5e1700e56387025ddfb1e784b41bbdab6519",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/pins/manifest.json"
+  ]
+ },
+ {
+  "file": "04.2_pins/report.json",
+  "rows": null,
+  "bytes": 951,
+  "sha256": "7629a3aa50fa112c1a534a75a7131afbede301900b0d96d8f79a7736a08fd4e1",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/pins/report.json"
+  ]
+ },
+ {
+  "file": "04.3_install/manifest.json",
+  "rows": null,
+  "bytes": 613,
+  "sha256": "f8c72f0f97503e195058345cbbc1d540d3f0c334ab8ab3711acf32c0c2d72730",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/install/manifest.json"
+  ]
+ },
+ {
+  "file": "04.3_install/report.json",
+  "rows": null,
+  "bytes": 11533,
+  "sha256": "fdbf6c6b0ea5d428a00193ce42b6922d0836d0c821909906e2b566b518602081",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/install/report.json"
+  ]
+ },
+ {
+  "file": "04.4_profiles/manifest.json",
+  "rows": null,
+  "bytes": 1037,
+  "sha256": "c09c0395d951eaa427ef6dd45729aa80e8779cb283ee32610e15ce7c2be97bab",
+  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "sources": [
+   "data/benchmark/workspace/profiles/manifest.json"
+  ]
+ },
+ {
+  "file": "04.4_profiles/report.json",
+  "rows": null,
+  "bytes": 365,
+  "sha256": "4ca038395099c9637277cdf9471f591b66fba1d312c89c18ec6cff66064ac5a4",
+  "note": "Số liệu tổng hợp của bước",
+  "sources": [
+   "data/benchmark/workspace/profiles/report.json"
+  ]
+ },
+ {
+  "file": "01_cves/cve_package_scope.csv",
+  "rows": 1629,
+  "bytes": 311754,
+  "sha256": "4ab3f7f036fafde744604b4d8411c4405c55aba9ca5a5176b61420ecfa7e7572",
+  "note": "Cặp CVE–package và trạng thái advisory",
+  "sources": [
+   "data/benchmark/workspace/cves/cve_scope.jsonl"
+  ]
+ },
+ {
+  "file": "01_cves/vf_candidates.csv",
+  "rows": 2704,
+  "bytes": 868766,
+  "sha256": "efe3662a18e6cc5002b1e8fe466487357ec6eca43bb1903aa80383f15ff8cd7f",
+  "note": "Hàm lỗi ứng viên từ seed",
+  "sources": [
+   "data/benchmark/workspace/cves/vf_candidates.jsonl"
+  ]
+ },
+ {
+  "file": "01_cves/affected_versions.csv",
+  "rows": 1510,
+  "bytes": 1335388,
+  "sha256": "cb9dc4050e4f979fad314f387cbcb98c4ffa9d964164f4cdc2335e4b74cf04bd",
+  "note": "Phiên bản bị ảnh hưởng, gộp theo cặp CVE–package",
+  "sources": [
+   "data/benchmark/workspace/cves/affected_releases.jsonl"
+  ]
+ },
+ {
+  "file": "02_cve_sample/frame.csv",
+  "rows": 1629,
+  "bytes": 202177,
+  "sha256": "24dffa93f2d4d8e83e5bdde10f81dd08b8b2c3710a4cddd058c6b2bb6dc91ae5",
+  "note": "Mọi cặp CVE–package và lý do giữ hoặc loại",
+  "sources": [
+   "data/benchmark/workspace/cve_sample/frame.jsonl"
+  ]
+ },
+ {
+  "file": "02_cve_sample/weakness.csv",
+  "rows": 1503,
+  "bytes": 350889,
+  "sha256": "5ab09c0efc30dd8a8eb0e7abbfd96faaff532953111c9864d9339ec002c2570b",
+  "note": "Nhóm CWE và mức nghiêm trọng",
+  "sources": [
+   "data/benchmark/workspace/cve_sample/weakness.jsonl"
+  ]
+ },
+ {
+  "file": "02_cve_sample/package_types.csv",
+  "rows": 366,
+  "bytes": 192430,
+  "sha256": "fa0da59f8a798d532ecd81060141f29f73ce1f95990a6408a5e7c2eb218f0308",
+  "note": "Loại package",
+  "sources": [
+   "data/benchmark/workspace/cve_sample/package_types.jsonl"
+  ]
+ },
+ {
+  "file": "03a_search/queries.csv",
+  "rows": 2525,
+  "bytes": 295508,
+  "sha256": "13eee0c198d32c4150de5d2a968c383aba31ea39232b935dca21723201b48649",
+  "note": "Lượt tìm GitHub theo package và loại tệp",
+  "sources": [
+   "data/benchmark/workspace/search/queries.jsonl"
+  ]
+ },
+ {
+  "file": "03b_repos/repositories.csv",
+  "rows": 62749,
+  "bytes": 28090168,
+  "sha256": "cfd2265e51819c7488adddc81532991ed2f6527a91998c336facaa17aece87ad",
+  "note": "Mọi repo và lý do giữ hoặc loại",
+  "sources": [
+   "data/benchmark/workspace/repos/repositories.jsonl"
+  ]
+ },
+ {
+  "file": "03b_sbom/screening.csv",
+  "rows": 3546,
+  "bytes": 406780,
+  "sha256": "c53e7cd1278dbb99900b0afa9358604a2c92667c677c83d1f5e64fa26c525bd9",
+  "note": "Kết quả sàng SBOM theo repo",
+  "sources": [
+   "data/benchmark/workspace/sbom/sbom_screening.jsonl"
+  ]
+ },
+ {
+  "file": "03b_sbom/matches.csv",
+  "rows": 25216,
+  "bytes": 2418031,
+  "sha256": "15e2677a8d8574b4dc924325eaac963e42b0d94b845665ef035808ed76b062e1",
+  "note": "Kết quả khớp SBOM theo CVE và repo",
+  "sources": [
+   "data/benchmark/workspace/sbom/matches.jsonl"
+  ]
+ },
+ {
+  "file": "03c_lockfiles/repo_screening.csv",
+  "rows": 1623,
+  "bytes": 1542102,
+  "sha256": "c667b5f7d05c6821a6dacaa30741bf80e2fd6714f682898e0908f66644aa0c9f",
+  "note": "Kết quả kiểm lockfile theo repo",
+  "sources": [
+   "data/benchmark/workspace/lockfiles/repo_screening.jsonl"
+  ]
+ },
+ {
+  "file": "03c_lockfiles/pairs.csv",
+  "rows": 15573,
+  "bytes": 2275454,
+  "sha256": "28ae82c34fb00a1802d3390f57ef6bf670e7d59595821de560d193b004229d8b",
+  "note": "Cặp CVE–repo và lý do giữ hoặc loại",
+  "sources": [
+   "data/benchmark/workspace/lockfiles/pairs.jsonl"
+  ]
+ },
+ {
+  "file": "03c_lockfiles/selection.csv",
+  "rows": 466,
+  "bytes": 28484,
+  "sha256": "7f4377feba5d3eade807a1e5673425d203cc5369be1ff0eb2eb12c4e1d0b3d47",
+  "note": "Repo đạt, theo thứ tự chọn",
+  "sources": [
+   "data/benchmark/workspace/lockfiles/selection.jsonl"
+  ]
+ },
+ {
+  "file": "04.1a_screen/repo_screening.csv",
+  "rows": 466,
+  "bytes": 362870,
+  "sha256": "0ec55427e14bece6849433e07d801decfe4f67321334da5ece95538676f04080",
+  "note": "Kết quả sàng mã nguồn",
+  "sources": [
+   "data/benchmark/workspace/screen/repo_screening.jsonl"
+  ]
+ },
+ {
+  "file": "04.1b_library/labels.csv",
+  "rows": 76,
+  "bytes": 9923,
+  "sha256": "f6af8697d968b73f5167db463a364b87db8dc2cdd40a6a54022fe7ab367ff247",
+  "note": "Nhãn thư viện hay ứng dụng",
+  "sources": [
+   "data/benchmark/workspace/library/labels.jsonl"
+  ]
+ },
+ {
+  "file": "04.1c_cohort/projects.csv",
+  "rows": 376,
+  "bytes": 121047,
+  "sha256": "08045836c64a000a6be650340ab1e84c83bc841252bc97c4d725a9896f707d16",
+  "note": "Repo trong tập nghiên cứu",
+  "sources": [
+   "data/benchmark/workspace/downstream/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.1c_cohort/pairs.csv",
+  "rows": 1368,
+  "bytes": 270423,
+  "sha256": "11ea3ea285a79ee7640e56946c2416cd6f886b708ccbf592ee47f7d09ef2528f",
+  "note": "Cặp CVE–repo trong tập nghiên cứu",
+  "sources": [
+   "data/benchmark/workspace/downstream/pairs.jsonl"
+  ]
+ },
+ {
+  "file": "04.2_pins/projects.csv",
+  "rows": 376,
+  "bytes": 420763,
+  "sha256": "ba255a4ae68a9cec8e1b5110cec82dc9fb16fdaa9c41413ec706c5be7b7e9ffe",
+  "note": "Nguồn pin, Python và số package theo repo",
+  "sources": [
+   "data/benchmark/workspace/pins/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.2_pins/pair_checks.csv",
+  "rows": 1368,
+  "bytes": 120861,
+  "sha256": "1a773c9345e4956e863fad5bc94c71dcbbbcdb7391185187e2213ced0f1c4999",
+  "note": "Cặp CVE–repo sau khi xét môi trường",
+  "sources": [
+   "data/benchmark/workspace/pins/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.3_install/projects.csv",
+  "rows": 376,
+  "bytes": 376704,
+  "sha256": "53469781cc37ff2857210569d78da83b75006afc5f439228e17b8ed76287ca51",
+  "note": "Kết quả cài và chi phí theo repo",
+  "sources": [
+   "data/benchmark/workspace/install/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.3_install/pair_checks.csv",
+  "rows": 1368,
+  "bytes": 132807,
+  "sha256": "63ef2a8e688e3cefba3011f34fb2716b37ddb3002f938c520a9d8eaf0f295c33",
+  "note": "Package lỗi đã cài hay chưa",
+  "sources": [
+   "data/benchmark/workspace/install/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.3_install/missing_packages.csv",
+  "rows": 522,
+  "bytes": 43870,
+  "sha256": "b790e18bca2dc274894c389a27618d4913757032c9c9873db40ea44281c0dc6f",
+  "note": "Package cài thiếu và lý do",
+  "sources": [
+   "data/benchmark/workspace/install/projects.jsonl"
+  ]
+ },
+ {
+  "file": "04.4_profiles/projects.csv",
+  "rows": 376,
+  "bytes": 76950,
+  "sha256": "a1bbeade893913dcf1ec300ebff76247e7167194f5bc72c4a6273f4c563e6229",
+  "note": "Trạng thái scope theo repo",
+  "sources": [
+   "data/benchmark/workspace/profiles/profile_audit.jsonl"
+  ]
+ },
+ {
+  "file": "04.4_profiles/packages.csv",
+  "rows": 35140,
+  "bytes": 9202768,
+  "sha256": "f4c3d146ce1a992acc2cabe09f014edf4745e69a5164a988c10a4c3ca50b20b6",
+  "note": "Package trong từng môi trường",
+  "sources": [
+   "data/benchmark/workspace/profiles/runtime_profiles.jsonl"
+  ]
+ },
+ {
+  "file": "04.4_profiles/entry_points.csv",
+  "rows": 43466,
+  "bytes": 3832534,
+  "sha256": "1139ca82f510127a1e70cf31c4e61d44ca8be9c47f831fc44fc5752442738463",
+  "note": "Điểm vào theo repo",
+  "sources": [
+   "data/benchmark/workspace/profiles/runtime_profiles.jsonl"
+  ]
+ },
+ {
+  "file": "04.5_sca/four_tools_projects.csv",
+  "rows": 376,
+  "bytes": 93828,
+  "sha256": "891dad0007a1ad5821980d8366665444488d1ba9b8c92ea6feca976e4c231582",
+  "note": "Bốn công cụ SCA theo repo (v15)",
+  "sources": [
+   "data/sca/scans/four/projects.csv"
+  ]
+ },
+ {
+  "file": "04.5_sca/four_tools_summary.json",
+  "rows": null,
+  "bytes": 12118,
+  "sha256": "299ef282391a374c17d4aa4a22cab2d80bb5521c1176bdd83a36c9753392bb31",
+  "note": "Tổng hợp bốn công cụ (v15)",
+  "sources": [
+   "data/sca/scans/four/summary.json"
+  ]
+ },
+ {
+  "file": "04.5_sca/coverage_projects.csv",
+  "rows": 376,
+  "bytes": 28113,
+  "sha256": "37d8d212a31dad81a24760af37c9493f1e694eeab8a30267facca400630253b0",
+  "note": "Độ phủ trên cùng đầu vào (v15)",
+  "sources": [
+   "data/sca/scans/coverage/projects.csv"
+  ]
+ },
+ {
+  "file": "04.5_sca/coverage_summary.json",
+  "rows": null,
+  "bytes": 1070,
+  "sha256": "c5e340f440e97668bea7d967f7cba50f46d69822a98090016a5ada6d1568d6b3",
+  "note": "Tổng hợp độ phủ (v15)",
+  "sources": [
+   "data/sca/scans/coverage/summary.json"
+  ]
+ },
+ {
+  "file": "04.5_sca/cve_to_vf_summary.json",
+  "rows": null,
+  "bytes": 3740,
+  "sha256": "2190c789a4945d555372953cee8471973a55fde3ced160777b39667397965c63",
+  "note": "Công cụ SCA khớp được query nào (v15)",
+  "sources": [
+   "data/sca/scans/cve_to_vf/summary.json"
+  ]
+ },
+ {
+  "file": "05_calibration/limits.json",
+  "rows": null,
+  "bytes": 153,
+  "sha256": "c7b7b8d395e568b6a79ba4fdf77ccb1917769ae433bd6bf3a22c688cf86d8f83",
+  "note": "Giới hạn của lần chạy thử (v14)",
+  "sources": [
+   "data/benchmark/calibration/limits.json"
+  ]
+ },
+ {
+  "file": "05_calibration/trials.csv",
+  "rows": 484,
+  "bytes": 82570,
+  "sha256": "f6c7bc90589103cc2eca92ba0a4f6ea7a335eb2a30632432d64db861e47aa350",
+  "note": "Phép đo thử trên repo phát triển (v14)",
+  "sources": [
+   "data/benchmark/calibration/trials.jsonl"
+  ]
+ },
+ {
+  "file": "06_vf/vf_review_sheet.csv",
+  "rows": 848,
+  "bytes": 854350,
+  "sha256": "273a86c6aa513b8ee4b157bcfeb22637752b9443d8d5c1bfc2f983d07e94ec59",
+  "note": "Quyết định VF của agent, chưa có người duyệt",
+  "sources": [
+   "data/benchmark/vf_review/vf-review-sheet.csv"
+  ]
+ },
+ {
+  "file": "06_vf/vf_bindings_provisional.jsonl",
+  "rows": 838,
+  "bytes": 368896,
+  "sha256": "380a22b5846d06ccbea52b255c4a75b1fdad548b8e1688492e1b4f64b41c74b5",
+  "note": "Binding VF tạm đã dùng để tạo query",
+  "sources": [
+   "data/benchmark/vf_review/provisional/vf-bindings.jsonl"
+  ]
+ },
+ {
+  "file": "06_queries/queries.csv",
+  "rows": 1301,
+  "bytes": 1649934,
+  "sha256": "f90622407de7b377822c8aa6a5ab2e15e722a3fe79237d57328883a74cd8eb36",
+  "note": "Mọi query và trạng thái (cột entry_points là số lượng)",
+  "sources": [
+   "data/benchmark/path_review/queries-frozen/queries.jsonl"
+  ]
+ },
+ {
+  "file": "06_queries/sample.csv",
+  "rows": 97,
+  "bytes": 16492,
+  "sha256": "c6412c868d4032fa863f3fd44c4c4c718ad7e93a88e7026761de859d9e5cf368",
+  "note": "Mẫu 97 query",
+  "sources": [
+   "data/benchmark/path_review/queries-frozen/sample.jsonl"
+  ]
+ },
+ {
+  "file": "07_path_labels/path_review_sheet.csv",
+  "rows": 1272,
+  "bytes": 1998579,
+  "sha256": "081444d0bc9a231bc6b3d728b22a446216e2514f7c7155e91ec94ecec367677e",
+  "note": "Nhãn đường gọi của agent, chưa có người duyệt",
+  "sources": [
+   "data/benchmark/path_review/path-review-sheet.csv"
+  ]
+ },
+ {
+  "file": "07_path_labels/decisions.jsonl",
+  "rows": 1272,
+  "bytes": 4091561,
+  "sha256": "1fb0431feda222e50f5d7b3a68113dd60506ed3bbf039781f29a84a9456f361d",
+  "note": "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do",
+  "sources": [
+   "data/benchmark/path_review/queries"
+  ]
+ }
+]

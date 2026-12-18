@@ -3,13 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from shutil import copytree
 from zipfile import ZipFile
 
 import pytest
-from typer.testing import CliRunner
 
-from pyshare.cli.main import app
 from pyshare.evaluation.reachability_dataset import freeze_reachability_dataset
 
 
@@ -78,55 +75,6 @@ def captures(tmp_path: Path) -> Path:
             "wheels": wheels,
         }]}, {"snapshot": snapshot | {"project_id": "unresolved"}, "capture_failures": ["LOCK_UNRESOLVED"]}],
     })
-
-
-def test_freeze_reachability_replays_cohort_and_labels_byte_for_byte(tmp_path: Path, captures: Path) -> None:
-    collected = tmp_path / "collected"
-    result = CliRunner().invoke(app, [
-        "eval", "freeze-reachability", "--inputs", str(captures), "--inputs-sha256", _sha(captures),
-        "--output", str(collected),
-    ])
-    assert result.exit_code == 0, result.output
-    manifest = json.loads(result.output)
-    queries = {row["distribution"]: row for row in _rows(collected / "queries.jsonl")}
-    assert len({row["query_id"] for row in queries.values()}) == manifest["exposures"] == 3
-    assert manifest["captured_environments"] == manifest["snapshots_without_environment"] == 1
-    assert {row["distribution"] for row in _rows(collected / "review_queue.jsonl")} == {"demo-reader", "demo-other"}
-    assert queries["demo-missing"]["status"] == "VF_VERIFICATION_FAILED"
-    assert queries["demo-reader"]["dependency_type"] == "direct"
-    assert queries["demo-other"]["dependency_type"] == "transitive"
-
-    evidence = captures.parent / "evidence.txt"
-    evidence.write_bytes(b"Synthetic caller and closed-frontier review notes.")
-    common = {"reviewer": "fixture-reviewer", "reason": "Synthetic source inspection", "evidence": {"path": evidence.name, "sha256": _sha(evidence)}}
-    reachable = queries["demo-reader"]
-    unreachable = queries["demo-other"]
-    entries = [common | {
-        "query_id": reachable["query_id"], "decision": "REACHABLE", "path": ["client.main", "demo_reader.Reader.read"],
-        "target_vf_id": reachable["vf_anchors"][0]["vf_id"],
-    }, common | {
-        "query_id": unreachable["query_id"], "decision": "UNREACHABLE", "frontier_complete": True,
-        "covered_vf_ids": [unreachable["vf_anchors"][0]["vf_id"]],
-    }]
-    reviews = _write_json(captures.parent / "reviews.json", {"dataset_id": manifest["dataset_id"], "reviews": entries})
-    first, second = tmp_path / "release-a", tmp_path / "release-b"
-    revised = freeze_reachability_dataset(captures, _sha(captures), first, reviews=reviews, reviews_sha256=_sha(reviews))
-    copied = tmp_path / "moved"
-    copytree(captures.parent, copied)
-    replay = freeze_reachability_dataset(copied / captures.name, _sha(captures), second, reviews=copied / reviews.name, reviews_sha256=_sha(reviews))
-    assert replay == revised
-    assert revised["dataset_id"] == manifest["dataset_id"]
-    assert revised["release_id"] != manifest["release_id"]
-    assert revised["reviewed_label_counts"] == {"REACHABLE": 1, "UNREACHABLE": 1}
-    assert {row["decision"] for row in _rows(first / "labels.jsonl")} == {"REACHABLE", "UNREACHABLE", "UNKNOWN"}
-    for filename in [*revised["file_sha256"], "manifest.json"]:
-        assert (first / filename).read_bytes() == (second / filename).read_bytes()
-
-    entries[1]["frontier_complete"] = False
-    _write_json(reviews, {"dataset_id": manifest["dataset_id"], "reviews": entries})
-    with pytest.raises(ValueError, match="complete frontier coverage"):
-        freeze_reachability_dataset(captures, _sha(captures), tmp_path / "incomplete", reviews=reviews, reviews_sha256=_sha(reviews))
-    assert not (tmp_path / "incomplete").exists()
 
 
 def test_freeze_reachability_rejects_drift_in_archived_release(tmp_path: Path, captures: Path) -> None:

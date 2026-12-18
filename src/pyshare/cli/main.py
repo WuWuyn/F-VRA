@@ -1,19 +1,13 @@
 import typer
 from pyshare.cli.commands import eval as eval_cmd
-from pyshare.cli.commands import index, localization_debug, localize, scan, status
 
 app = typer.Typer(
     name="pyshare",
-    help="Vulnerability Reachability Analysis for Python/PyPI",
+    help="F-VRA research runs (RQ3 localization); the RQ1/RQ2 pipeline lives in evaluation/",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )
 
-app.add_typer(index.app,    name="index")
-app.command(name="localize")(localize.localize)
-app.add_typer(localization_debug.app, name="localization")
-app.add_typer(scan.app,     name="scan")
-app.add_typer(status.app,   name="status")
 app.add_typer(eval_cmd.app, name="eval")
 
 if __name__ == "__main__":

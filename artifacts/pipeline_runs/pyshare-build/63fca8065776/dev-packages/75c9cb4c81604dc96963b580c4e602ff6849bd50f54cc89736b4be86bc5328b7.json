@@ -1,1 +1,0 @@
-{"label": "mypy-boto3-dynamodb 1.41.0", "peak_gib": 0.05, "roots": {"mypy_boto3_dynamodb": {"built": true, "key": "e126e3c5d936c69ae59ac3e78620202c44775d51a82e55b71a068650cf99f72b", "seconds": 0.31}}, "seconds": 1.6, "status": "DONE"}

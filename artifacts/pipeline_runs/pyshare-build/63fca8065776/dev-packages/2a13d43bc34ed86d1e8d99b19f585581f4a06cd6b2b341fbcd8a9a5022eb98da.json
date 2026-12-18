@@ -1,1 +1,0 @@
-{"label": "kubernetes 32.0.1", "peak_gib": 0.05, "roots": {"kubernetes": {"built": false, "key": "10dea4f1ed06ab1891abf030a89ea8eb8153dfc5efc4b304a8906aa92bcd1ed1", "seconds": 0.05}}, "seconds": 42.8, "status": "DONE"}

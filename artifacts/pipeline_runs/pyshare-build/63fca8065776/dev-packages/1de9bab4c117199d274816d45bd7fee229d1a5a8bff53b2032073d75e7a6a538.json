@@ -1,1 +1,0 @@
-{"label": "opentelemetry-exporter-otlp 1.36.0", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "8d88fb932764c5a9d61ff427fbcf11d90732bd4275569a81d542746a499e6ea1", "seconds": 0.02}}, "seconds": 1.3, "status": "DONE"}

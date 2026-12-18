@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-ollama 0.49.6", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "5a9007b55e04854094c9da4ac7b099354c1a0bc8038d35ef4c5a7fc52978aae3", "seconds": 0.3}}, "seconds": 1.5, "status": "DONE"}

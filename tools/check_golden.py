@@ -8,7 +8,7 @@
   python tools/check_golden.py all            every check above except hash --write
 
 Every check exits with status 1 when something differs. rerun writes the outputs in place, as the
-scripts always do, and compares them with git: run it in a clean checkout, such as the refactor
+scripts always do, and compares them with the git index: run it in a clean checkout, such as the refactor
 worktree, and use git checkout to drop what it changed. t1 and facts write only to a temporary folder.
 """
 
@@ -26,48 +26,51 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-TOOLS = REPO / "tools"
-RUNS = REPO / "artifacts/pipeline_runs"
-EVAL = RUNS / "evaluation-v16-20261214"
-REPORT = REPO / "experiments/pyshare_evaluation/final_report"
-STORE = RUNS / "pyshare-build"
-ENGINE = "63fca8065776"
-FACTS = "facts-7"
+sys.path[:0] = [str(REPO / "src"), str(REPO / "evaluation")]
+from pyshare import paths  # noqa: E402
+
+EVAL = paths.EVAL
+REPORT = paths.REPORT
+STORE = paths.STORE
+ENGINE = paths.ENGINE_PINNED
+FACTS = paths.FACTS_FORMAT
 DIGESTS = REPO / "docs/golden-sha256.txt"
 
 # Trees whose bytes no refactor may change. Some are outside git: a checkout without them reports them
 # as absent, and hash --write leaves their earlier digest in place.
 GOLDEN = (
-    "artifacts/datasets/pyshare-reachability-v16",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/inputs",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/eval/slice-2",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/eval/final",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/eval/ablation",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/eval/context",
-    "artifacts/pipeline_runs/evaluation-v16-20261214/eval/baselines",
-    f"artifacts/pipeline_runs/pyshare-build/{ENGINE}",
-    f"artifacts/pipeline_runs/pyshare-build/{FACTS}",
-    "artifacts/pipeline_runs/sca-coverage-v15",
-    "artifacts/pipeline_runs/sca-four-v15-20261213",
-    "experiments/pyshare_evaluation/sca-v16",
-    "experiments/vf/inputs/vf-input-aa79242b904b7c68",
-    "output-rq3",
-    "experiments/pyshare_evaluation/final_report/results",
-    "experiments/pyshare_evaluation/final_report/data",
+    "data/dataset/pyshare-reachability-v16",
+    "data/benchmark/steps",
+    "data/evaluation/inputs",
+    "data/evaluation/eval/slice-2",
+    "data/evaluation/eval/final",
+    "data/evaluation/eval/ablation",
+    "data/evaluation/eval/context",
+    "data/evaluation/eval/baselines",
+    "data/evaluation/reuse",
+    f"data/store/{ENGINE}",
+    f"data/store/{FACTS}",
+    "data/sca/scans/coverage",
+    "data/sca/scans/four",
+    "data/sca/alerts",
+    "data/rq3/inputs/vf-input-aa79242b904b7c68",
+    "data/rq3/outputs",
+    "report/results",
+    "report/data",
 )
 
 # Steps that read frozen results only and finish in minutes: (working folder, command, outputs).
 RERUN = (
-    (REPORT, ["results_v16.py"], ["experiments/pyshare_evaluation/final_report/results"]),
-    (REPORT, ["results_extra_v16.py"], ["experiments/pyshare_evaluation/final_report/results/extra.json"]),
-    (REPORT, ["localization_stats.py"], ["experiments/pyshare_evaluation/final_report/data/localization_stats.json"]),
-    (REPORT, ["targets_stats.py"], ["experiments/pyshare_evaluation/final_report/data/targets_stats_v16.json",
-                                    "experiments/pyshare_evaluation/final_report/data/targets_moves_v16.json"]),
-    (REPORT, ["rq2_errors.py"], ["experiments/pyshare_evaluation/final_report/results/rq2_errors.json"]),
-    (REPORT, ["rq2_absent.py"], ["experiments/pyshare_evaluation/final_report/results/rq2_absent.json"]),
-    (REPO, [str(TOOLS / "pyshare_semgrep.py")], ["artifacts/pipeline_runs/evaluation-v16-20261214/eval/baselines/semgrep"]),
-    (REPO, [str(TOOLS / "pyshare_eval.py"), "score", "--set", "eval", "--tag", "slice-2"],
-     ["artifacts/pipeline_runs/evaluation-v16-20261214/eval/slice-2/scores.json"]),
+    (REPO, ["evaluation/misses.py"], ["data/evaluation/misses.json"]),
+    (REPORT, ["results_v16.py"], ["report/results"]),
+    (REPORT, ["results_extra_v16.py"], ["report/results/extra.json"]),
+    (REPORT, ["localization_stats.py"], ["report/data/localization_stats.json"]),
+    (REPORT, ["targets_stats.py"], ["report/data/targets_stats_v16.json", "report/data/targets_moves_v16.json"]),
+    (REPORT, ["rq2_errors.py"], ["report/results/rq2_errors.json"]),
+    (REPORT, ["rq2_absent.py"], ["report/results/rq2_absent.json"]),
+    (REPORT, ["reuse_scale.py"], ["report/data/reuse_scale.json"]),
+    (REPO, ["evaluation/semgrep_answers.py"], ["data/evaluation/eval/baselines/semgrep"]),
+    (REPO, ["evaluation/run_eval.py", "score", "--tag", "slice-2"], ["data/evaluation/eval/slice-2/scores.json"]),
 )
 
 # Fields of a linking result that measure the machine rather than the answer.
@@ -75,7 +78,7 @@ TIMING = {"seconds", "total_seconds", "load_seconds", "peak_gib"}
 
 
 def environment() -> dict[str, str]:
-    return os.environ | {"PYSHARE_DATASET": "v16", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    return os.environ | {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 
 
 def tree_digest(root: Path) -> tuple[str, int]:
@@ -126,24 +129,29 @@ def check_hash(write: bool, root: Path = REPO) -> bool:
     return same
 
 
+def unstaged(outputs: list[str]) -> str:
+    """Lines of git status for outputs that differ from the index: staged changes count as the reference."""
+    status = subprocess.run(["git", "status", "--porcelain", "--", *outputs], cwd=REPO,
+                            capture_output=True, text=True, check=True).stdout
+    return "\n".join(line for line in status.splitlines() if line[1] != " ")
+
+
 def check_rerun() -> bool:
     outputs = [path for _folder, _command, paths in RERUN for path in paths]
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", *outputs], cwd=REPO,
-                           capture_output=True, text=True, check=True).stdout
+    dirty = unstaged(outputs)
     if dirty.strip():
         raise SystemExit(f"The outputs differ from git before the run; commit or restore them first:\n{dirty}")
     ok = True
     for folder, command, _paths in RERUN:
         print(f"run      {' '.join(Path(part).name if part.endswith('.py') else part for part in command)}", flush=True)
+        command = [str(REPO / part) if part.endswith(".py") and folder == REPO else part for part in command]
         done = subprocess.run([sys.executable, *command], cwd=folder, env=environment(),
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
         if done.returncode:
             ok = False
             print(f"FAILED   exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
     # Scores written by an earlier run sit in the folder too; only tracked files count.
-    changed = subprocess.run(["git", "status", "--porcelain", "--", *outputs], cwd=REPO,
-                             capture_output=True, text=True, check=True).stdout
-    for line in changed.splitlines():
+    for line in unstaged(outputs).splitlines():
         ok = False
         print(f"CHANGED  {line}")
     if ok:
@@ -152,20 +160,20 @@ def check_rerun() -> bool:
 
 
 def sca_check() -> bool:
-    """sca_baseline.py again, into a temporary folder, against experiments/pyshare_evaluation/sca-v16."""
-    golden = REPO / "experiments/pyshare_evaluation/sca-v16"
+    """evaluation/sca_alerts.py again, into a temporary folder, against data/sca/alerts."""
+    golden = paths.SCA_ALERTS
     with tempfile.TemporaryDirectory() as temporary:
-        done = subprocess.run([sys.executable, str(TOOLS / "sca_baseline.py"), "--labels", "v16", "--out", temporary],
+        done = subprocess.run([sys.executable, str(REPO / "evaluation/sca_alerts.py"), "--out", temporary],
                               cwd=REPO, env=environment(), capture_output=True, text=True, errors="replace")
         if done.returncode:
-            print(f"FAILED   sca_baseline.py exit {done.returncode}\n{done.stderr[-4000:]}")
+            print(f"FAILED   sca_alerts.py exit {done.returncode}\n{done.stderr[-4000:]}")
             return False
         ok = True
         for path in sorted(golden.iterdir()):
             fresh = Path(temporary) / path.name
             same = fresh.is_file() and fresh.read_bytes() == path.read_bytes()
             ok &= same
-            print(f"{'same' if same else 'CHANGED':8} sca-v16/{path.name}")
+            print(f"{'same' if same else 'CHANGED':8} sca/alerts/{path.name}")
         return ok
 
 
@@ -175,22 +183,22 @@ def strip(result: dict) -> dict:
 
 def check_t1(count: int) -> bool:
     """Link count applications of the main run with T1 again and compare everything but the timings."""
-    golden = EVAL / "eval/slice-2/T1"
+    golden = EVAL / "slice-2/T1"
     finished = sorted(path for path in golden.glob("*.json")
                       if (row := json.loads(path.read_bytes()))["status"] == "DONE" and row["total_seconds"] < 20)
     sample = random.Random(16).sample(finished, min(count, len(finished)))
     repos = [path.stem.replace("__", "/", 1) for path in sample]
     tag = "golden-check"
-    folder = EVAL / "eval" / tag
+    folder = EVAL / tag
     if folder.exists():
         shutil.rmtree(folder)
     print(f"link     {len(repos)} applications with T1", flush=True)
-    done = subprocess.run([sys.executable, str(TOOLS / "pyshare_eval.py"), "run", "--set", "eval", "--slice",
+    done = subprocess.run([sys.executable, str(REPO / "evaluation/run_eval.py"), "run", "--slice",
                            "--tag", tag, "--jobs", "3", "--configs", "T1", "--repo", *repos],
                           cwd=REPO, env=environment(), capture_output=True, text=True, errors="replace")
     ok = done.returncode == 0
     if not ok:
-        print(f"FAILED   pyshare_eval.py exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
+        print(f"FAILED   run_eval.py exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
     for path in sample:
         fresh = folder / "T1" / path.name
         same = fresh.is_file() and strip(json.loads(fresh.read_bytes())) == strip(json.loads(path.read_bytes()))
@@ -202,13 +210,12 @@ def check_t1(count: int) -> bool:
 
 def check_facts(count: int) -> bool:
     """Extract the facts of count stored sources again and compare them with facts-7, without writing."""
-    sys.path[:0] = [str(TOOLS), str(REPO / "src")]
     import gzip
     import warnings
 
-    import build_reachability as build
+    import build_store as build
     from pyshare.evaluation.reachability_run import _archive_sources
-    from pyshare_facts import FACTS_FORMAT, facts_of
+    from pyshare.fvra.facts import FACTS_FORMAT, facts_of
 
     if FACTS_FORMAT != FACTS:
         print(f"CHANGED  FACTS_FORMAT is {FACTS_FORMAT}, the results use {FACTS}")

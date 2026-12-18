@@ -1,1 +1,0 @@
-{"label": "opentelemetry-instrumentation-sqlalchemy 0.60b0", "peak_gib": 0.04, "roots": {"opentelemetry": {"built": true, "key": "38e99bf0458b793c56cd57fec834ef41e53fec9e09645de6266f7197c7893bad", "seconds": 0.17}}, "seconds": 1.3, "status": "DONE"}

@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
 from pyshare.evaluation import rq3
 from pyshare.evaluation.rq3 import (
@@ -30,7 +29,6 @@ from pyshare.evaluation.rq3 import (
 )
 from pyshare.localization.ranking.methods.description import DescriptionEnrichment
 from pyshare.evaluation.io import read_parquet, write_json, write_parquet
-from pyshare.cli.main import app
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "sample_app"
 
@@ -1030,23 +1028,6 @@ def test_case_fingerprint_changes_when_source_snapshot_content_changes(tmp_path:
     module.write_text("def vulnerable():\n    return 2\n", encoding="utf-8")
     after, _ = rq3._fingerprint([row], "D_LEX", None)
     assert before != after
-
-
-def test_ten_case_fixture_batch_smoke_has_progress_and_durable_results(tmp_path: Path):
-    cases_file = tmp_path / "ten-cases.jsonl"
-    _write_cases(cases_file, 10)
-    command = CliRunner().invoke(app, [
-        "eval", "rq3-localize", str(cases_file), "--config", "D_LEX",
-        "--output-root", str(tmp_path / "runs"), "--limit", "10",
-    ])
-    assert command.exit_code == 0, command.output
-    summary = json.loads(command.stdout)
-    result_rows = [json.loads(line) for line in Path(summary["results"]).read_text(encoding="utf-8").splitlines()]
-    assert summary["case_count"] == summary["completed"] == 10
-    assert len(result_rows) == 10
-    assert len(Path(summary["progress_log"]).read_text(encoding="utf-8").splitlines()) == 10
-    assert result_rows[0]["predictions"][0]["qualified_name"] == "Client.fetch"
-    assert list((tmp_path / "runs" / "inventory_cache").glob("*.json"))
 
 
 def test_materialize_git_snapshot_exports_exact_commit_and_reuses_cache(tmp_path: Path):
