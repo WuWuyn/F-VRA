@@ -87,7 +87,6 @@ RERUN = (
     (REPORT, ["fvra_method.py"], ["report/figures/framework"]),
     (REPORT, ["fvra_transform.py"], ["report/figures/framework"]),
     (REPORT, ["research_framework_landscape.py"], ["report/figures/framework"]),
-    (REPORT, ["vsdx_export.py"], ["report/figures/visio"]),
 )
 
 # Fields of a result that measure the machine rather than the answer; carried_from names an earlier run.
