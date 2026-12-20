@@ -12,7 +12,7 @@ from zipfile import BadZipFile
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from pyshare.evaluation.reachability_dataset import (
+from fvra.evaluation.reachability_dataset import (
     READY,
     InstalledRelease,
     is_ready,

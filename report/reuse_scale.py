@@ -39,7 +39,7 @@ sys.path.insert(0, str(REPO / "evaluation"))
 sys.path.insert(0, str(REPO / "src"))
 import build_store as build  # noqa: E402
 from packaging.utils import canonicalize_name  # noqa: E402
-from pyshare import paths  # noqa: E402
+from fvra import paths  # noqa: E402
 from packaging.version import InvalidVersion, Version  # noqa: E402
 
 SCREEN = paths.WORKSPACE

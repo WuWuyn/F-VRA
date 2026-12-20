@@ -1,4 +1,4 @@
-# pyshare-reachability-v16: function-level CVE reachability in Python applications
+# fvra-reachability-v16: function-level CVE reachability in Python applications
 
 1,270 queries on 358 Python applications and 285 CVEs. Each query asks whether the application has a call
 path to a vulnerable function of the release of the package it installs.

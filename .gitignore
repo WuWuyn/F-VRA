@@ -43,7 +43,7 @@ Thumbs.db
 desktop.ini
 
 # Runtime data
-.pyshare/
+.fvra/
 *.npz
 # Experiment data outside git: see tools/link_data.py (LAYOUT) and README.md.
 /envs/

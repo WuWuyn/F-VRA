@@ -18,8 +18,8 @@ import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from pyshare import paths
-from pyshare.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
+from fvra import paths
+from fvra.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
 
 ROOT = paths.REPO
 RUN = "reachability-v16"  # the name of the run; its workspace is data/benchmark/workspace

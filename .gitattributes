@@ -3,4 +3,4 @@
 /data/** -text
 /benchmark/protocol-v16.json -text
 # The F-VRA linker: run folders are named by the SHA-256 of these bytes (evaluation/run_eval.py code_id).
-/src/pyshare/fvra/** -text
+/src/fvra/linker/** -text

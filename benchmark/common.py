@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from pyshare.evaluation.contracts import digest
+from fvra.evaluation.contracts import digest
 
 DEFAULT_PROTOCOL = Path(__file__).with_name("protocol.json")
 HTTP_TIMEOUT = (15, 120)

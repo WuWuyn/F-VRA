@@ -20,7 +20,7 @@ from packaging.utils import (
 )
 from packaging.version import Version
 
-from pyshare.evaluation.reachability_advisories import OsvClaim, _range
+from fvra.evaluation.reachability_advisories import OsvClaim, _range
 
 from .common import (
     RawCapture,
@@ -455,7 +455,7 @@ def archive_git(
 def main() -> None:
     arg = parser(__doc__, network=True)
     arg.add_argument(
-        "--seed-file", type=Path, default=Path("data/seeds/pyshare_cve_vf_benchmark.jsonl")
+        "--seed-file", type=Path, default=Path("data/seeds/fvra_cve_vf_benchmark.jsonl")
     )
     advisory = arg.add_mutually_exclusive_group(required=True)
     advisory.add_argument(

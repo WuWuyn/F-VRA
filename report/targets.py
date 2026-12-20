@@ -19,7 +19,7 @@ REPO = HERE.resolve().parent
 sys.path[:0] = [str(REPO / "evaluation"), str(REPO / "src")]
 import build_store as build  # noqa: E402
 import run_eval as ev  # noqa: E402
-from pyshare.fvra import link  # noqa: E402
+from fvra.linker import link  # noqa: E402
 
 
 def one(repo: str, row: dict, targets: list[str], store: str) -> tuple[str, dict]:

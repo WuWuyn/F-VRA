@@ -16,7 +16,7 @@ import numpy as np  # noqa: E402
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 STORE = REPO / "data/store/63fca8065776"
-DATASET = REPO / "data/dataset/pyshare-reachability-v16"
+DATASET = REPO / "data/dataset/fvra-reachability-v16"
 plt.rcParams.update({"font.family": "Times New Roman", "mathtext.fontset": "stix", "font.size": 10,
                      "axes.linewidth": .7, "xtick.major.width": .7, "ytick.major.width": .7,
                      "axes.spines.top": False, "axes.spines.right": False})

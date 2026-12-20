@@ -2,11 +2,11 @@
 
 This repository holds the code, the data and the results of one study, built on two benchmarks:
 
-- **pyshare-reachability-v16**: 358 Python applications that pin a vulnerable release of a PyPI package,
+- **fvra-reachability-v16**: 358 Python applications that pin a vulnerable release of a PyPI package,
   with one labelled query per (application, CVE, vulnerable function): can an entry point of the
   application call the vulnerable function? On it the study compares the F-VRA linker with call-graph
   tools (PyCG, PyFlow, JARVIS), package summaries and SCA scanners.
-- **pyshare-cve-vf**: 1,697 CVEs of PyPI packages, each with the functions that hold the flaw and the
+- **fvra-cve-vf**: 1,697 CVEs of PyPI packages, each with the functions that hold the flaw and the
   fixing commits. On it the study localizes the vulnerable functions from the advisory, then feeds them
   to the reachability analysis in place of the given ones.
 
@@ -17,13 +17,16 @@ This repository holds the code, the data and the results of one study, built on 
 
 | | Data | Code | Results |
 |---|---|---|---|
-| Reachability benchmark | `data/benchmark` | `benchmark/` | `data/dataset/pyshare-reachability-v16` |
-| CVE-to-VF benchmark | `data/dataset/pyshare-cve-vf`, `data/localization/adjudication.json` | `vf-freeze` in `src/pyshare/cli/commands/eval.py`, `src/pyshare/evaluation/vf_localize.py` | `data/localization/prepared_manifest_v6.*` |
-| RQ1: reachability, its cost, SCA alerts | `data/evaluation`, `data/store`, `data/sca` | `src/pyshare/fvra`, `evaluation/` | `report/results`, `report/figures` |
-| RQ2: localized vulnerable functions | `data/localization` | `src/pyshare/evaluation/vf_*`, `src/pyshare/localization`, `report/localization*.py`, `report/targets*.py` | `report/data`, `report/results/localization_*.json` |
+| Reachability benchmark | `data/benchmark` | `benchmark/` | `data/dataset/fvra-reachability-v16` |
+| CVE-to-VF benchmark | `data/dataset/fvra-cve-vf`, `data/localization/adjudication.json` | `vf-freeze` in `src/fvra/cli/commands/eval.py`, `src/fvra/evaluation/vf_localize.py` | `data/localization/prepared_manifest_v6.*` |
+| RQ1: reachability, its cost, SCA alerts | `data/evaluation`, `data/store`, `data/sca` | `src/fvra/linker`, `evaluation/` | `report/results`, `report/figures` |
+| RQ2: localized vulnerable functions | `data/localization` | `src/fvra/evaluation/vf_*`, `src/fvra/localization`, `report/localization*.py`, `report/targets*.py` | `report/data`, `report/results/localization_*.json` |
 
-The reachability benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). The Python
-package that implements F-VRA is named `pyshare`; the two benchmarks carry the same prefix.
+The reachability benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). The sealed
+protocol of that capture keeps the earlier project name in three values that cannot change without changing the
+capture: the sampling seed `pyshare-reachability-v1`, the backend name `pyshare` (the F-VRA engine) and the
+runtime field `pyshare_sha256`. Its note on `entrypoints.packages` names the module now at
+`fvra.analysis.project.package_entrypoints`.
 
 ## Contents
 
@@ -45,12 +48,12 @@ benchmark/            pipeline A: build the benchmark (python -m benchmark.<step
 evaluation/           pipeline B (RQ1): build the store, run F-VRA and the baselines, score
   sca_scans/          step 4.5: the SCA scans (OSV, pip-audit, Semgrep Supply Chain, Snyk)
   envs/               package lists of the two baseline environments
-src/pyshare/          the library
-  fvra/               the F-VRA linker: facts, link (T1), context (C1), ablation (A-*)
+src/fvra/             the library
+  linker/             the F-VRA linker: facts, link (T1), context (C1), ablation (A-*)
   analysis/           call graphs and summaries of packages and applications (configurations N, S0-S4)
   evaluation/         localization runner (vf_*), reachability workers
   localization/       retrieval and ranking used by the localization modes
-  cli/                python -m pyshare.cli.main eval vf-* (pipeline C, RQ2), vf-freeze included
+  cli/                python -m fvra.cli.main eval vf-* (pipeline C, RQ2), vf-freeze included
   paths.py            every data folder below, in one place
 report/               pipeline D: the scripts behind every table and figure, with results/, data/, figures/
 tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py,
@@ -66,8 +69,8 @@ data/
     path_labels/      * the path label of every query (step 7)
     calibration/      * the step 5 trial
   dataset/
-    pyshare-reachability-v16/   the reachability benchmark as released
-    pyshare-cve-vf/             the CVE-to-VF benchmark: cve_vf_benchmark.jsonl and its card
+    fvra-reachability-v16/   the reachability benchmark as released
+    fvra-cve-vf/             the CVE-to-VF benchmark: cve_vf_benchmark.jsonl and its card
   evaluation/
     inputs/           frozen queries, scopes, entry points and labels, with digest.json
     eval/<run>/<configuration>/<owner>__<name>.json   answers; scores.json per run
@@ -127,8 +130,8 @@ uv pip install -p envs/jarvis-env -r evaluation/envs/jarvis-env.txt
 Python 3.11:
 
 ```powershell
-conda-lock install -n pyshare-vf conda-lock.yml
-conda activate pyshare-vf
+conda-lock install -n fvra-vf conda-lock.yml
+conda activate fvra-vf
 python -m pip install --no-deps --editable .
 ```
 
@@ -213,9 +216,9 @@ step resumes where it stopped.
 | B14 | `python evaluation/snapshot.py slice --skip eval/final` | `data/snapshots/evaluation-slice.zip`, with the SHA-256 of every file |
 
 The store is keyed by the engine: `build_store.py` builds under a hash of
-`src/pyshare/{analysis/callgraph, core/models.py, core/config.py}`, and every reader uses the pinned store
-`63fca8065776` (`pyshare.paths.ENGINE_PINNED`), so a change of that code builds a new store instead of
-changing the one the results come from. The current code builds under `23bab6fdf267`;
+`src/fvra/{analysis/callgraph, core/models.py, core/config.py}`, and every reader uses the pinned store
+`63fca8065776` (`fvra.paths.ENGINE_PINNED`), so a change of that code builds a new store instead of
+changing the one the results come from. The current code builds under `f13efef326c7`;
 `check_golden.py graphs` shows that it gives the same graphs and facts as `63fca8065776`.
 `facts_seconds.json` times every wheel of the sliced scope (1,296) and every application (358), which is
 what the cost results read; B5 run again also times the wheels only the whole environment uses.
@@ -225,17 +228,17 @@ The SCA scans of step 4.5 ran once, on the 376 repositories of the cohort, with 
 
 #### RQ2: vulnerable functions localized from the advisory (pipeline C)
 
-The input is the CVE-to-VF benchmark, `data/dataset/pyshare-cve-vf` (its README gives the fields).
+The input is the CVE-to-VF benchmark, `data/dataset/fvra-cve-vf` (its README gives the fields).
 
 ```powershell
-python -m pyshare.cli.main eval vf-freeze --materialize-sources --materialize-patches --reuse-manifest-from data/localization/prepared_manifest_v6.jsonl
-python -m pyshare.cli.main eval vf-prepare --cases data/localization/prepared_manifest_v6.jsonl --output-root data/localization/inputs --workers 2
-python -m pyshare.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6 --output-root data/localization/shard-plans/vf-input-aa79242b904b7c68
-python -m pyshare.cli.main eval vf-run-index-shard data/localization/inputs/vf-input-aa79242b904b7c68 data/localization/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-cross-machine-v1 --workers 2 --case-limit 0
+python -m fvra.cli.main eval vf-freeze --materialize-sources --materialize-patches --reuse-manifest-from data/localization/prepared_manifest_v6.jsonl
+python -m fvra.cli.main eval vf-prepare --cases data/localization/prepared_manifest_v6.jsonl --output-root data/localization/inputs --workers 2
+python -m fvra.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6 --output-root data/localization/shard-plans/vf-input-aa79242b904b7c68
+python -m fvra.cli.main eval vf-run-index-shard data/localization/inputs/vf-input-aa79242b904b7c68 data/localization/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-cross-machine-v1 --workers 2 --case-limit 0
 ```
 
 `vf-freeze` audits the benchmark, applies `data/localization/adjudication.json`, exports the source at
-each vulnerable commit to `~/rq3-snapshots` (or `PYSHARE_SNAPSHOT_ROOT`), fetches each fixing diff, resolves
+each vulnerable commit to `~/rq3-snapshots` (or `FVRA_SNAPSHOT_ROOT`), fetches each fixing diff, resolves
 the CWE text and writes `prepared_manifest_v6.*`. Sources are recorded relative to their root:
 `rq3-snapshots/<id>` below the snapshot root, `source_cache/...` below `data/localization`. With
 `--reuse-manifest-from` it reuses the sources and
@@ -298,7 +301,7 @@ vulnerable function bound to the installed release, 10 no entry point, and in 7 
 the vulnerable code. F-VRA, the baselines and the SCA scanners answered the other 1,272
 (`data/sca/alerts/query_alerts.csv` has one row for each). Two of them were then excluded because every
 call chain runs through Python 2 files, so every table scores the same 1,270 labelled queries; the 31
-excluded queries are listed with their reason in `data/dataset/pyshare-reachability-v16/excluded_queries.csv`.
+excluded queries are listed with their reason in `data/dataset/fvra-reachability-v16/excluded_queries.csv`.
 A tool that times out or fails on an application answers none of its queries; `numbers.json` (`runs`)
 counts them as unknown, and the scores count an unknown answer as negative.
 

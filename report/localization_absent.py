@@ -19,7 +19,7 @@ REPO = HERE.resolve().parent
 sys.path[:0] = [str(REPO / "evaluation"), str(REPO / "src")]
 import build_store as build  # noqa: E402
 import run_eval as ev  # noqa: E402
-from pyshare.fvra import link  # noqa: E402
+from fvra.linker import link  # noqa: E402
 
 RUN = REPO / "data/evaluation"
 DATA = json.loads((HERE / "data/reached_v16.json").read_text(encoding="utf-8"))

@@ -1682,15 +1682,15 @@
     "PYSEC-2019-80::django"
   ],
   "parent_input_id": "vf-input-aa79242b904b7c68",
-  "parent_manifest_sha256": "d6c5c3243497da190c40ad88f9a2dc82b2d4d17b5008ef41a215782030273bcd",
+  "parent_manifest_sha256": "3a46d477d036b35c7a1f085ebf0fd8be5e5f1e9b8c8759b75c02dfe9a34c95ed",
   "parent_mode_input_sha256": {
-    "D_LEX": "36d522224acc1cd855924248024815184a3b9d30fd34d71ccbb4ad73f795f600",
-    "D_SEM": "edae6e435ec9d578adaae7da3276b66d0cac8aee74dcd81b068ef9816dfb8bf1",
-    "P_DUAL_HIDDEN": "d739473fb51472bf02afb3a56477c9f6e5018809739a490778dc6efbf0e5914b",
-    "P_DUAL_PRESENT": "a2c3b7ed3799110fbf8bd62b0e31a441315e9519d5f2b78452ee883867e39b9d"
+    "D_LEX": "3402e5a212bc0a32a518c7994d3c55cbd7d9029409e2225384c8d529e2f51a70",
+    "D_SEM": "b8f1c1b2322fea69894221ae4f3819bd68adf92a012250cc6bb2a2163245ecd5",
+    "P_DUAL_HIDDEN": "f9c479420798ec40ff193a321bbfb4c5c3ecf4538550a84d71a0eec03bb5399b",
+    "P_DUAL_PRESENT": "a1e2d9eea3e5c4c3db09f295d90e2f981ca0cb9db976fa767582e06366f8f64e"
   },
-  "plan_sha256": "c14ddc541e8519ed6b4123c7c4f93189792db22c3a39d0572d5a80bb5530452e",
-  "schema_version": "pyshare.vf.index-shard.v1",
+  "plan_sha256": "adce1219f91a4cb0dda70ce0da494b2d768f3b3ffd0b4532394190aa41de10da",
+  "schema_version": "fvra.vf.index-shard.v1",
   "shard_count": 6,
   "shard_id": "machine-003-of-006",
   "shard_index": 2

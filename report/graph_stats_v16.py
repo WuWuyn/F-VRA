@@ -15,7 +15,7 @@ HERE = Path(__file__).parent
 REPO = HERE.resolve().parent
 STORE = REPO / "data/store/63fca8065776"
 RUN = REPO / "data/evaluation"
-DATASET = REPO / "data/dataset/pyshare-reachability-v16"
+DATASET = REPO / "data/dataset/fvra-reachability-v16"
 OUT = HERE / "data/graph_stats_v16.csv"
 
 

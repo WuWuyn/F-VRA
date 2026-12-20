@@ -10,8 +10,8 @@ import hashlib
 import json
 
 import build_store as build
-from pyshare import paths
-from pyshare.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
+from fvra import paths
+from fvra.evaluation.reachability_dataset import READY, is_ready, read_label_sheet
 
 LABELS = paths.PATH_LABELS
 OUT = paths.INPUTS

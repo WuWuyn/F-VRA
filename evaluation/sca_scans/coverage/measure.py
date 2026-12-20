@@ -3,7 +3,7 @@ import collections,csv,hashlib,json,sys
 from pathlib import Path, PurePosixPath
 from packaging.utils import canonicalize_name,canonicalize_version
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from pyshare.paths import SCA_COVERAGE as out  # the scan folder in data/
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from fvra.paths import SCA_COVERAGE as out  # the scan folder in data/
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"four"))  # compare.py of the four-tool scan
 import compare as old
 

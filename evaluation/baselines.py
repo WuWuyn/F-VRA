@@ -24,7 +24,7 @@ from tempfile import TemporaryDirectory
 import time
 
 import build_store as build
-from pyshare import paths
+from fvra import paths
 
 OUT = build.DATA["out"]
 PYTHON = paths.BASELINE_PYTHON
@@ -40,7 +40,7 @@ def python_for(backend: str) -> Path:
 
 def worker() -> None:
     """In the baseline environment: one graph, every target."""
-    from pyshare.evaluation import reachability_worker
+    from fvra.evaluation import reachability_worker
 
     backend, source, request = sys.argv[2:]
     if backend == "pycg":
@@ -81,8 +81,8 @@ def worker() -> None:
 def one(project: dict, queries: list[dict], backend: str, args) -> dict:
     import psutil
 
-    from benchmark.step08_pyshare_only import resolve_package_shadows
-    from pyshare.evaluation.reachability_run import _stage
+    from benchmark.step08_fvra_only import resolve_package_shadows
+    from fvra.evaluation.reachability_run import _stage
 
     selected, scope = set(project["wheels"]), project["scope"]
     scope = scope | {"wheels": [ref for ref in scope["wheels"] if ref["sha256"] in selected]}

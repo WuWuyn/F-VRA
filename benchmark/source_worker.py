@@ -8,14 +8,14 @@ from collections import defaultdict
 from itertools import pairwise
 from pathlib import Path
 
-from pyshare.analysis.callgraph.project_builder import (
+from fvra.analysis.callgraph.project_builder import (
     ProjectIndex,
     WorklistProjectAnalyzer,
 )
-from pyshare.core.models import ExternalNode, LibrarySummary
-from pyshare.evaluation import reachability_worker
-from pyshare.reachability.engine import ReachabilityQueryEngine
-from pyshare.reachability.service import load_package_source_summaries
+from fvra.core.models import ExternalNode, LibrarySummary
+from fvra.evaluation import reachability_worker
+from fvra.reachability.engine import ReachabilityQueryEngine
+from fvra.reachability.service import load_package_source_summaries
 
 from .common import json_bytes, read_json, write_once
 
@@ -119,7 +119,7 @@ def package_seeds(
     return seeds, matched
 
 
-def pyshare(
+def fvra(
     source: Path,
     roots: set[str],
     targets: set[str],
@@ -247,7 +247,7 @@ def run(request: dict) -> dict:
     options = request["options"]
     backend = request["backend"]
     if backend == "pyshare":
-        return pyshare(
+        return fvra(
             source, roots, targets, options, request.get("cache"),
             set(request.get("package_roots", [])),
         )
@@ -269,7 +269,7 @@ def main() -> None:
             if request["mode"] == "aggregate":
                 result = {"reachable": bool(run(request)["vf_hits"])}
             else:
-                from .step08_pyshare_only import scope_worker
+                from .step08_fvra_only import scope_worker
 
                 result = scope_worker(request)
     else:

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryFile
 
-from pyshare.evaluation.reachability_run import _code_hash, _pycg_hash, _version
+from fvra.evaluation.reachability_run import _code_hash, _pycg_hash, _version
 
 from .common import json_bytes, write_once
 
@@ -24,7 +24,7 @@ def runtime() -> dict:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "cpus": os.cpu_count(),
-        "pyshare_sha256": _code_hash(REPO / "src/pyshare"),
+        "pyshare_sha256": _code_hash(REPO / "src/fvra"),  # field name of the sealed calibration runtime
         "pyflow_sha256": _code_hash(PYFLOW / "pyflow"),
         "protocol_source_sha256": _code_hash(Path(__file__).parent),
         "pycg_sha256": _pycg_hash(),

@@ -4,7 +4,7 @@ import hashlib,json
 from pathlib import Path
 from urllib.parse import quote
 
-import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from pyshare.paths import SCA_COVERAGE as out  # the scan folder in data/
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from fvra.paths import SCA_COVERAGE as out  # the scan folder in data/
 old=out.parent/"projects"
 cohort=json.loads((old/"cohort.json").read_bytes())
 pins={r["repo_id"]:{tuple(pin) for pin in r["pins"]} for r in json.loads((old/"python-inputs.json").read_bytes())}

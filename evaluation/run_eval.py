@@ -25,9 +25,9 @@ import sys
 import time
 
 import build_store as build
-from pyshare import paths
-from pyshare.fvra import ablation, context, link
-from pyshare.fvra.facts import FACTS_FORMAT
+from fvra import paths
+from fvra.linker import ablation, context, link
+from fvra.linker.facts import FACTS_FORMAT
 
 OUT = build.DATA["out"]
 POSITIVE, NEGATIVE = "REACHABLE", "UNREACHABLE_IN_SCOPE"
@@ -87,7 +87,7 @@ def labels() -> dict[str, str]:
 
 def code_id() -> str:
     digest = hashlib.sha256(FACTS_FORMAT.encode())
-    for module in (link, sys.modules["pyshare.fvra.facts"]):
+    for module in (link, sys.modules["fvra.linker.facts"]):
         digest.update(Path(module.__file__).read_bytes())
     return digest.hexdigest()[:10]
 

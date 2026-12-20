@@ -1,4 +1,4 @@
-name: pyshare-vf
+name: fvra-vf
 channels:
   - conda-forge
 dependencies:

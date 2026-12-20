@@ -9,7 +9,7 @@ from itertools import groupby
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-from pyshare.evaluation.reachability_run import _archive_sources, _stage
+from fvra.evaluation.reachability_run import _archive_sources, _stage
 
 from .common import Workspace, checksum, jsonl, parser, print_result, read_json
 from .execution import call_worker, runtime

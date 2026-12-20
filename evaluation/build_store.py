@@ -1,8 +1,8 @@
-"""Build PyShare inputs once and reuse them: package call graphs, then application graphs.
+"""Build F-VRA inputs once and reuse them: package call graphs, then application graphs.
 
   python evaluation/build_store.py plan
   python evaluation/build_store.py wheels
-  python evaluation/build_store.py facts      (after a change of src/pyshare/fvra/facts.py)
+  python evaluation/build_store.py facts      (after a change of src/fvra/linker/facts.py)
   python evaluation/build_store.py projects
   python evaluation/build_store.py status
 
@@ -17,7 +17,7 @@ through a package outside that slice, so it is a comparison, not the default.
 versions, and lets the releases X.Y.* of any other package share one build.
 The choice is stored once in merged.json, so later runs use the same wheels.
 
-A graph holds direct calls, not the transitive closure, and every call PyShare
+A graph holds direct calls, not the transitive closure, and every call F-VRA
 could not resolve. Linking and queries read it; they never rebuild it.
 
 Nothing here decides reachability. A failed unit stays recorded as failed.
@@ -44,9 +44,9 @@ from zipfile import ZipFile
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "src")]
-from pyshare import paths  # noqa: E402
+from fvra import paths  # noqa: E402
 
-# Where every evaluation script reads and writes; data/ is described in src/pyshare/paths.py.
+# Where every evaluation script reads and writes; data/ is described in src/fvra/paths.py.
 DATA = {"workspace": paths.WORKSPACE, "inputs": paths.INPUTS, "entry_points": paths.ENTRY_POINTS,
         "out": paths.EVALUATION}
 INPUTS = paths.INPUTS
@@ -64,14 +64,14 @@ ENGINE_PINNED = paths.ENGINE_PINNED
 
 
 def store_id() -> str:
-    """Store folder that tools read: the pinned one, or the live engine with PYSHARE_ENGINE=live."""
-    return engine_id() if os.environ.get("PYSHARE_ENGINE") == "live" else ENGINE_PINNED
+    """Store folder that tools read: the pinned one, or the live engine with FVRA_ENGINE=live."""
+    return engine_id() if os.environ.get("FVRA_ENGINE") == "live" else ENGINE_PINNED
 
 
 def engine_id() -> str:
     digest = hashlib.sha256(f"{FORMAT} py{sys.version_info[0]}.{sys.version_info[1]}".encode())
     for name in ENGINE:
-        path = REPO / "src/pyshare" / name
+        path = REPO / "src/fvra" / name
         for file in sorted(path.rglob("*.py")) if path.is_dir() else [path]:
             digest.update(file.relative_to(REPO).as_posix().encode() + b"\0")
             digest.update(file.read_bytes())
@@ -221,7 +221,7 @@ def project_file(store: Path, project: dict) -> Path:
 
 def install_speedups() -> None:
     """Remove two quadratic steps of the call graph builder without changing its output."""
-    from pyshare.analysis.callgraph import engine
+    from fvra.analysis.callgraph import engine
 
     def owner(module, name):
         return next(item for item in vars(module).values() if isinstance(item, type) and name in vars(item))
@@ -275,8 +275,8 @@ def root_key(name: str, path: Path) -> str:
 
 def graph_of(path: Path, folder: Path) -> dict:
     """Direct call graph of one import root, with every unresolved call site."""
-    from pyshare.analysis.callgraph.engine import LibraryAnalyzer
-    from pyshare.core.models import ExternalNode
+    from fvra.analysis.callgraph.engine import LibraryAnalyzer
+    from fvra.core.models import ExternalNode
 
     def relative(name: str) -> str:
         file = Path(name)
@@ -305,7 +305,7 @@ def graph_of(path: Path, folder: Path) -> dict:
 
 def write_facts(store: Path, key: str, path: Path, folder: Path) -> None:
     """Syntax facts of one import root, next to its graph; they need no engine. T1 reads only these."""
-    from pyshare.fvra.facts import FACTS_FORMAT, facts_below
+    from fvra.linker.facts import FACTS_FORMAT, facts_below
 
     target = store.parent / FACTS_FORMAT / f"{key}.json.gz"
     if not target.is_file():
@@ -335,8 +335,8 @@ def facts_of_source(task: tuple[str, str]) -> tuple[str, str]:
     """Facts of every import root of one wheel or unpacked folder, unless stored already."""
     import warnings
 
-    from pyshare.evaluation.reachability_run import _archive_sources
-    from pyshare.fvra.facts import FACTS_FORMAT, facts_of
+    from fvra.evaluation.reachability_run import _archive_sources
+    from fvra.linker.facts import FACTS_FORMAT, facts_of
 
     source, store = task
     warnings.simplefilter("ignore")
@@ -358,7 +358,7 @@ def facts_of_source(task: tuple[str, str]) -> tuple[str, str]:
 def backfill(sources: list[str], store: Path, jobs: int) -> None:
     """Bring stored packages to the present facts format. Graphs are not touched."""
     from multiprocessing import Pool
-    from pyshare.fvra.facts import FACTS_FORMAT
+    from fvra.linker.facts import FACTS_FORMAT
 
     ledger = store.parent / FACTS_FORMAT / "sources.txt"
     ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -433,7 +433,7 @@ def build_graphs(folder: Path, store: Path, skipped: set[str] = frozenset()) -> 
 
 
 def extract(data: bytes, folder: Path) -> None:
-    from pyshare.evaluation.reachability_run import _archive_sources
+    from fvra.evaluation.reachability_run import _archive_sources
 
     folder.mkdir(parents=True)
     for name, content in _archive_sources(data, wheel=True)[0].items():
@@ -452,8 +452,8 @@ def build_wheel(request: dict, scratch: Path) -> dict:
 
 def build_project(request: dict, scratch: Path) -> dict:
     """Stage one repository with its packages and graph the application like a package."""
-    from benchmark.step08_pyshare_only import resolve_package_shadows
-    from pyshare.evaluation.reachability_run import _stage
+    from benchmark.step08_fvra_only import resolve_package_shadows
+    from fvra.evaluation.reachability_run import _stage
 
     project, source = request["project"], scratch / "source"
     selected = set(project["wheels"])
@@ -512,7 +512,7 @@ def build_folder(request: dict, scratch: Path) -> dict:
 def worker(request_path: Path) -> None:
     import warnings
 
-    from pyshare.evaluation.reachability_worker import install_source_guard
+    from fvra.evaluation.reachability_worker import install_source_guard
 
     warnings.simplefilter("ignore")
     request = json.loads(request_path.read_bytes())
@@ -647,7 +647,7 @@ def run_units(units: list[dict], args) -> None:
                 stop.set()
                 return
             if "ENGINE_CHANGED" in row.get("error", ""):
-                problem.append("PyShare source changed during the build. Run the command again.")
+                problem.append("F-VRA source changed during the build. Run the command again.")
                 stop.set()
                 return
             write_json(unit["ledger"], {"label": unit["label"], **row})
