@@ -22,8 +22,8 @@ This repository holds the code, the data and the results of one study, built on 
 | RQ1: reachability, its cost, SCA alerts | `data/evaluation`, `data/store`, `data/sca` | `src/pyshare/fvra`, `evaluation/` | `report/results`, `report/figures` |
 | RQ2: localized vulnerable functions | `data/localization` | `src/pyshare/evaluation/vf_*`, `src/pyshare/localization`, `report/localization*.py`, `report/targets*.py` | `report/data`, `report/results/localization_*.json` |
 
-The reachability benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). Earlier captures
-and the code only they used are kept under the git tag `pre-refactor-2026-12-18`.
+The reachability benchmark was captured once, with the cutoff 2026-12-01 00:00 UTC (version v16). The Python
+package that implements F-VRA is named `pyshare`; the two benchmarks carry the same prefix.
 
 ## Contents
 
@@ -31,7 +31,9 @@ and the code only they used are kept under the git tag `pre-refactor-2026-12-18`
 2. [Environments](#environments)
 3. [Data outside git](#data-outside-git)
 4. [Reproducing the study](#reproducing-the-study): level 1 (tables and figures), level 2 (analyses), level 3 (benchmark)
-5. [Checking the outputs](#checking-the-outputs)
+5. [Counts and statistics](#counts-and-statistics)
+6. [Checking the outputs](#checking-the-outputs)
+7. [Licences and the review package](#licences-and-the-review-package)
 
 ## Layout
 
@@ -51,8 +53,9 @@ src/pyshare/          the library
   cli/                python -m pyshare.cli.main eval vf-* (pipeline C, RQ2), vf-freeze included
   paths.py            every data folder below, in one place
 report/               pipeline D: the scripts behind every table and figure, with results/, data/, figures/
-tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py
-vendor/               PyFlow and JARVIS, as run in the study
+tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py,
+                      fetch_jarvis.py
+vendor/               PyFlow as run in the study; JARVIS is downloaded into it by tools/fetch_jarvis.py
 data/
   seeds/              the CVE-to-vulnerable-function seed of step 1
   benchmark/
@@ -89,6 +92,9 @@ wheels). See [Data outside git](#data-outside-git).
 ## Environments
 
 Run every command from the repository root in PowerShell. Every Python file reads and writes UTF-8.
+The study ran on Windows 11 with uv and Python 3.12 (3.11 for RQ2); RQ1 ran on one machine with 16
+logical CPUs and 32 GiB of RAM, the RQ2 localization on six machines. Step 4.3 of the benchmark installs
+each application in a Docker container.
 
 **Project environment** (Python 3.12, pinned by `uv.lock`):
 
@@ -106,9 +112,13 @@ uv venv -p 3.12 envs/baseline-env
 uv pip install -p envs/baseline-env -r evaluation/envs/baseline-env.txt
 ```
 
-**JARVIS environment** at `envs/jarvis-env`. JARVIS is loaded from `vendor/pythonJaRvis` and needs networkx 3.1:
+**JARVIS environment** at `envs/jarvis-env`. JARVIS carries no licence, so it is not in this repository:
+`tools/fetch_jarvis.py` downloads it, unchanged, from upstream commit `8871b864` into
+`vendor/pythonJaRvis/Jarvis` and checks every file against `vendor/pythonJaRvis/SOURCES.json`. It needs
+networkx 3.1:
 
 ```powershell
+python tools/fetch_jarvis.py
 uv venv -p 3.12 envs/jarvis-env
 uv pip install -p envs/jarvis-env -r evaluation/envs/jarvis-env.txt
 ```
@@ -122,9 +132,13 @@ conda activate pyshare-vf
 python -m pip install --no-deps --editable .
 ```
 
-The modes that call a model read the chat and embedding endpoints from `.env` (see `.env.example`:
-`LOCAL_LLM_*`, `LOCAL_EMBEDDING_*`; the study used `qwen3-coder` and `qwen3-embedding`). `.env` is never
-committed. Steps 3 to 4.3 of the benchmark read `GITHUB_TOKEN` from it when they fetch.
+The modes that call a model read an OpenAI-compatible chat endpoint and an embedding endpoint from `.env`
+(see `.env.example`: `LOCAL_LLM_*`, `LOCAL_EMBEDDING_*`); any local server such as Ollama will do. The
+study used `qwen3-coder` at temperature 0 for the pairwise comparisons and `bge-m3` for the embeddings.
+Retrieval keeps the top 100 functions of BM25 and of the embeddings and fuses them by reciprocal rank
+(weights 0.45 and 0.55, constant 60); the pairwise modes rank the top 20 in 8 Swiss rounds and a round
+robin of the finalists. `.env` is never committed. Steps 3 to 4.3 of the benchmark read `GITHUB_TOKEN`
+from it when they fetch.
 
 ## Data outside git
 
@@ -218,12 +232,13 @@ python -m pyshare.cli.main eval vf-freeze --materialize-sources --materialize-pa
 python -m pyshare.cli.main eval vf-prepare --cases data/localization/prepared_manifest_v6.jsonl --output-root data/localization/inputs --workers 2
 python -m pyshare.cli.main eval vf-shard-plan data/localization/inputs/vf-input-aa79242b904b7c68 --shard-count 6 --output-root data/localization/shard-plans/vf-input-aa79242b904b7c68
 python -m pyshare.cli.main eval vf-run-index-shard data/localization/inputs/vf-input-aa79242b904b7c68 data/localization/shard-plans/vf-input-aa79242b904b7c68/machine-00K-of-006/shard_manifest.json --run-id vf-cross-machine-v1 --workers 2 --case-limit 0
-python -m pyshare.cli.main eval vf-merge data/localization/inputs/vf-input-aa79242b904b7c68 --shard-run-dir <the six machine folders> --run-id vf-cross-machine-v1 --output-root data/localization/results
 ```
 
 `vf-freeze` audits the benchmark, applies `data/localization/adjudication.json`, exports the source at
 each vulnerable commit to `~/rq3-snapshots` (or `PYSHARE_SNAPSHOT_ROOT`), fetches each fixing diff, resolves
-the CWE text and writes `prepared_manifest_v6.*`. With `--reuse-manifest-from` it reuses the sources and
+the CWE text and writes `prepared_manifest_v6.*`. Sources are recorded relative to their root:
+`rq3-snapshots/<id>` below the snapshot root, `source_cache/...` below `data/localization`. With
+`--reuse-manifest-from` it reuses the sources and
 patches of the frozen manifest whose identities match and the CWE text it cached, so it fetches nothing
 already there. The frozen summary also counts the overlap with an earlier reachability benchmark
 (`downstream_rows`, `--downstream`); nothing in the results reads it.
@@ -235,11 +250,9 @@ reference functions. `vf-prepare` needs the same source snapshots; the prepared 
 the plan of one shard (K = 1 to 6) and returns its folder as a zip; the six archives are in
 `data/localization/outputs`.
 
-The six machines ran Python 3.11 with the `conda-lock.yml` of commit `0a79eb28c`. `vf-merge` refuses shards
-from another Python or lock, so merging the archives needs that Python and `git show 0a79eb28c:conda-lock.yml`
-in place of the newer lock for the length of the merge; each mode merges to about 10 GB. The results use
-neither the merge nor `vf-metrics`, whose name matcher misses functions below `src/`: `report/localization.py`
-scores the six archives with a corrected matcher (level 1, D4).
+The six machines ran Python 3.11 with the locked environment. The archives keep, for every case and mode,
+the candidates and the final ranking, so level 1 scores them without calling the model again. `report/localization.py` scores the six
+archives directly (level 1, D4); no merge step is needed.
 
 What the localized functions change in the verdicts, the second half of RQ2, is computed at level 1:
 `targets.py` links T1 again with the top 1, 3 and 5 functions of each mode as targets, and
@@ -278,6 +291,23 @@ Without `--fetch`, steps 3 to 4.3 replay the responses frozen in the workspace, 
 bytes; a fresh capture after the cutoff will not, because GitHub and PyPI have changed since. Step 5 ran
 on five development repositories outside the benchmark.
 
+## Counts and statistics
+
+Step 6 built 1,301 queries (`data/evaluation/inputs/queries.jsonl`). 29 could not be asked: 12 have no
+vulnerable function bound to the installed release, 10 no entry point, and in 7 the release does not hold
+the vulnerable code. F-VRA, the baselines and the SCA scanners answered the other 1,272
+(`data/sca/alerts/query_alerts.csv` has one row for each). Two of them were then excluded because every
+call chain runs through Python 2 files, so every table scores the same 1,270 labelled queries; the 31
+excluded queries are listed with their reason in `data/dataset/pyshare-reachability-v16/excluded_queries.csv`.
+A tool that times out or fails on an application answers none of its queries; `numbers.json` (`runs`)
+counts them as unknown, and the scores count an unknown answer as negative.
+
+Confidence intervals are 95% percentile intervals of 2,000 bootstrap draws of applications, since queries
+of one application are not independent (`report/results_v16.py`, seed 7; `report/localization_stats.py` resamples packages and
+`report/targets_stats.py` applications, with seed 20261215). Paired comparisons of
+two tools on the same queries use the exact two-sided McNemar test on the queries only one of them
+answers correctly, without correction for multiple comparisons.
+
 ## Checking the outputs
 
 `tools/check_golden.py` compares the outputs with those of the study:
@@ -296,3 +326,17 @@ python tools/check_golden.py all
 
 Trees outside git are reported as absent when they are missing. `rerun` needs a checkout whose outputs
 match git, and fails when a script changes a tracked file.
+
+## Licences and the review package
+
+- Code: MIT (`LICENSE`). Data in `data/dataset`: CC BY 4.0, as stated in each dataset README.
+- PyFlow (`vendor/pyflow`): Apache-2.0, with the three changed files listed in `vendor/pyflow/SOURCES.json`.
+  PyCG is installed from PyPI (Apache-2.0). JARVIS has no licence and is downloaded, not redistributed.
+- Not distributed: `.env`, the sources of the 358 applications and the PyPI packages (fetch them again from
+  the commit and SHA-256 in the datasets), and the folders marked `*` above, which go to the data archive.
+
+A copy for anonymous review leaves out the git history:
+
+```powershell
+git archive --format=zip -o fvra-review.zip HEAD
+```

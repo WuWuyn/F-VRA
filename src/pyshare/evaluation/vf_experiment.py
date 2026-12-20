@@ -17,6 +17,7 @@ from pathlib import PureWindowsPath
 from typing import Any, Callable
 
 from pyshare.evaluation.io import write_json
+from pyshare.evaluation.vf_localize import resolve_source_path
 from pyshare.evaluation.vf_metrics import MODES, normalize_ground_truth
 
 MODE_INPUT_NAMES = {
@@ -72,6 +73,16 @@ class AnchorResult:
 
 def _sha256(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
+
+
+def _portable(path: Path) -> str:
+    """A path relative to the repository when it lies inside it."""
+    from pyshare.paths import REPO
+
+    try:
+        return path.resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        return path.name
 
 
 def _normalized_source_bytes(path: Path) -> bytes:
@@ -212,17 +223,17 @@ def _prepare_one_function_catalog(payload: dict[str, Any]) -> dict[str, Any]:
         "vulnerable_ref": str(row.get("vulnerable_ref") or ""),
         "source_revision_sha": str(row.get("source_revision_sha") or ""),
         "source_content_sha256": source_hash,
-        "source_path": str(source_path),
+        "source_path": str(row.get("source_path") or ""),
         "indexed_source_identity": indexed_source_hash,
         "inventory_hash": inventory_hash,
-        "inventory_cache_path": str(inventory_cache_path.resolve()),
+        "inventory_cache_path": inventory_cache_path.relative_to(inputs_dir).as_posix(),
         "function_count": len(functions),
         "functions": _catalog_rows(functions),
     })
     return {
         "source_key": (snapshot_id, str(source_path)),
         "catalog_name": catalog_name,
-        "catalog_path": str(catalog_path.resolve()),
+        "catalog_path": catalog_path.relative_to(inputs_dir).as_posix(),
         "source_identity": snapshot_id,
         "inventory_hash": inventory_hash,
         "function_count": len(functions),
@@ -257,7 +268,7 @@ def prepare_vf_inputs(
         if not _case_eligible(row):
             continue
         source_value = str(row.get("source_path") or "").strip()
-        source = Path(source_value) if source_value else None
+        source = resolve_source_path(source_value) if source_value else None
         if source is None or not source.is_dir():
             invalid.append(f"{row.get('case_id')}: source snapshot is missing: {source_value or '(empty source_path)'}")
         vulnerable_ref = str(row.get("vulnerable_ref") or "").strip()
@@ -283,13 +294,12 @@ def prepare_vf_inputs(
     input_id = "vf-input-" + _sha256(json.dumps(identity_payload, sort_keys=True).encode("utf-8"))[:16]
     inputs_dir = inputs_root / input_id
     inputs_dir.mkdir(parents=True, exist_ok=True)
-    catalog_dir = inputs_dir / "catalogs"
 
     unique_sources: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
         if not _case_eligible(row):
             continue
-        source_path = Path(str(row.get("source_path") or "")).resolve()
+        source_path = resolve_source_path(str(row.get("source_path") or ""))
         snapshot_id = str(row.get("snapshot_id") or row.get("vulnerable_ref") or "")
         source_key = (snapshot_id, str(source_path))
         source_hash = str(row.get("source_content_sha256") or row.get("source_artifact_sha256") or "")
@@ -329,10 +339,9 @@ def prepare_vf_inputs(
     mode_rows: dict[str, list[dict[str, Any]]] = {mode: [] for mode in MODES}
     ground_truth = []
     for row in rows:
-        case_id = str(row.get("case_id") or row.get("group_id") or row.get("cve_vf_group_id") or "")
         gt_row = normalize_ground_truth(row)
         ground_truth.append(gt_row)
-        source_path = Path(str(row.get("source_path") or "")).resolve() if row.get("source_path") else None
+        source_path = resolve_source_path(str(row.get("source_path"))) if row.get("source_path") else None
         snapshot_id = str(row.get("snapshot_id") or row.get("vulnerable_ref") or "")
         source_key = (snapshot_id, str(source_path)) if source_path else (snapshot_id, "")
         catalog_path = catalog_by_source.get(source_key)
@@ -377,7 +386,7 @@ def prepare_vf_inputs(
         "schema_version": "pyshare.vf.prepared-inputs.v1",
         "input_id": input_id,
         "python_runtime": identity_payload["python_runtime"],
-        "source_manifest": str(cases_path.resolve()),
+        "source_manifest": _portable(cases_path),
         "source_manifest_sha256": identity_payload["source_sha256"],
         "parser_sha256": identity_payload["parser_sha256"],
         "preparer_sha256": identity_payload["preparer_sha256"],
@@ -402,70 +411,26 @@ def _read_inputs_manifest(inputs_dir: Path) -> dict[str, Any]:
 
 
 def _resolve_input_path(inputs_dir: Path, value: str | Path) -> Path:
-    """Resolve a frozen artifact path, including portable paths inside bundles.
+    """Find a catalog or parser cache of a prepared input.
 
-    Full prepared inputs may refer to source snapshots with repository-relative
-    paths from the source manifest. Prefer bundle-local paths (the sharded form)
-    and fall back to the checked-out repository only when the local artifact is
-    absent. This keeps relocated shards self-contained while allowing the
-    preparation host to build those shards from its source cache.
+    Paths are written relative to the input folder (catalogs/..., inventory_cache/...). A catalog written
+    with an absolute path on another machine is found by the part after the input folder's name.
     """
     raw_value = str(value)
     path = Path(raw_value)
     if path.is_absolute() and path.exists():
         return path.resolve()
     root = inputs_dir.resolve()
-    # Prepared mode inputs and catalogs may have been frozen on a different
-    # operating system. Rebase their known artifact suffixes onto this checkout
-    # without rewriting the frozen files or changing their fingerprints.
-    windows_parts = tuple(part for part in PureWindowsPath(raw_value).parts if part not in {"\\", "/"})
-    normalized_parts = tuple(part for part in path.parts if part not in {"/", "\\"})
-    for parts in (windows_parts, normalized_parts):
-        lowered = tuple(part.lower() for part in parts)
-        input_index = next((i for i, part in enumerate(lowered) if part == root.name.lower()), None)
-        if input_index is not None and input_index + 1 < len(parts):
-            suffix = Path(*parts[input_index + 1:])
-            rebased = (root / suffix).resolve()
-            if rebased.exists():
-                return rebased
-        snapshot_index = next((i for i, part in enumerate(lowered) if part == "rq3-snapshots"), None)
-        if snapshot_index is not None and snapshot_index + 1 < len(parts):
-            from pyshare.core.config import settings
-
-            snapshot_root = Path(settings.pyshare_snapshot_root).expanduser().resolve()
-            rebased = (snapshot_root / Path(*parts[snapshot_index + 1:])).resolve()
-            try:
-                rebased.relative_to(snapshot_root)
-            except ValueError:
-                continue
-            if rebased.exists():
-                return rebased
-        vf_index = next((i for i in range(len(lowered) - 1) if lowered[i:i + 2] == ("experiments", "vf")), None)
-        if vf_index is not None:
-            repository_root = Path(__file__).resolve().parents[3]
-            rebased = (repository_root / Path(*parts[vf_index:])).resolve()
-            try:
-                rebased.relative_to(repository_root)
-            except ValueError:
-                continue
-            if rebased.exists():
-                return rebased
+    parts = tuple(part for part in PureWindowsPath(raw_value).parts if part not in {"\\", "/"})
+    lowered = [part.lower() for part in parts]
+    if root.name.lower() in lowered:
+        index = lowered.index(root.name.lower())
+        return (root / Path(*parts[index + 1:])).resolve()
     resolved = (root / path).resolve()
     try:
         resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(f"relative artifact path escapes the prepared bundle: {value}") from exc
-    if resolved.exists():
-        return resolved
-
-    repository_root = Path(__file__).resolve().parents[3]
-    repository_path = (repository_root / path).resolve()
-    try:
-        repository_path.relative_to(repository_root)
-    except ValueError:
-        return resolved
-    if repository_path.exists():
-        return repository_path
     return resolved
 
 
@@ -690,7 +655,7 @@ def run_vf_mode(
             provider_usage = None
             try:
                 local_input = dict(input_row)
-                local_input["source_path"] = str(_resolve_input_path(inputs_dir, str(input_row.get("source_path") or "")))
+                local_input["source_path"] = str(resolve_source_path(str(input_row.get("source_path") or "")))
                 case = parse_case(local_input).localizer_input
                 protocol: dict[str, Any] = {}
                 if mode.startswith("P_DUAL"):

@@ -154,119 +154,119 @@ def sealed_steps(export: Export, work: Path) -> None:
             sealed = json.loads(manifest.read_text(encoding="utf-8"))
             sealed["inputs"] = {key: value for key, value in sealed["inputs"].items() if key not in LIBRARY_DRAFT_INPUTS}
             export.json(f"{folder}/manifest.json", sealed, manifest,
-                        "Manifest đã khóa, có hash của đầu ra gốc (không kèm tệp nhãn đầu vào)", **COMPACT)
+                        "Sealed manifest with the hashes of the original outputs (input label file not included)", **COMPACT)
             report = work / stage / "report.json"
             summary = json.loads(report.read_text(encoding="utf-8"))
             export.json(f"{folder}/report.json", {LIBRARY_REPORT[key]: summary[key] for key in LIBRARY_REPORT},
-                        report, "Số liệu tổng hợp của bước", **COMPACT)
+                        report, "Summary counts of the step", **COMPACT)
             continue
-        export.copy(f"{folder}/manifest.json", manifest, "Manifest đã khóa, có hash của đầu ra gốc")
+        export.copy(f"{folder}/manifest.json", manifest, "Sealed manifest with the hashes of the original outputs")
         for name in ("report.json", "collection-summary.json"):
             report = work / stage / name
             if report.exists() and stage == "downstream":
                 export.json(f"{folder}/{name}", renamed(json.loads(report.read_text(encoding="utf-8")),
                                                         {"library_review": "library_label"}),
-                            report, "Số liệu tổng hợp của bước", **COMPACT)
+                            report, "Summary counts of the step", **COMPACT)
             elif report.exists():
-                export.copy(f"{folder}/{name}", report, "Số liệu tổng hợp của bước")
+                export.copy(f"{folder}/{name}", report, "Summary counts of the step")
 
     def plain(name, source, note, drop=()):
         export.table(name, jsonl(work / source), [work / source], note, drop)
 
-    plain("01_cves/cve_package_scope.csv", "cves/cve_scope.jsonl", "Cặp CVE–package và trạng thái advisory",
+    plain("01_cves/cve_package_scope.csv", "cves/cve_scope.jsonl", "CVE-package pairs and advisory status",
           ("cve_record", "claims"))
-    plain("01_cves/vf_candidates.csv", "cves/vf_candidates.jsonl", "Hàm lỗi ứng viên từ seed")
+    plain("01_cves/vf_candidates.csv", "cves/vf_candidates.jsonl", "Candidate vulnerable functions from the seed")
     source = work / "cves/affected_releases.jsonl"
     export.table("01_cves/affected_versions.csv", affected_versions(source), [source],
-                 "Phiên bản bị ảnh hưởng, gộp theo cặp CVE–package")
-    plain("02_cve_sample/frame.csv", "cve_sample/frame.jsonl", "Mọi cặp CVE–package và lý do giữ hoặc loại")
-    plain("02_cve_sample/weakness.csv", "cve_sample/weakness.jsonl", "Nhóm CWE và mức nghiêm trọng")
-    plain("02_cve_sample/package_types.csv", "cve_sample/package_types.jsonl", "Loại package",
+                 "Affected releases, grouped by CVE-package pair")
+    plain("02_cve_sample/frame.csv", "cve_sample/frame.jsonl", "Every CVE-package pair and why it was kept or dropped")
+    plain("02_cve_sample/weakness.csv", "cve_sample/weakness.jsonl", "CWE groups and severity")
+    plain("02_cve_sample/package_types.csv", "cve_sample/package_types.jsonl", "Package types",
           ("metadata_capture",))
-    plain("03a_search/queries.csv", "search/queries.jsonl", "Lượt tìm GitHub theo package và loại tệp", ("receipt",))
-    plain("03b_repos/repositories.csv", "repos/repositories.jsonl", "Mọi repo và lý do giữ hoặc loại")
-    plain("03b_sbom/screening.csv", "sbom/sbom_screening.jsonl", "Kết quả sàng SBOM theo repo", ("receipt",))
-    plain("03b_sbom/matches.csv", "sbom/matches.jsonl", "Kết quả khớp SBOM theo CVE và repo")
-    plain("03c_lockfiles/repo_screening.csv", "lockfiles/repo_screening.jsonl", "Kết quả kiểm lockfile theo repo",
+    plain("03a_search/queries.csv", "search/queries.jsonl", "GitHub searches by package and file type", ("receipt",))
+    plain("03b_repos/repositories.csv", "repos/repositories.jsonl", "Every repository and why it was kept or dropped")
+    plain("03b_sbom/screening.csv", "sbom/sbom_screening.jsonl", "SBOM screen per repository", ("receipt",))
+    plain("03b_sbom/matches.csv", "sbom/matches.jsonl", "SBOM matches per CVE and repository")
+    plain("03c_lockfiles/repo_screening.csv", "lockfiles/repo_screening.jsonl", "Lockfile check per repository",
           ("tree",))
-    plain("03c_lockfiles/pairs.csv", "lockfiles/pairs.jsonl", "Cặp CVE–repo và lý do giữ hoặc loại")
-    plain("03c_lockfiles/selection.csv", "lockfiles/selection.jsonl", "Repo đạt, theo thứ tự chọn")
-    plain("04.1a_screen/repo_screening.csv", "screen/repo_screening.jsonl", "Kết quả sàng mã nguồn",
+    plain("03c_lockfiles/pairs.csv", "lockfiles/pairs.jsonl", "CVE-repository pairs and why each was kept or dropped")
+    plain("03c_lockfiles/selection.csv", "lockfiles/selection.jsonl", "Accepted repositories, in selection order")
+    plain("04.1a_screen/repo_screening.csv", "screen/repo_screening.jsonl", "Source screen",
           ("commit_capture", "source_archive", "source_capture"))
     source = work / "library/labels.jsonl"
     export.table("04.1b_library/labels.csv",
                  ({key: value for key, value in row.items() if key not in LIBRARY_DRAFT} | {"note": row["note"] or row["agent_note"]}
-                  for row in jsonl(source)), [source], "Nhãn thư viện hay ứng dụng")
+                  for row in jsonl(source)), [source], "Library or application labels")
     source = work / "downstream/projects.jsonl"
     export.table("04.1c_cohort/projects.csv", (renamed(row, {"library_review": "library_label"}) for row in jsonl(source)),
-                 [source], "Repo trong tập nghiên cứu", ("source_archive", "source_capture"))
-    plain("04.1c_cohort/pairs.csv", "downstream/pairs.jsonl", "Cặp CVE–repo trong tập nghiên cứu")
+                 [source], "Repositories of the cohort", ("source_archive", "source_capture"))
+    plain("04.1c_cohort/pairs.csv", "downstream/pairs.jsonl", "CVE-repository pairs of the cohort")
 
     source = work / "pins/projects.jsonl"
     rows = list(jsonl(source))
     export.table("04.2_pins/projects.csv",
                  (counted(row, "packages", "pair_checks") for row in rows),
-                 [source], "Nguồn pin, Python và số package theo repo")
-    export.table("04.2_pins/pair_checks.csv", nested(rows, "pair_checks"), [source], "Cặp CVE–repo sau khi xét môi trường")
+                 [source], "Pin source, Python and package count per repository")
+    export.table("04.2_pins/pair_checks.csv", nested(rows, "pair_checks"), [source], "CVE-repository pairs after the environment check")
 
     source = work / "install/projects.jsonl"
     rows = list(jsonl(source))
     export.table("04.3_install/projects.csv",
                  (counted(row, "missing", "pair_checks") for row in rows),
-                 [source], "Kết quả cài và chi phí theo repo")
-    export.table("04.3_install/pair_checks.csv", nested(rows, "pair_checks"), [source], "Package lỗi đã cài hay chưa")
-    export.table("04.3_install/missing_packages.csv", nested(rows, "missing"), [source], "Package cài thiếu và lý do")
+                 [source], "Install outcome and cost per repository")
+    export.table("04.3_install/pair_checks.csv", nested(rows, "pair_checks"), [source], "Whether the vulnerable package is installed")
+    export.table("04.3_install/missing_packages.csv", nested(rows, "missing"), [source], "Missing packages and why")
 
-    plain("04.4_profiles/projects.csv", "profiles/profile_audit.jsonl", "Trạng thái scope theo repo")
+    plain("04.4_profiles/projects.csv", "profiles/profile_audit.jsonl", "Scope status per repository")
     source = work / "profiles/runtime_profiles.jsonl"
     rows = list(jsonl(source))
-    export.table("04.4_profiles/packages.csv", nested(rows, "packages"), [source], "Package trong từng môi trường",
+    export.table("04.4_profiles/packages.csv", nested(rows, "packages"), [source], "Packages of each environment",
                  ("artifact", "index_receipt", "wheel"))
     export.table("04.4_profiles/entry_points.csv", nested(rows, "entry_points", "entry_point"), [source],
-                 "Điểm vào theo repo")
+                 "Entry points per repository")
 
 
 def sca(export: Export) -> None:
     four, coverage, frame = paths.SCA_FOUR, paths.SCA_COVERAGE, paths.SCA / "scans/cve_to_vf"
-    export.copy("04.5_sca/four_tools_projects.csv", four / "projects.csv", "Bốn công cụ SCA theo repo (v15)",
+    export.copy("04.5_sca/four_tools_projects.csv", four / "projects.csv", "Four SCA tools per repository (376 repositories)",
                 sum(1 for _ in csv.DictReader((four / "projects.csv").open(encoding="utf-8-sig"))))
-    export.copy("04.5_sca/four_tools_summary.json", four / "summary.json", "Tổng hợp bốn công cụ (v15)")
-    export.copy("04.5_sca/coverage_projects.csv", coverage / "projects.csv", "Độ phủ trên cùng đầu vào (v15)",
+    export.copy("04.5_sca/four_tools_summary.json", four / "summary.json", "Four SCA tools, summary")
+    export.copy("04.5_sca/coverage_projects.csv", coverage / "projects.csv", "Coverage on the same inputs (376 repositories)",
                 sum(1 for _ in csv.DictReader((coverage / "projects.csv").open(encoding="utf-8-sig"))))
-    export.copy("04.5_sca/coverage_summary.json", coverage / "summary.json", "Tổng hợp độ phủ (v15)")
+    export.copy("04.5_sca/coverage_summary.json", coverage / "summary.json", "Coverage, summary")
     summary = json.loads((frame / "summary.json").read_text(encoding="utf-8"))
     summary["query_statuses"] = {READY if is_ready(key) else key: count for key, count in summary["query_statuses"].items()}
     export.json("04.5_sca/cve_to_vf_summary.json", summary, frame / "summary.json",
-                "Công cụ SCA khớp được query nào (v15)", indent=2)
+                "Which SCA tool matches each query", indent=2)
 
 
 def calibration(export: Export) -> None:
     folder = paths.CALIBRATION
-    export.copy("05_calibration/limits.json", folder / "limits.json", "Giới hạn của lần chạy thử (v14)")
+    export.copy("05_calibration/limits.json", folder / "limits.json", "Limits of the calibration trial")
     export.table("05_calibration/trials.csv",
                  ({key: len(value) if key == "matched_entry_points" else value for key, value in row.items()}
                   for row in jsonl(folder / "trials.jsonl")),
-                 [folder / "trials.jsonl"], "Phép đo thử trên repo phát triển (v14)")
+                 [folder / "trials.jsonl"], "Trial measurements on the development repositories")
 
 
 def vulnerable_functions(export: Export, labels: Path) -> None:
     folder = paths.VF_LABELS
     export.table("06_vf/vf_labels.csv", read_label_sheet(paths.VF_LABEL_SHEET), [folder],
-                 "Hàm lỗi theo CVE và phiên bản đã cài", CHECKS)
+                 "Vulnerable functions per CVE and installed release", CHECKS)
     bindings = folder / "provisional/vf-bindings.jsonl"
     export.lines("06_vf/vf_bindings.jsonl",
                  ({key: value for key, value in row.items() if key not in {"reviewer", "evidence"}} for row in jsonl(bindings)),
-                 [bindings], "Hàm lỗi đã dùng để tạo query")
+                 [bindings], "Vulnerable functions used to build the queries")
     frozen = labels / "queries-frozen"
     export.table("06_queries/queries.csv",
                  ({**ready_query(row), "entry_points": len(row["entry_points"])} for row in jsonl(frozen / "queries.jsonl")),
-                 [frozen / "queries.jsonl"], "Mọi query và trạng thái (cột entry_points là số lượng)")
-    export.table("06_queries/sample.csv", jsonl(frozen / "sample.jsonl"), [frozen / "sample.jsonl"], "Mẫu 97 query")
+                 [frozen / "queries.jsonl"], "Every query and its status (entry_points is a count)")
+    export.table("06_queries/sample.csv", jsonl(frozen / "sample.jsonl"), [frozen / "sample.jsonl"], "Pilot sample of 97 queries")
 
 
 def path_labels(export: Export, labels: Path) -> None:
     export.table("07_path_labels/path_labels.csv", read_label_sheet(paths.PATH_LABEL_SHEET), [labels],
-                 "Nhãn đường gọi của từng query", CHECKS)
+                 "Path label of every query", CHECKS)
     folders = sorted((labels / "queries").iterdir())
     keys = ("query_id", "repo", "repo_id", "commit_sha", "cve_id", "distribution", "version", "artifact_sha256")
 
@@ -278,7 +278,7 @@ def path_labels(export: Export, labels: Path) -> None:
             yield decision | {key: record[key] for key in keys}
 
     export.lines("07_path_labels/decisions.jsonl", decisions(), [labels / "queries"],
-                 "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do")
+                 "Full decisions: path, every edge, frontier, reason")
 
 
 def readme(export: Export, work: Path) -> None:
@@ -286,19 +286,19 @@ def readme(export: Export, work: Path) -> None:
     for row in export.index:
         groups[row["file"].split("/")[0]].append(row)
     text = [
-        f"# Đầu ra từng bước của pipeline, `{RUN}`", "",
-        "Tạo bằng `python -m benchmark.export_outputs`. "
-        "Nguồn và SHA-256 của từng file nằm trong `index.json`.", "",
-        "Bước 1 đến 4.4 lấy từ workspace đã khóa; bước 6 và 7 từ data/benchmark/vf_labels và path_labels. "
-        "Bước 4.5 (quét SCA) chạy trên cùng các repo ở đợt đo trước, bước 5 là lần chạy thử trên 5 repo phát triển. "
-        "Kết quả đánh giá nằm ở data/evaluation, không ở đây.", "",
-        "Không xuất: dữ liệu thô (wheel, mã nguồn repo, phản hồi API) và từng kết quả tìm GitHub; "
-        "chúng vẫn nằm trong workspace.", "",
-        "| File | Số dòng | Nội dung |", "|---|---:|---|",
+        f"# Outputs of every pipeline step, `{RUN}`", "",
+        "Made by `python -m benchmark.export_outputs`. "
+        "The source and SHA-256 of every file are in `index.json`.", "",
+        "Steps 1 to 4.4 come from the sealed workspace; steps 6 and 7 from data/benchmark/vf_labels and path_labels. "
+        "Step 4.5 (SCA scans) ran once on the 376 repositories of the cohort; step 5 is the trial on five development repositories. "
+        "The evaluation results are in data/evaluation, not here.", "",
+        "Not exported: raw data (wheels, repository sources, API responses) and each GitHub search result; "
+        "they stay in the workspace.", "",
+        "| File | Rows | Content |", "|---|---:|---|",
     ]
     for rows in groups.values():
         for row in rows:
-            count = f"{row['rows']:,}".replace(",", ".") if row["rows"] is not None else ""
+            count = f"{row['rows']:,}" if row["rows"] is not None else ""
             text.append(f"| [{row['file']}]({row['file']}) | {count} | {row['note']} |")
     (export.out / "README.md").write_text("\n".join(text) + "\n", encoding="utf-8", newline="\n")
     (export.out / "index.json").write_text(

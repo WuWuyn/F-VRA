@@ -19,7 +19,6 @@ from pyshare.core.config import settings
 from pyshare.evaluation.vf_experiment import prepare_vf_inputs
 from pyshare.evaluation.vf_sharding import (
     create_vf_index_shards,
-    merge_vf_machine_shards,
     run_vf_index_shard,
 )
 from pyshare.evaluation.vf_localize import audit_vf_benchmark, freeze_vf_benchmark
@@ -112,22 +111,3 @@ def vf_run_index_shard(
     typer.echo(json.dumps(summary, indent=2))
     if any(mode.get("failed", 0) for mode in summary.get("modes", {}).values()):
         raise typer.Exit(2)
-
-
-@app.command("vf-merge")
-def vf_merge(
-    inputs_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    shard_run_dir: list[Path] = typer.Option(..., "--shard-run-dir", exists=True, file_okay=False, dir_okay=True),
-    output_root: Path = typer.Option(DEFAULT_VF_RESULTS),
-    run_id: str = typer.Option(..., help="Must match the --run-id used on every machine"),
-) -> None:
-    """Validate and merge machine results, then generate central ORACLE control."""
-    if run_id in {".", ".."} or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-" for ch in run_id) or len(run_id) > 100:
-        raise typer.BadParameter("run_id may contain only letters, digits, dot, underscore, and hyphen")
-    try:
-        summary = merge_vf_machine_shards(inputs_dir, shard_run_dir, output_root / run_id)
-    except (ValueError, FileNotFoundError, FileExistsError, OSError) as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    typer.echo(json.dumps(summary, indent=2))
-
-

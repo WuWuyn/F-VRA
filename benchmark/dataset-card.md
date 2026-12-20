@@ -1,21 +1,27 @@
-# PyShare CVE reachability dataset v16
+# pyshare-reachability-v16: function-level CVE reachability in Python applications
 
-1.270 query trên 358 ứng dụng Python và 285 CVE. Mỗi query hỏi ứng dụng có đường gọi tới hàm chứa lỗi trong đúng phiên bản thư viện đã cài hay không.
+1,270 queries on 358 Python applications and 285 CVEs. Each query asks whether the application has a call
+path to a vulnerable function of the release of the package it installs.
 
-Mỗi đường đi trong nhãn `REACHABLE` đã được chương trình kiểm lại: nó bắt đầu ở một điểm vào, kết thúc ở hàm lỗi, và từng lời gọi có ở đúng dòng trong mã.
+Every path behind a `REACHABLE` label was checked by a program: it starts at an entry point, ends at the
+vulnerable function, and every call is found on the stated line of the code.
 
-| Nhãn | Nghĩa | Số query |
+| Label | Meaning | Queries |
 |---|---|---:|
-| `REACHABLE` | Có ít nhất một đường gọi từ điểm vào tới hàm lỗi | 480 |
-| `UNREACHABLE_IN_SCOPE` | Đã xét mọi hàm lỗi, không có đường trong mã của môi trường | 790 |
+| `REACHABLE` | At least one call path leads from an entry point to a vulnerable function | 480 |
+| `UNREACHABLE_IN_SCOPE` | Every vulnerable function was examined; the code of the environment has no path | 790 |
 
-31 query khác đã bị loại và được ghi lại trong `excluded_queries.csv` kèm lý do. Trong đó có 2 query đi qua mã Python 2 (`OUT_OF_SCOPE_PYTHON2`). Đừng tính chúng vào benchmark.
+Step 6 built 1,301 queries. 29 of them could not be asked (no vulnerable function bound to the installed
+release, no entry point, or the release does not hold the vulnerable code), and 2 more were dropped after
+labelling because every call chain runs through Python 2 files (`OUT_OF_SCOPE_PYTHON2`). The 31 are listed
+with their reason in `excluded_queries.csv` and are not part of the benchmark. Analyzers and SCA scanners
+were run on the 1,272 queries that could be asked; results count only the 1,270 labelled ones.
 
-Nhãn chỉ nói về cấu trúc mã. Nó không cho biết lỗi có khai thác được hay không.
+A label describes the structure of the code. It does not say whether the flaw can be exploited.
 
-## Bắt đầu
+## Getting started
 
-Mở `queries.csv`: mỗi dòng là một query kèm nhãn. Mọi bảng CSV và tệp JSONL dùng mã UTF-8.
+Open `queries.csv`: one query per row, with its label. Every CSV and JSONL file is UTF-8.
 
 ```python
 import pandas as pd
@@ -23,66 +29,74 @@ import pandas as pd
 queries = pd.read_csv("queries.csv", dtype={"repo_id": str})
 print(queries.groupby("dependency_type")["label"].value_counts())
 
-# Chỉ các đường nằm trọn trong phần truy ngược từ hàm lỗi
+# Only paths that stay inside the backward slice of the vulnerable package
 inside = queries[(queries["label"] != "REACHABLE") | (queries["path_in_slice"] == True)]
 ```
 
-Nối bảng bằng `query_id` (query và nhãn), `repo_id` (repo, điểm vào, thư viện), hoặc `cve_id` + `package` + `artifact_sha256` (hàm lỗi).
+Join tables on `query_id` (queries and labels), `repo_id` (repositories, entry points, packages) or
+`cve_id` + `package` + `artifact_sha256` (vulnerable functions).
 
-## Các cột của `queries.csv`
+## Columns of `queries.csv`
 
-| Cột | Nghĩa |
+| Column | Meaning |
 |---|---|
-| `query_id` | Mã của query |
-| `repo`, `repo_id`, `commit_sha` | Ứng dụng và commit đã xét |
-| `cve_id`, `package`, `version` | CVE, thư viện có lỗi và phiên bản đã cài |
-| `artifact_sha256` | Mã băm tệp phát hành trên PyPI |
-| `label` | Nhãn |
-| `dependency_type`, `dependency_depth` | Trực tiếp hay gián tiếp, và số tầng (trống là không rõ) |
-| `severity`, `weakness_group`, `cwes` | Mức nghiêm trọng và loại điểm yếu |
-| `vf_count`, `entry_points` | Số hàm lỗi và số điểm vào phải xét |
-| `target_vf` | Hàm lỗi mà đường gọi tới |
-| `path_calls`, `implicit_calls` | Số lời gọi trên đường, và số bước do framework hoặc callback gọi hộ |
-| `path_in_slice` | Đường có nằm trọn trong ứng dụng, thư viện có lỗi và các thư viện phụ thuộc vào nó hay không |
-| `vf_mapping` | Hàm lỗi được xác nhận (`CONFIRMED`), ánh xạ lại (`REMAPPED`) hay còn nghi ngờ (`UNSURE`) trong phiên bản này |
-| `vf_concern` | Advisory còn nhắc hàm lỗi khác ngoài danh sách |
-| `near_miss` | Nhãn âm nhưng có đường đầy đủ bắt đầu ở nơi luật không coi là điểm vào |
-| `outside_scope_note` | Có ghi chú về mã không có trong môi trường |
-| `environment_incomplete` | Ứng dụng thiếu ít nhất một thư viện khi cài |
-| `path_collision_scope` | Ứng dụng có hai thư viện ghi cùng một tệp với nội dung khác nhau |
+| `query_id` | Query identifier |
+| `repo`, `repo_id`, `commit_sha` | Application and the commit analysed |
+| `cve_id`, `package`, `version` | CVE, vulnerable package and installed release |
+| `artifact_sha256` | SHA-256 of the release file on PyPI |
+| `label` | Label |
+| `dependency_type`, `dependency_depth` | Direct or transitive, and the number of levels (empty when unknown) |
+| `severity`, `weakness_group`, `cwes` | Severity and weakness type |
+| `vf_count`, `entry_points` | Number of vulnerable functions and of entry points to examine |
+| `target_vf` | The vulnerable function the path reaches |
+| `path_calls`, `implicit_calls` | Calls on the path, and the steps a framework or callback makes on the application's behalf |
+| `path_in_slice` | Whether the path stays within the application, the vulnerable package and the packages that depend on it |
+| `vf_mapping` | Whether the vulnerable function is confirmed (`CONFIRMED`), remapped (`REMAPPED`) or uncertain (`UNSURE`) in this release |
+| `vf_concern` | The advisory names a function beyond the listed ones |
+| `near_miss` | Negative label, but a complete path starts where the policy does not count an entry point |
+| `outside_scope_note` | A note about code not in the environment |
+| `environment_incomplete` | At least one package of the application failed to install |
+| `path_collision_scope` | Two packages of the application write the same file with different content |
 
-Các cột từ `target_vf` đến `path_in_slice` trống khi nhãn không phải `REACHABLE`.
+The columns from `target_vf` to `path_in_slice` are empty unless the label is `REACHABLE`.
 
-## Các trường của `labels.jsonl`
+## Fields of `labels.jsonl`
 
-| Trường | Nghĩa |
+| Field | Meaning |
 |---|---|
-| `path` | Chuỗi hàm từ điểm vào tới hàm lỗi |
-| `edges` | Từng lời gọi: tệp, dòng, `call` hoặc `implicit`, và giải thích. `app/` là mã ứng dụng, `site/` là thư viện |
-| `target_vf_id`, `covered_vf_ids` | Hàm lỗi tới được, hoặc các hàm lỗi đã xét hết |
-| `frontier`, `frontier_complete` | Với nhãn âm: từng nhánh dừng ở đâu và vì sao |
-| `reason` | Giải thích nhãn (tiếng Anh) |
-| `if_entry`, `vf_concern`, `outside_scope_note` | Ghi chú thêm, nếu có |
+| `path` | The chain of functions from the entry point to the vulnerable function |
+| `edges` | Every call: file, line, `call` or `implicit`, and an explanation. `app/` is application code, `site/` a package |
+| `target_vf_id`, `covered_vf_ids` | The vulnerable function reached, or every vulnerable function examined |
+| `frontier`, `frontier_complete` | For a negative label: where each branch stops and why |
+| `reason` | Why the label holds |
+| `if_entry`, `vf_concern`, `outside_scope_note` | Further notes, when present |
 
-## Các tệp khác
+## Other files
 
-| Tệp | Nội dung |
+| File | Content |
 |---|---|
-| `queries.jsonl` | Vị trí từng hàm lỗi: tệp, dòng, mã băm thân hàm |
-| `vulnerable_functions.csv` | Hàm lỗi theo CVE và phiên bản, kèm ghi chú (`decision`, `note`) |
-| `cves.csv`, `repositories.csv` | Thông tin CVE và ứng dụng |
-| `entry_points.csv` | Điểm vào của từng ứng dụng |
-| `environment_packages.csv` | Thư viện đã cài; `in_slice` đánh dấu phần truy ngược của ứng dụng |
-| `excluded_queries.csv` | Query bị loại: bước loại, mã lý do, và nhãn cùng lý do nếu đã gán nhãn |
-| `missing_packages.csv` | Thư viện không cài được và lý do |
-| `statistics.json` | Thống kê |
-| `guidelines/entry-points.md` | Luật tìm điểm vào |
-| `protocol.json` | Tham số của quy trình |
-| `SHA256SUMS` | Mã băm từng tệp |
+| `queries.jsonl` | Location of every vulnerable function: file, line, SHA-256 of the function body |
+| `vulnerable_functions.csv` | Vulnerable functions per CVE and release, with `decision` and `note` |
+| `cves.csv`, `repositories.csv` | CVEs and applications |
+| `entry_points.csv` | Entry points of each application |
+| `environment_packages.csv` | Installed packages; `in_slice` marks the backward slice of the application |
+| `excluded_queries.csv` | Excluded queries: the step, the reason code, and the label with its reason when one was given |
+| `missing_packages.csv` | Packages that could not be installed, and why |
+| `statistics.json` | Counts |
+| `guidelines/entry-points.md` | The entry-point policy |
+| `protocol.json` | Every setting of the capture |
+| `SHA256SUMS` | SHA-256 of every file |
 
-## Lưu ý khi dùng
+## Notes on use
 
-- Các query cùng repo không độc lập. Hãy tính khoảng tin cậy bằng cách lấy mẫu lại theo `repo_id`.
-- Nhãn xét trên toàn bộ thư viện đã cài. 90 trong 480 đường đi ra ngoài phần truy ngược, nên hãy báo cáo riêng `path_in_slice` nếu công cụ chỉ chạy trên phần đó.
-- Gói không chứa mã nguồn ứng dụng và tệp cài của thư viện. Dùng `commit_sha`, `url` và mã băm để tải lại từ nơi phát hành. Giấy phép của từng ứng dụng nằm trong `repositories.csv`.
-- Một số ứng dụng có thể vẫn dùng phiên bản có lỗi. Hãy cân nhắc điều này trước khi công bố rộng rãi.
+- Queries of the same application are not independent: compute confidence intervals by resampling `repo_id`.
+- Labels consider every installed package. 90 of the 480 paths leave the backward slice, so report
+  `path_in_slice` separately for a tool that only analyses the slice.
+- The release holds neither application sources nor package files. Fetch them again from `commit_sha`,
+  `url` and the SHA-256 values. The licence of each application is in `repositories.csv`.
+- Some applications may still run a vulnerable release; weigh this before wide publication.
+
+## Licence
+
+The dataset is released under CC BY 4.0. Advisory text and function names come from public advisories
+and the analysed open-source projects, under their own terms.

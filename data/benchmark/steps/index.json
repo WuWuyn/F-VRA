@@ -4,7 +4,7 @@
   "rows": null,
   "bytes": 52845,
   "sha256": "2087792d0c6b01e7e93bc9a534f653d6fb85d3ed42c6a2ada631a8b5d101bbb1",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/cves/manifest.json"
   ]
@@ -14,7 +14,7 @@
   "rows": null,
   "bytes": 278,
   "sha256": "e214bff86474c6855d64a02437d9a3d33505633b7741ed7659e995a25ea6e09e",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/cves/collection-summary.json"
   ]
@@ -24,7 +24,7 @@
   "rows": null,
   "bytes": 1015,
   "sha256": "98a5214eeb9f61d1b82f0a3c7ed4b06409a9edd67ee61abf2d17ada8f362236d",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/cve_sample/manifest.json"
   ]
@@ -34,7 +34,7 @@
   "rows": null,
   "bytes": 3671,
   "sha256": "36828d5c35661f5645faac80f3e55b31fd8598bc21d562a93c4783de73e65be4",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/cve_sample/report.json"
   ]
@@ -44,7 +44,7 @@
   "rows": null,
   "bytes": 853,
   "sha256": "18429c42b1d093bf39d9edc7e1b97ed4b5af192e5b4079a22994d063e4e85a71",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/search/manifest.json"
   ]
@@ -54,7 +54,7 @@
   "rows": null,
   "bytes": 390,
   "sha256": "1462c93dcf773fdbecadb31b881701b0ca32db94f1ef9b8b4a1e0d364f59c82a",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/search/report.json"
   ]
@@ -64,7 +64,7 @@
   "rows": null,
   "bytes": 770,
   "sha256": "1cfbfd9defc38e10a07b2cba188667ec6d2f7495a5d72b12480d7b66d6f7cc3a",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/repos/manifest.json"
   ]
@@ -74,7 +74,7 @@
   "rows": null,
   "bytes": 4604,
   "sha256": "68d19191769ab1cd881adb51b7c7a50aeb3ebbe1a61109021c98a1c1fec76ffd",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/repos/report.json"
   ]
@@ -84,7 +84,7 @@
   "rows": null,
   "bytes": 1109,
   "sha256": "736c981386d676834444dc5ae41abb49a9c9639260022bc33772470e57e7b548",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/sbom/manifest.json"
   ]
@@ -94,7 +94,7 @@
   "rows": null,
   "bytes": 1305,
   "sha256": "289032876407f4d8768a932825e442757aa2911949d70a318f839a30df823adc",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/sbom/report.json"
   ]
@@ -104,7 +104,7 @@
   "rows": null,
   "bytes": 1369,
   "sha256": "9ba049997f34212aecc63890a4ea4dd9b59ef1b69fc7bb2bf176e5792fa22db9",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/lockfiles/manifest.json"
   ]
@@ -114,7 +114,7 @@
   "rows": null,
   "bytes": 2382,
   "sha256": "a1b8641bfead5df2d43ce25229a469ae1fbcc7c47c873e2f9264275471dbd400",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/lockfiles/report.json"
   ]
@@ -124,7 +124,7 @@
   "rows": null,
   "bytes": 906,
   "sha256": "a7c18d48263d37d6d7f91ba0d91f27aa9e1e60667948b32d7ecc75f855b927fe",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/screen/manifest.json"
   ]
@@ -134,7 +134,7 @@
   "rows": null,
   "bytes": 2072,
   "sha256": "2a6dfa24255ae98bc49ec1b7eb6192f843603bc6a348d7c4cc49698e12878124",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/screen/report.json"
   ]
@@ -144,7 +144,7 @@
   "rows": null,
   "bytes": 620,
   "sha256": "f0ccc6d6a853353d55e725d7fa004d94edc725c21d3f316606a071c1f172ba90",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc (không kèm tệp nhãn đầu vào)",
+  "note": "Sealed manifest with the hashes of the original outputs (input label file not included)",
   "sources": [
    "data/benchmark/workspace/library/manifest.json"
   ]
@@ -154,7 +154,7 @@
   "rows": null,
   "bytes": 241,
   "sha256": "5b0d02dd55b45956d0cb6dcdcc382133e616910522e36446b658c13deb8a46f6",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/library/report.json"
   ]
@@ -164,7 +164,7 @@
   "rows": null,
   "bytes": 1118,
   "sha256": "51ca3e7738a4d80ece43affe023a7d256802f13a5c0e84b0584d00f67767f7ae",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/downstream/manifest.json"
   ]
@@ -174,7 +174,7 @@
   "rows": null,
   "bytes": 7514,
   "sha256": "2623a85503e09f76c83ebdc2819cbf16f9e27f10e8eaddb0c1cf60da63f82efa",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/downstream/report.json"
   ]
@@ -184,7 +184,7 @@
   "rows": null,
   "bytes": 735,
   "sha256": "522b5659bc6c3d26d564b43bd48e5e1700e56387025ddfb1e784b41bbdab6519",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/pins/manifest.json"
   ]
@@ -194,7 +194,7 @@
   "rows": null,
   "bytes": 951,
   "sha256": "7629a3aa50fa112c1a534a75a7131afbede301900b0d96d8f79a7736a08fd4e1",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/pins/report.json"
   ]
@@ -204,7 +204,7 @@
   "rows": null,
   "bytes": 613,
   "sha256": "f8c72f0f97503e195058345cbbc1d540d3f0c334ab8ab3711acf32c0c2d72730",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/install/manifest.json"
   ]
@@ -214,7 +214,7 @@
   "rows": null,
   "bytes": 11533,
   "sha256": "fdbf6c6b0ea5d428a00193ce42b6922d0836d0c821909906e2b566b518602081",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/install/report.json"
   ]
@@ -224,7 +224,7 @@
   "rows": null,
   "bytes": 1037,
   "sha256": "c09c0395d951eaa427ef6dd45729aa80e8779cb283ee32610e15ce7c2be97bab",
-  "note": "Manifest đã khóa, có hash của đầu ra gốc",
+  "note": "Sealed manifest with the hashes of the original outputs",
   "sources": [
    "data/benchmark/workspace/profiles/manifest.json"
   ]
@@ -234,7 +234,7 @@
   "rows": null,
   "bytes": 365,
   "sha256": "4ca038395099c9637277cdf9471f591b66fba1d312c89c18ec6cff66064ac5a4",
-  "note": "Số liệu tổng hợp của bước",
+  "note": "Summary counts of the step",
   "sources": [
    "data/benchmark/workspace/profiles/report.json"
   ]
@@ -244,7 +244,7 @@
   "rows": 1629,
   "bytes": 311754,
   "sha256": "4ab3f7f036fafde744604b4d8411c4405c55aba9ca5a5176b61420ecfa7e7572",
-  "note": "Cặp CVE–package và trạng thái advisory",
+  "note": "CVE-package pairs and advisory status",
   "sources": [
    "data/benchmark/workspace/cves/cve_scope.jsonl"
   ]
@@ -254,7 +254,7 @@
   "rows": 2704,
   "bytes": 868766,
   "sha256": "efe3662a18e6cc5002b1e8fe466487357ec6eca43bb1903aa80383f15ff8cd7f",
-  "note": "Hàm lỗi ứng viên từ seed",
+  "note": "Candidate vulnerable functions from the seed",
   "sources": [
    "data/benchmark/workspace/cves/vf_candidates.jsonl"
   ]
@@ -264,7 +264,7 @@
   "rows": 1510,
   "bytes": 1335388,
   "sha256": "cb9dc4050e4f979fad314f387cbcb98c4ffa9d964164f4cdc2335e4b74cf04bd",
-  "note": "Phiên bản bị ảnh hưởng, gộp theo cặp CVE–package",
+  "note": "Affected releases, grouped by CVE-package pair",
   "sources": [
    "data/benchmark/workspace/cves/affected_releases.jsonl"
   ]
@@ -274,7 +274,7 @@
   "rows": 1629,
   "bytes": 202177,
   "sha256": "24dffa93f2d4d8e83e5bdde10f81dd08b8b2c3710a4cddd058c6b2bb6dc91ae5",
-  "note": "Mọi cặp CVE–package và lý do giữ hoặc loại",
+  "note": "Every CVE-package pair and why it was kept or dropped",
   "sources": [
    "data/benchmark/workspace/cve_sample/frame.jsonl"
   ]
@@ -284,7 +284,7 @@
   "rows": 1503,
   "bytes": 350889,
   "sha256": "5ab09c0efc30dd8a8eb0e7abbfd96faaff532953111c9864d9339ec002c2570b",
-  "note": "Nhóm CWE và mức nghiêm trọng",
+  "note": "CWE groups and severity",
   "sources": [
    "data/benchmark/workspace/cve_sample/weakness.jsonl"
   ]
@@ -294,7 +294,7 @@
   "rows": 366,
   "bytes": 192430,
   "sha256": "fa0da59f8a798d532ecd81060141f29f73ce1f95990a6408a5e7c2eb218f0308",
-  "note": "Loại package",
+  "note": "Package types",
   "sources": [
    "data/benchmark/workspace/cve_sample/package_types.jsonl"
   ]
@@ -304,7 +304,7 @@
   "rows": 2525,
   "bytes": 295508,
   "sha256": "13eee0c198d32c4150de5d2a968c383aba31ea39232b935dca21723201b48649",
-  "note": "Lượt tìm GitHub theo package và loại tệp",
+  "note": "GitHub searches by package and file type",
   "sources": [
    "data/benchmark/workspace/search/queries.jsonl"
   ]
@@ -314,7 +314,7 @@
   "rows": 62749,
   "bytes": 28090168,
   "sha256": "cfd2265e51819c7488adddc81532991ed2f6527a91998c336facaa17aece87ad",
-  "note": "Mọi repo và lý do giữ hoặc loại",
+  "note": "Every repository and why it was kept or dropped",
   "sources": [
    "data/benchmark/workspace/repos/repositories.jsonl"
   ]
@@ -324,7 +324,7 @@
   "rows": 3546,
   "bytes": 406780,
   "sha256": "c53e7cd1278dbb99900b0afa9358604a2c92667c677c83d1f5e64fa26c525bd9",
-  "note": "Kết quả sàng SBOM theo repo",
+  "note": "SBOM screen per repository",
   "sources": [
    "data/benchmark/workspace/sbom/sbom_screening.jsonl"
   ]
@@ -334,7 +334,7 @@
   "rows": 25216,
   "bytes": 2418031,
   "sha256": "15e2677a8d8574b4dc924325eaac963e42b0d94b845665ef035808ed76b062e1",
-  "note": "Kết quả khớp SBOM theo CVE và repo",
+  "note": "SBOM matches per CVE and repository",
   "sources": [
    "data/benchmark/workspace/sbom/matches.jsonl"
   ]
@@ -344,7 +344,7 @@
   "rows": 1623,
   "bytes": 1542102,
   "sha256": "c667b5f7d05c6821a6dacaa30741bf80e2fd6714f682898e0908f66644aa0c9f",
-  "note": "Kết quả kiểm lockfile theo repo",
+  "note": "Lockfile check per repository",
   "sources": [
    "data/benchmark/workspace/lockfiles/repo_screening.jsonl"
   ]
@@ -354,7 +354,7 @@
   "rows": 15573,
   "bytes": 2275454,
   "sha256": "28ae82c34fb00a1802d3390f57ef6bf670e7d59595821de560d193b004229d8b",
-  "note": "Cặp CVE–repo và lý do giữ hoặc loại",
+  "note": "CVE-repository pairs and why each was kept or dropped",
   "sources": [
    "data/benchmark/workspace/lockfiles/pairs.jsonl"
   ]
@@ -364,7 +364,7 @@
   "rows": 466,
   "bytes": 28484,
   "sha256": "7f4377feba5d3eade807a1e5673425d203cc5369be1ff0eb2eb12c4e1d0b3d47",
-  "note": "Repo đạt, theo thứ tự chọn",
+  "note": "Accepted repositories, in selection order",
   "sources": [
    "data/benchmark/workspace/lockfiles/selection.jsonl"
   ]
@@ -374,7 +374,7 @@
   "rows": 466,
   "bytes": 362870,
   "sha256": "0ec55427e14bece6849433e07d801decfe4f67321334da5ece95538676f04080",
-  "note": "Kết quả sàng mã nguồn",
+  "note": "Source screen",
   "sources": [
    "data/benchmark/workspace/screen/repo_screening.jsonl"
   ]
@@ -384,7 +384,7 @@
   "rows": 76,
   "bytes": 8279,
   "sha256": "006c683fdf0af6100225e577edb4929aa1685561cb1f7063378d7d803f658d4a",
-  "note": "Nhãn thư viện hay ứng dụng",
+  "note": "Library or application labels",
   "sources": [
    "data/benchmark/workspace/library/labels.jsonl"
   ]
@@ -394,7 +394,7 @@
   "rows": 376,
   "bytes": 121046,
   "sha256": "b901a4d5f6c20f69582c2d0484ca1a4dff9b167a7ee6fd487364e3af46df77b7",
-  "note": "Repo trong tập nghiên cứu",
+  "note": "Repositories of the cohort",
   "sources": [
    "data/benchmark/workspace/downstream/projects.jsonl"
   ]
@@ -404,7 +404,7 @@
   "rows": 1368,
   "bytes": 270423,
   "sha256": "11ea3ea285a79ee7640e56946c2416cd6f886b708ccbf592ee47f7d09ef2528f",
-  "note": "Cặp CVE–repo trong tập nghiên cứu",
+  "note": "CVE-repository pairs of the cohort",
   "sources": [
    "data/benchmark/workspace/downstream/pairs.jsonl"
   ]
@@ -414,7 +414,7 @@
   "rows": 376,
   "bytes": 420763,
   "sha256": "ba255a4ae68a9cec8e1b5110cec82dc9fb16fdaa9c41413ec706c5be7b7e9ffe",
-  "note": "Nguồn pin, Python và số package theo repo",
+  "note": "Pin source, Python and package count per repository",
   "sources": [
    "data/benchmark/workspace/pins/projects.jsonl"
   ]
@@ -424,7 +424,7 @@
   "rows": 1368,
   "bytes": 120861,
   "sha256": "1a773c9345e4956e863fad5bc94c71dcbbbcdb7391185187e2213ced0f1c4999",
-  "note": "Cặp CVE–repo sau khi xét môi trường",
+  "note": "CVE-repository pairs after the environment check",
   "sources": [
    "data/benchmark/workspace/pins/projects.jsonl"
   ]
@@ -434,7 +434,7 @@
   "rows": 376,
   "bytes": 376704,
   "sha256": "53469781cc37ff2857210569d78da83b75006afc5f439228e17b8ed76287ca51",
-  "note": "Kết quả cài và chi phí theo repo",
+  "note": "Install outcome and cost per repository",
   "sources": [
    "data/benchmark/workspace/install/projects.jsonl"
   ]
@@ -444,7 +444,7 @@
   "rows": 1368,
   "bytes": 132807,
   "sha256": "63ef2a8e688e3cefba3011f34fb2716b37ddb3002f938c520a9d8eaf0f295c33",
-  "note": "Package lỗi đã cài hay chưa",
+  "note": "Whether the vulnerable package is installed",
   "sources": [
    "data/benchmark/workspace/install/projects.jsonl"
   ]
@@ -454,7 +454,7 @@
   "rows": 522,
   "bytes": 43870,
   "sha256": "b790e18bca2dc274894c389a27618d4913757032c9c9873db40ea44281c0dc6f",
-  "note": "Package cài thiếu và lý do",
+  "note": "Missing packages and why",
   "sources": [
    "data/benchmark/workspace/install/projects.jsonl"
   ]
@@ -464,7 +464,7 @@
   "rows": 376,
   "bytes": 76950,
   "sha256": "a1bbeade893913dcf1ec300ebff76247e7167194f5bc72c4a6273f4c563e6229",
-  "note": "Trạng thái scope theo repo",
+  "note": "Scope status per repository",
   "sources": [
    "data/benchmark/workspace/profiles/profile_audit.jsonl"
   ]
@@ -474,7 +474,7 @@
   "rows": 35140,
   "bytes": 9202768,
   "sha256": "f4c3d146ce1a992acc2cabe09f014edf4745e69a5164a988c10a4c3ca50b20b6",
-  "note": "Package trong từng môi trường",
+  "note": "Packages of each environment",
   "sources": [
    "data/benchmark/workspace/profiles/runtime_profiles.jsonl"
   ]
@@ -484,7 +484,7 @@
   "rows": 43466,
   "bytes": 3832534,
   "sha256": "1139ca82f510127a1e70cf31c4e61d44ca8be9c47f831fc44fc5752442738463",
-  "note": "Điểm vào theo repo",
+  "note": "Entry points per repository",
   "sources": [
    "data/benchmark/workspace/profiles/runtime_profiles.jsonl"
   ]
@@ -494,7 +494,7 @@
   "rows": 376,
   "bytes": 93828,
   "sha256": "891dad0007a1ad5821980d8366665444488d1ba9b8c92ea6feca976e4c231582",
-  "note": "Bốn công cụ SCA theo repo (v15)",
+  "note": "Four SCA tools per repository (376 repositories)",
   "sources": [
    "data/sca/scans/four/projects.csv"
   ]
@@ -504,7 +504,7 @@
   "rows": null,
   "bytes": 12118,
   "sha256": "299ef282391a374c17d4aa4a22cab2d80bb5521c1176bdd83a36c9753392bb31",
-  "note": "Tổng hợp bốn công cụ (v15)",
+  "note": "Four SCA tools, summary",
   "sources": [
    "data/sca/scans/four/summary.json"
   ]
@@ -514,7 +514,7 @@
   "rows": 376,
   "bytes": 28113,
   "sha256": "37d8d212a31dad81a24760af37c9493f1e694eeab8a30267facca400630253b0",
-  "note": "Độ phủ trên cùng đầu vào (v15)",
+  "note": "Coverage on the same inputs (376 repositories)",
   "sources": [
    "data/sca/scans/coverage/projects.csv"
   ]
@@ -524,7 +524,7 @@
   "rows": null,
   "bytes": 1070,
   "sha256": "c5e340f440e97668bea7d967f7cba50f46d69822a98090016a5ada6d1568d6b3",
-  "note": "Tổng hợp độ phủ (v15)",
+  "note": "Coverage, summary",
   "sources": [
    "data/sca/scans/coverage/summary.json"
   ]
@@ -534,7 +534,7 @@
   "rows": null,
   "bytes": 3582,
   "sha256": "c547820e73ea581979a5b9a242ca122cb6f69b349cdbb2c1fd03c46d76ad842a",
-  "note": "Công cụ SCA khớp được query nào (v15)",
+  "note": "Which SCA tool matches each query",
   "sources": [
    "data/sca/scans/cve_to_vf/summary.json"
   ]
@@ -544,7 +544,7 @@
   "rows": null,
   "bytes": 153,
   "sha256": "c7b7b8d395e568b6a79ba4fdf77ccb1917769ae433bd6bf3a22c688cf86d8f83",
-  "note": "Giới hạn của lần chạy thử (v14)",
+  "note": "Limits of the calibration trial",
   "sources": [
    "data/benchmark/calibration/limits.json"
   ]
@@ -554,7 +554,7 @@
   "rows": 484,
   "bytes": 82570,
   "sha256": "f6c7bc90589103cc2eca92ba0a4f6ea7a335eb2a30632432d64db861e47aa350",
-  "note": "Phép đo thử trên repo phát triển (v14)",
+  "note": "Trial measurements on the development repositories",
   "sources": [
    "data/benchmark/calibration/trials.jsonl"
   ]
@@ -564,7 +564,7 @@
   "rows": 848,
   "bytes": 657510,
   "sha256": "2b75e93dc2315fd8b396557a838c48faa29a64a1af98c56ea82d9d6eff5e4c9c",
-  "note": "Hàm lỗi theo CVE và phiên bản đã cài",
+  "note": "Vulnerable functions per CVE and installed release",
   "sources": [
    "data/benchmark/vf_labels"
   ]
@@ -574,7 +574,7 @@
   "rows": 838,
   "bytes": 320000,
   "sha256": "cd8711a6bd1d5547dc2947f42fb111d550506ae8d6877d49ec8b1db38207c934",
-  "note": "Hàm lỗi đã dùng để tạo query",
+  "note": "Vulnerable functions used to build the queries",
   "sources": [
    "data/benchmark/vf_labels/provisional/vf-bindings.jsonl"
   ]
@@ -584,7 +584,7 @@
   "rows": 1301,
   "bytes": 1603668,
   "sha256": "06fb882551fd09f2783569707219458043cb378b8a3c620b676ed6799ab47594",
-  "note": "Mọi query và trạng thái (cột entry_points là số lượng)",
+  "note": "Every query and its status (entry_points is a count)",
   "sources": [
    "data/benchmark/path_labels/queries-frozen/queries.jsonl"
   ]
@@ -594,7 +594,7 @@
   "rows": 97,
   "bytes": 16492,
   "sha256": "c6412c868d4032fa863f3fd44c4c4c718ad7e93a88e7026761de859d9e5cf368",
-  "note": "Mẫu 97 query",
+  "note": "Pilot sample of 97 queries",
   "sources": [
    "data/benchmark/path_labels/queries-frozen/sample.jsonl"
   ]
@@ -604,7 +604,7 @@
   "rows": 1272,
   "bytes": 1973305,
   "sha256": "b802b3a3d6bd62cbd203e957aedbe62e234289c1e0bcbfe00dcdd2c6351b8910",
-  "note": "Nhãn đường gọi của từng query",
+  "note": "Path label of every query",
   "sources": [
    "data/benchmark/path_labels"
   ]
@@ -614,7 +614,7 @@
   "rows": 1272,
   "bytes": 4075628,
   "sha256": "2a9d5d99fdd3eadb45d698a2e6b773e0849d2f38d8d04c8f7bf78135e45ccbe1",
-  "note": "Quyết định đầy đủ: đường đi, từng cạnh, frontier, lý do",
+  "note": "Full decisions: path, every edge, frontier, reason",
   "sources": [
    "data/benchmark/path_labels/queries"
   ]

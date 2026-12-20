@@ -34,6 +34,39 @@ SET = "set"
 PROMPT_VERSION = "rq3-localization-prompts-v1"
 
 
+def portable_source_path(path: str | Path, cache_root: Path, snapshot_root: Path | None) -> str:
+    """Write a source folder relative to its root: rq3-snapshots/<id> or source_cache/<...>."""
+    if not str(path):
+        return ""
+    resolved = Path(path).resolve()
+    for root, label in ((snapshot_root, "rq3-snapshots"), (cache_root, "source_cache")):
+        if root is None:
+            continue
+        try:
+            return PurePosixPath(label, *resolved.relative_to(Path(root).resolve()).parts).as_posix()
+        except ValueError:
+            continue
+    return str(path)
+
+
+def resolve_source_path(value: str | Path) -> Path:
+    """Find a frozen source folder: rq3-snapshots/... under PYSHARE_SNAPSHOT_ROOT, source_cache/... under data/localization."""
+    from pyshare.core.config import settings
+    from pyshare.paths import LOCALIZATION, REPO
+
+    text = str(value).strip()
+    if not text:
+        return Path("__rq3_missing_source_snapshot__").resolve()
+    if Path(text).is_absolute():
+        return Path(text).resolve()
+    parts = PurePosixPath(text.replace("\\", "/")).parts
+    if parts[0] == "rq3-snapshots":
+        return (Path(settings.pyshare_snapshot_root).expanduser() / Path(*parts[1:])).resolve()
+    if parts[0] == "source_cache":
+        return (LOCALIZATION / Path(*parts)).resolve()
+    return (REPO / Path(*parts)).resolve()
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -150,7 +183,7 @@ def parse_case(row: dict[str, Any]) -> VFEvaluationCase:
         repo_url=str(row.get("repo_url") or ""),
         vulnerable_ref=str(row.get("vulnerable_ref") or ""),
         description=str(row.get("description") or ""),
-        source_path=Path(source_path).resolve() if source_path else Path("__rq3_missing_source_snapshot__").resolve(),
+        source_path=resolve_source_path(source_path),
         cwe_ids=tuple(sorted({str(item).upper() for item in cwe_ids if str(item).strip()})),
         cwe_text=str(row.get("cwe_text") or ""),
         patch_available=patch_available,
@@ -1173,9 +1206,9 @@ def freeze_vf_benchmark(
             and str(prior.get("repo_url") or "") == repo_url
             and str(prior.get("vulnerable_ref") or "") == vulnerable_ref
             and str(prior.get("source_revision_sha") or "") == vulnerable_ref
-            and prior_path and Path(prior_path).is_dir()
+            and prior_path and resolve_source_path(prior_path).is_dir()
         ):
-            source_path = prior_path
+            source_path = str(resolve_source_path(prior_path))
             source_status = "REUSED_VERIFIED_FROZEN_SNAPSHOT"
             source_verified = True
             reused_source_count += 1
@@ -1398,7 +1431,8 @@ def freeze_vf_benchmark(
             "cwe_ids": cwe_ids, "cwe_text": cwe_text,
             "cwe_source": "benchmark" if direct_cwes else resolved.get("source", "none"),
             "cwe_text_source": ";".join(sorted({str(cwe_cache.get(item, {}).get("source") or "local_hint") for item in cwe_ids})),
-            "source_path": source_path, "source_status": source_status,
+            "source_path": portable_source_path(source_path, snapshot_cache or output.parent / "source_cache", snapshot_root),
+            "source_status": source_status,
             "source_content_sha256": source_content_sha256,
             "source_revision_sha": vulnerable_ref if source_kind == "git_commit" else "",
             "source_ref_original": source_ref_original,
@@ -1502,7 +1536,7 @@ def freeze_vf_benchmark(
             reuse_summary.get("benchmark_sha256")
             and reuse_summary.get("benchmark_sha256") == _sha256(benchmark.read_bytes())
         ) if reuse_manifest_from else None,
-        "snapshot_root": str(snapshot_root) if snapshot_root else "",
+        "snapshot_root": "~/" + Path(snapshot_root).name if snapshot_root else "",
         "audit_status_counts": dict(Counter(str(row["status"]) for row in audit_rows)),
         "materialize_sources": materialize_sources, "materialize_patches": materialize_patches,
         "full_batch_ready": source_population_ready and cwe_resolution_complete and cwe_text_resolution_complete and unresolved_patch_count == 0 and bool(frozen),
