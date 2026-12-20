@@ -5,6 +5,7 @@ data/localization/outputs/
 data/store/63fca8065776/graphs/
 data/evaluation/eval/baselines/jarvis/
 data/sca/scans/coverage/manifest.json
+data/sca/scans/coverage/receipt.json
 data/sca/scans/coverage/summary.json
 data/sca/scans/coverage/sbom/
 data/sca/scans/coverage/raw/

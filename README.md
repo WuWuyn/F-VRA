@@ -143,6 +143,11 @@ Retrieval keeps the top 100 functions of BM25 and of the embeddings and fuses th
 robin of the finalists. `.env` is never committed. Steps 3 to 4.3 of the benchmark read `GITHUB_TOKEN`
 from it when they fetch.
 
+The SCA scans ran in containers, once, and are not re-run: Snyk CLI 1.1307.4, Semgrep 1.168.0
+(`semgrep/semgrep:1.168.0`), and OSV-Scanner and pip-audit from images pinned by digest
+(`sha256:fca9be4446310094be881b63f6862879282647f121ad3326e91dd90afbf8ef50` and `sha256:87bd8cd7f31f9a0719eff50d02d688981cebeb0c16a20b2a375c659eb56d0ce8`). The receipt
+`data/sca/scans/coverage/receipt.json` holds the digest of every image and the SHA-256 of each scan report.
+
 ## Data outside git
 
 The folders marked `*` come from the archive of the study, or from a checkout made before the refactor:
