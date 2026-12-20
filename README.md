@@ -345,7 +345,9 @@ workspace and the baseline environments.
   the commit and SHA-256 in the datasets), the benchmark workspace and the baseline environments.
 
 The Zenodo package is the files of git at HEAD, without the history, and the data outside git that level 1
-reads, listed in `tools/zenodo-data.txt` (about 7 GB, most of it the six localization archives):
+reads, listed in `tools/zenodo-data.txt` (about 7 GB, most of it the six localization archives). The copies
+in the package are anonymized: the temporary folder of the study machine in the skipped files of some call
+graphs and the scanner account in the Snyk and Semgrep reports are replaced; no script reads those fields.
 
 ```powershell
 python tools/zenodo.py --out <folder>   # writes fvra.zip and fvra.zip.sha256
