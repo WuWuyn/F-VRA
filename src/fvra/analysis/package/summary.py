@@ -182,15 +182,6 @@ def _is_noise_leaf(value: Any) -> bool:
     )
 
 
-def is_verdict_noise_symbol(value: Any) -> bool:
-    """Return True for builtin/container/exception-like symbols.
-
-    Reachability verdict code uses this public wrapper to keep summary warning
-    filtering and unresolved-frontier filtering aligned.
-    """
-    return _is_noise_leaf(value)
-
-
 def _literal_arg(call_expr: str, index: int) -> str | None:
     try:
         expr = ast.parse(call_expr, mode="eval").body

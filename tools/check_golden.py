@@ -11,8 +11,9 @@
   python tools/check_golden.py all            every check above except hash --write
 
 Every check exits with status 1 when something differs. rerun writes the outputs in place, as the
-scripts always do, and compares them with the git index: run it in a clean checkout, such as the refactor
-worktree, and use git checkout to drop what it changed. t1 and facts write only to a temporary folder.
+scripts always do, and compares every output file with its bytes before the run. t1 and facts write only
+to a temporary folder. In the Zenodo package only hash (for the trees it carries), rerun and sca apply:
+the other checks need the workspace and the baseline environments.
 """
 
 from __future__ import annotations
@@ -153,19 +154,20 @@ def check_hash(write: bool, root: Path = REPO) -> bool:
     return same
 
 
-def unstaged(outputs: list[str]) -> str:
-    """Lines of git status for outputs that differ from the index: staged changes count as the reference."""
-    status = subprocess.run(["git", "status", "--porcelain", "--", *outputs], cwd=REPO,
-                            capture_output=True, text=True, check=True).stdout
-    return "\n".join(line for line in status.splitlines() if line[1] != " ")
+def snapshot(outputs: list[str]) -> dict[str, str]:
+    """SHA-256 of every file below the outputs."""
+    found = {}
+    for name in outputs:
+        root = REPO / name
+        for path in [root] if root.is_file() else sorted(root.rglob("*")) if root.is_dir() else []:
+            if path.is_file():
+                found[path.relative_to(REPO).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return found
 
 
 def check_rerun() -> bool:
     outputs = [path for _folder, _command, paths in RERUN for path in paths]
-    dirty = unstaged(outputs)
-    if dirty.strip():
-        raise SystemExit(f"The outputs differ from git before the run; commit or restore them first:\n{dirty}")
-    ok = True
+    before, ok = snapshot(outputs), True
     for folder, command, _paths in RERUN:
         print(f"run      {' '.join(Path(part).name if part.endswith('.py') else part for part in command)}", flush=True)
         command = [str(REPO / part) if part.endswith(".py") and folder == REPO else part for part in command]
@@ -174,10 +176,11 @@ def check_rerun() -> bool:
         if done.returncode:
             ok = False
             print(f"FAILED   exit {done.returncode}\n{done.stdout[-2000:]}{done.stderr[-4000:]}")
-    # Scores written by an earlier run sit in the folder too; only tracked files count.
-    for line in unstaged(outputs).splitlines():
-        ok = False
-        print(f"CHANGED  {line}")
+    after = snapshot(outputs)
+    for name in sorted(before.keys() | after.keys()):
+        if before.get(name) != after.get(name):
+            ok = False
+            print(f"{'CHANGED' if name in before and name in after else 'NEW' if name in after else 'GONE':8} {name}")
     if ok:
         print("same     every re-run output")
     return ok

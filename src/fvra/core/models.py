@@ -279,14 +279,3 @@ class PackageSummaryArtifact(VersionedContractModel):
     provenance: dict[str, Any] = Field(default_factory=dict)
 
 
-@dataclass
-class ScanResult:
-    cve_id: str
-    project: Path
-    verdict: Verdict = Verdict.UNKNOWN
-    vf: str = ""
-    entry_points: list[str] = field(default_factory=list)
-    hit_set: list[str] = field(default_factory=list)
-    call_chain: list[str] = field(default_factory=list)
-    query_time_ms: float = 0.0
-    llm_invoked: bool = False

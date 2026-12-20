@@ -36,7 +36,7 @@ runtime field `pyshare_sha256`. Its note on `entrypoints.packages` names the mod
 4. [Reproducing the study](#reproducing-the-study): level 1 (tables and figures), level 2 (analyses), level 3 (benchmark)
 5. [Counts and statistics](#counts-and-statistics)
 6. [Checking the outputs](#checking-the-outputs)
-7. [Licences and the review package](#licences-and-the-review-package)
+7. [Licences and the Zenodo package](#licences-and-the-zenodo-package)
 
 ## Layout
 
@@ -57,7 +57,7 @@ src/fvra/             the library
   paths.py            every data folder below, in one place
 report/               pipeline D: the scripts behind every table and figure, with results/, data/, figures/
 tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py,
-                      fetch_jarvis.py
+                      fetch_jarvis.py, zenodo.py and zenodo-data.txt (the Zenodo package)
 vendor/               PyFlow as run in the study; JARVIS is downloaded into it by tools/fetch_jarvis.py
 data/
   seeds/              the CVE-to-vulnerable-function seed of step 1
@@ -155,8 +155,8 @@ python tools/link_data.py --source <old checkout> --unlink # remove the links
 
 Links are for reading: a command that writes below one writes into the old checkout. Remove them with
 `--unlink` before `git clean -x`, `git worktree remove` or deleting the checkout. `--move` moves the folders
-instead of linking them. Level 1 needs none of these folders except the store, for `misses.py`,
-`targets.py` and `reuse_scale.py`, and the localization archives, for `localization.py`.
+instead of linking them. Level 1 needs only the part of them listed in `tools/zenodo-data.txt`, which the
+Zenodo package carries (see the last section).
 
 ## Reproducing the study
 
@@ -164,7 +164,7 @@ Each level starts from the frozen outputs of the level below it, so a reader can
 
 | Level | What it redoes | Needs | Time |
 |---|---|---|---|
-| 1. Tables and figures | every number, table and figure from the frozen answers | git, the store, the localization archives | minutes |
+| 1. Tables and figures | every number, table and figure from the frozen answers | the Zenodo package | about 30 minutes |
 | 2. Analyses | the call graphs, the answers of F-VRA and the baselines, the localization rankings | the frozen inputs and the data outside git | hours to days |
 | 3. Benchmark | the CVEs, applications, environments and queries | network, a GitHub token, about 70 GB | days |
 
@@ -317,7 +317,7 @@ answers correctly, without correction for multiple comparisons.
 
 ```powershell
 python tools/check_golden.py hash       # SHA-256 of 19 trees against tools/golden-sha256.txt
-python tools/check_golden.py rerun      # level 1 again, compared with git
+python tools/check_golden.py rerun      # level 1 again, each output compared with its bytes before the run
 python tools/check_golden.py sca        # B11 again, into a temporary folder
 python tools/check_golden.py t1         # 20 applications linked again with T1
 python tools/check_golden.py facts      # facts of 30 sources extracted again
@@ -327,19 +327,24 @@ python tools/check_golden.py baselines  # PyCG, PyFlow and JARVIS again on 5 app
 python tools/check_golden.py all
 ```
 
-Trees outside git are reported as absent when they are missing. `rerun` needs a checkout whose outputs
-match git, and fails when a script changes a tracked file.
+Trees outside git are reported as absent when they are missing. `rerun` fails when a script changes,
+adds or removes an output file. In the Zenodo package `rerun` and `sca` apply; the other checks need the
+workspace and the baseline environments.
 
-## Licences and the review package
+## Licences and the Zenodo package
 
 - Code: MIT (`LICENSE`). Data in `data/dataset`: CC BY 4.0, as stated in each dataset README.
 - PyFlow (`vendor/pyflow`): Apache-2.0, with the three changed files listed in `vendor/pyflow/SOURCES.json`.
   PyCG is installed from PyPI (Apache-2.0). JARVIS has no licence and is downloaded, not redistributed.
 - Not distributed: `.env`, the sources of the 358 applications and the PyPI packages (fetch them again from
-  the commit and SHA-256 in the datasets), and the folders marked `*` above, which go to the data archive.
+  the commit and SHA-256 in the datasets), the benchmark workspace and the baseline environments.
 
-A copy for anonymous review leaves out the git history:
+The Zenodo package is the files of git at HEAD, without the history, and the data outside git that level 1
+reads, listed in `tools/zenodo-data.txt` (about 7 GB, most of it the six localization archives):
 
 ```powershell
-git archive --format=zip -o fvra-review.zip HEAD
+python tools/zenodo.py --out <folder>   # writes fvra.zip and fvra.zip.sha256
 ```
+
+Unpacked, it reproduces every table and figure: `uv sync --frozen`, then
+`python tools/check_golden.py rerun`.

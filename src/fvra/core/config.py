@@ -11,16 +11,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    anthropic_api_key: str = ""
-    neo4j_uri:         str = "bolt://localhost:7687"
-    neo4j_user:        str = "neo4j"
-    neo4j_password:    str = ""
-
-    index_dir:     Path = Path.home() / ".fvra" / "index"
-    cve_cache_dir: Path = Path.home() / ".fvra" / "cve"
     repo_cache_dir: Path = Path.home() / ".fvra" / "repos"
-    client_cache_dir: Path = Path.home() / ".fvra" / "client"
-    server_store_dir: Path = Path.home() / ".fvra" / "server"
     fvra_snapshot_root: Path = Field(
         default_factory=lambda: Path.home() / "rq3-snapshots",
         validation_alias="FVRA_SNAPSHOT_ROOT",
@@ -31,19 +22,13 @@ class Settings(BaseSettings):
     llm_batch_size: int = 10
     embedding_batch_size: int = 16
     embedding_max_workers: int = Field(default=1, ge=1, le=8)
-    github_token: str = ""
-    nvd_api_key: str = ""
     local_llm_api_key: str = ""
     local_llm_base_url: str = ""
     local_llm_model: str = ""
     llm_provider: str = "auto"
-    llm_fallback_provider: str = ""
     local_embedding_api_key: str = ""
     local_embedding_base_url: str = ""
     local_embedding_model: str = ""
-    callgraph_llm_model: str = ""
-    callgraph_llm_threshold: float = 0.75
-    callgraph_llm_limit: int = 0
 
     @property
     def llm_api_key(self) -> str:
@@ -79,11 +64,5 @@ class Settings(BaseSettings):
             return self.local_embedding_model
         return ""
 
-    @property
-    def callgraph_model(self) -> str:
-        override = os.getenv("CALLGRAPH_LLM_MODEL_OVERRIDE")
-        if override:
-            return override
-        return self.callgraph_llm_model or self.llm_model
 
 settings = Settings()
