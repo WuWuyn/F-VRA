@@ -30,7 +30,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "evaluation")]
-from pyshare import paths  # noqa: E402
+from fvra import paths  # noqa: E402
 
 EVAL = paths.EVAL
 REPORT = paths.REPORT
@@ -42,8 +42,8 @@ DIGESTS = REPO / "tools/golden-sha256.txt"
 # Trees whose bytes no refactor may change. Some are outside git: a checkout without them reports them
 # as absent, and hash --write leaves their earlier digest in place.
 GOLDEN = (
-    "data/dataset/pyshare-reachability-v16",
-    "data/dataset/pyshare-cve-vf",
+    "data/dataset/fvra-reachability-v16",
+    "data/dataset/fvra-cve-vf",
     "data/benchmark/steps",
     "data/evaluation/inputs",
     "data/evaluation/eval/slice-2",
@@ -299,8 +299,8 @@ def check_facts(count: int) -> bool:
     import warnings
 
     import build_store as build
-    from pyshare.evaluation.reachability_run import _archive_sources
-    from pyshare.fvra.facts import FACTS_FORMAT, facts_of
+    from fvra.evaluation.reachability_run import _archive_sources
+    from fvra.linker.facts import FACTS_FORMAT, facts_of
 
     if FACTS_FORMAT != FACTS:
         print(f"CHANGED  FACTS_FORMAT is {FACTS_FORMAT}, the results use {FACTS}")

@@ -1,4 +1,4 @@
-"""Step 8: evaluate a frozen workload from source, with optional PyShare summary reuse."""
+"""Step 8: evaluate a frozen workload from source, with optional F-VRA summary reuse."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-from pyshare.evaluation.reachability_run import BACKENDS, _archive_sources, _stage
+from fvra.evaluation.reachability_run import BACKENDS, _archive_sources, _stage
 
 from .common import Workspace, digest, parser, print_result, read_json
 from .execution import call_worker, runtime
@@ -128,7 +128,7 @@ def evaluate(
     ):
         raise ValueError("invalid evaluation name, workload, tool or repeat count")
     if policy != "fresh" and set(backends) != {"pyshare"}:
-        raise ValueError("summary reuse policies apply to the PyShare backend")
+        raise ValueError("summary reuse policies apply to the F-VRA backend")
     if work.path(f"{name}/manifest.json").exists():
         raise FileExistsError("use a new run name for a full timing replay")
     inputs = {
@@ -165,7 +165,7 @@ def evaluate(
         calibration["runtime"]["python"],
     ):
         raise ValueError(
-            "reuse requires the same PyShare and AST runtime used for calibration"
+            "reuse requires the same F-VRA and AST runtime used for calibration"
         )
     used_scopes = list(
         dict.fromkeys(queries[identifier]["scope_id"] for identifier in order)

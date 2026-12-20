@@ -17,9 +17,9 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-DOWN = REPO / "data/dataset/pyshare-reachability-v16"
+DOWN = REPO / "data/dataset/fvra-reachability-v16"
 VF_INPUT = REPO / "data/localization/inputs/vf-input-aa79242b904b7c68"
-VF_SOURCE = REPO / "data/seeds/pyshare_cve_vf_benchmark.jsonl"  # the seed of step 1
+VF_SOURCE = REPO / "data/seeds/fvra_cve_vf_benchmark.jsonl"  # the seed of step 1
 OUT = HERE / "figures/dataset"
 OUT.mkdir(parents=True, exist_ok=True)
 

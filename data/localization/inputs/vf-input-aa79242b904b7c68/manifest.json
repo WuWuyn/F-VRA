@@ -9705,7 +9705,7 @@
     }
   },
   "ground_truth_path": "ground_truth.jsonl",
-  "ground_truth_sha256": "165fc19e3c22fc089f7f78e0b794df6e09f9128e38eaf1ccd1edf70cd1425ea8",
+  "ground_truth_sha256": "f8d1e9d1a308d9e9edf282540f9b21d8323378a2be55589aa3c0da0290a1181d",
   "input_id": "vf-input-aa79242b904b7c68",
   "mode_counts": {
     "D_LEX": 1697,
@@ -9715,11 +9715,11 @@
     "P_DUAL_PRESENT": 1672
   },
   "mode_input_sha256": {
-    "D_LEX": "c19e053a69d4af5a16204a6425d452bc0eef29672be7ca2863c163f53c26b4f8",
-    "D_SEM": "a441e5417822436831534814398d7c933582bfd1f2a23ea16bd0112036a86397",
-    "ORACLE": "5dbf7becbf4df10bb33012ff116c58acbd6a23c69f5d8c31d11162f203484d91",
-    "P_DUAL_HIDDEN": "4d9c6c927aae107e2f70f8feb8d4bc2891e711d920aae2ff3b9d1ad4e6c38c16",
-    "P_DUAL_PRESENT": "fe9acd185a62d1bb06c3b3adbad1b0a183dc01557a664d01fa17debfcc99d3ca"
+    "D_LEX": "3402e5a212bc0a32a518c7994d3c55cbd7d9029409e2225384c8d529e2f51a70",
+    "D_SEM": "b8f1c1b2322fea69894221ae4f3819bd68adf92a012250cc6bb2a2163245ecd5",
+    "ORACLE": "285e88401b31f46a2722071196c4af642c9c9320863d1edc3f372d265b40b81b",
+    "P_DUAL_HIDDEN": "f9c479420798ec40ff193a321bbfb4c5c3ecf4538550a84d71a0eec03bb5399b",
+    "P_DUAL_PRESENT": "a1e2d9eea3e5c4c3db09f295d90e2f981ca0cb9db976fa767582e06366f8f64e"
   },
   "mode_inputs": {
     "D_LEX": "d_lex.jsonl",
@@ -9732,7 +9732,7 @@
   "preparation_workers": 4,
   "preparer_sha256": "3e718239713aa58e0fc1a3aa33366a1c35a945c1f313989d73fa36339d919959",
   "python_runtime": "3.11",
-  "schema_version": "pyshare.vf.prepared-inputs.v1",
-  "source_manifest": "C:\\Users\\lwh4i\\Documents\\repository\\pyshare\\experiments\\vf\\prepared_manifest_v6.jsonl",
-  "source_manifest_sha256": "8d0f3626a087412285c586beae21ed50e362288d6d70dbc1ff9e59dccd8eaeb5"
+  "schema_version": "fvra.vf.prepared-inputs.v1",
+  "source_manifest": "data/localization/prepared_manifest_v6.jsonl",
+  "source_manifest_sha256": "1299ac23ad4cc8c91a5dd5011a5ce8851aa5faf667fd154d2b90248ba5a153ba"
 }

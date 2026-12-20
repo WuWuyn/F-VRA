@@ -4,7 +4,7 @@ Without `--profiles`, each repository of the `downstream` stage that Step 4.3
 installed gets one scope:
 
 1. Entry points. The Python files of the pinned source archive are scanned with
-   `pyshare.analysis.project.entrypoints.EntryPointScanner`; the types kept are
+   `fvra.analysis.project.entrypoints.EntryPointScanner`; the types kept are
    `entrypoints.types` (tests are not entry points). An entry point counts when
    its qualified name is defined in exactly one application file (top-level
    functions, classes and their methods, and functions nested in functions or
@@ -12,7 +12,7 @@ installed gets one scope:
    `entry_points_unresolved`. A repository without any is `NO_ENTRY_POINT`.
    With `entrypoints.packages`, the handlers that the application activates in
    its verified packages are entry points too (`package_roots`, from
-   `pyshare.analysis.project.package_entrypoints`): views of the URLconfs it
+   `fvra.analysis.project.package_entrypoints`): views of the URLconfs it
    includes, and routes and hooks registered by the package classes and
    functions it calls. A package root counts when its qualified name is defined
    in exactly one package file and not in the application.
@@ -54,10 +54,10 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from pyshare.analysis.project.entrypoints import EntryPointScanner
-from pyshare.analysis.project.package_entrypoints import PackageSource, scan_package_entry_points
-from pyshare.evaluation.reachability_dataset import PipInspectReport, PipInstallReport
-from pyshare.evaluation.reachability_run import _archive_sources
+from fvra.analysis.project.entrypoints import EntryPointScanner
+from fvra.analysis.project.package_entrypoints import PackageSource, scan_package_entry_points
+from fvra.evaluation.reachability_dataset import PipInspectReport, PipInstallReport
+from fvra.evaluation.reachability_run import _archive_sources
 
 from .common import (
     EvidenceError,
@@ -575,7 +575,7 @@ def scan_entry_points(
             python = [item for item in members if item.name.endswith(".py")
                       or PurePosixPath(item.name).name in ("pyproject.toml", "setup.cfg")]
             source.extractall(root, members=python, filter="data")
-            scanner_log = logging.getLogger("pyshare.analysis.project.entrypoints")
+            scanner_log = logging.getLogger("fvra.analysis.project.entrypoints")
             level = scanner_log.level
             scanner_log.setLevel(logging.ERROR)  # files that do not parse are skipped, as in source_metrics
             try:
@@ -709,7 +709,7 @@ def _install_scope(work: Workspace, raw: RawCapture, project: dict, install: dic
         scope_status = "SOURCE_PATH_COLLISION"
     profile = {
         "name": f"entrypoints-{work.config['entrypoints']['policy_revision']}",
-        "command": "pyshare.analysis.project.entrypoints.EntryPointScanner"
+        "command": "fvra.analysis.project.entrypoints.EntryPointScanner"
         + (" + package_entrypoints" if entrypoints.get("packages") else ""),
         "entry_points": sorted(set(root_files) | set(package_roots)),
         "application_prefix": prefix,

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from pyshare.paths import SCA_COVERAGE as out  # the scan folder in data/
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from fvra.paths import SCA_COVERAGE as out  # the scan folder in data/
 base = out.parent/"projects"
 four = out.parent/"four"
 capture = out.parent/"reachability-v15"

@@ -473,6 +473,66 @@ wheels = [
 ]
 
 [[package]]
+name = "fvra"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fissix" },
+    { name = "ijson" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "openai" },
+    { name = "packaging" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyyaml" },
+    { name = "requests" },
+    { name = "rich" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "tenacity" },
+    { name = "tqdm" },
+    { name = "typer" },
+]
+
+[package.optional-dependencies]
+experiments = [
+    { name = "matplotlib" },
+    { name = "openpyxl" },
+    { name = "pyarrow" },
+]
+reachability = [
+    { name = "neo4j" },
+    { name = "psutil" },
+    { name = "tqdm" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fissix", specifier = ">=26.10.29" },
+    { name = "ijson", specifier = "==3.4.0" },
+    { name = "matplotlib", marker = "extra == 'experiments'", specifier = ">=3.8" },
+    { name = "neo4j", marker = "extra == 'reachability'", specifier = ">=6,<7" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "openai", specifier = ">=1.40" },
+    { name = "openpyxl", marker = "extra == 'experiments'", specifier = ">=3.1" },
+    { name = "packaging", specifier = ">=24" },
+    { name = "psutil", marker = "extra == 'reachability'", specifier = ">=5.9" },
+    { name = "pyarrow", marker = "extra == 'experiments'", specifier = ">=17" },
+    { name = "pydantic", specifier = ">=2" },
+    { name = "pydantic-settings", specifier = ">=2" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "requests", specifier = ">=2.31" },
+    { name = "rich", specifier = ">=13" },
+    { name = "scipy", specifier = ">=1.11" },
+    { name = "tenacity", specifier = ">=8.2" },
+    { name = "tqdm", specifier = ">=4.66" },
+    { name = "tqdm", marker = "extra == 'reachability'", specifier = ">=4.66" },
+    { name = "typer", extras = ["all"], specifier = ">=0.12" },
+]
+provides-extras = ["experiments", "reachability"]
+
+[[package]]
 name = "h11"
 version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1498,66 +1558,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/e4/11/b213bebff18258436
 wheels = [
     { url = "https://files.pythonhosted.org/packages/38/bb/d215ee7c73b61497b28a5503f9f53523f294fcc936762b7caf90e0c1c2b5/pyparsing-3.3.3-py3-none-any.whl", hash = "sha256:ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4", size = 126420, upload-time = "2026-09-20T20:59:04.025Z" },
 ]
-
-[[package]]
-name = "pyshare"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "fissix" },
-    { name = "ijson" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "openai" },
-    { name = "packaging" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pyyaml" },
-    { name = "requests" },
-    { name = "rich" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "tenacity" },
-    { name = "tqdm" },
-    { name = "typer" },
-]
-
-[package.optional-dependencies]
-experiments = [
-    { name = "matplotlib" },
-    { name = "openpyxl" },
-    { name = "pyarrow" },
-]
-reachability = [
-    { name = "neo4j" },
-    { name = "psutil" },
-    { name = "tqdm" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fissix", specifier = ">=26.10.29" },
-    { name = "ijson", specifier = "==3.4.0" },
-    { name = "matplotlib", marker = "extra == 'experiments'", specifier = ">=3.8" },
-    { name = "neo4j", marker = "extra == 'reachability'", specifier = ">=6,<7" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "openai", specifier = ">=1.40" },
-    { name = "openpyxl", marker = "extra == 'experiments'", specifier = ">=3.1" },
-    { name = "packaging", specifier = ">=24" },
-    { name = "psutil", marker = "extra == 'reachability'", specifier = ">=5.9" },
-    { name = "pyarrow", marker = "extra == 'experiments'", specifier = ">=17" },
-    { name = "pydantic", specifier = ">=2" },
-    { name = "pydantic-settings", specifier = ">=2" },
-    { name = "pyyaml", specifier = ">=6" },
-    { name = "requests", specifier = ">=2.31" },
-    { name = "rich", specifier = ">=13" },
-    { name = "scipy", specifier = ">=1.11" },
-    { name = "tenacity", specifier = ">=8.2" },
-    { name = "tqdm", specifier = ">=4.66" },
-    { name = "tqdm", marker = "extra == 'reachability'", specifier = ">=4.66" },
-    { name = "typer", extras = ["all"], specifier = ">=0.12" },
-]
-provides-extras = ["experiments", "reachability"]
 
 [[package]]
 name = "python-dateutil"

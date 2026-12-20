@@ -15,7 +15,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-DATA = REPO / "data/dataset/pyshare-reachability-v16"
+DATA = REPO / "data/dataset/fvra-reachability-v16"
 RUN = REPO / "data/evaluation"
 FOUND = "REACHABLE"
 

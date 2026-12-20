@@ -14,8 +14,8 @@ import sys
 import time
 
 import build_store as build
-from pyshare import paths
-from pyshare.fvra import link
+from fvra import paths
+from fvra.linker import link
 import run_eval as ev
 
 FOUND = "REACHABLE"

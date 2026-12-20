@@ -3,8 +3,8 @@
   .venv/Scripts/python.exe report/fvra_method.py
 
 Writes figures/framework/fvra-method.png. One drawing unit is 0.1 inch.
-Drawn from the code: src/pyshare/fvra/facts.py (facts-7), src/pyshare/fvra/link.py (T1),
-src/pyshare/evaluation/vf_modes/p_dual_*.py (P_DUAL). Black discs mark the contributions.
+Drawn from the code: src/fvra/linker/facts.py (facts-7), src/fvra/linker/link.py (T1),
+src/fvra/evaluation/vf_modes/p_dual_*.py (P_DUAL). Black discs mark the contributions.
 """
 from pathlib import Path
 

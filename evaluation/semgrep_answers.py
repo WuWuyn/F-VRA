@@ -15,7 +15,7 @@ import sys
 from packaging.utils import canonicalize_name, canonicalize_version
 
 import build_store as build
-from pyshare import paths
+from fvra import paths
 
 OUT = build.DATA["out"]
 SCAN = paths.SCA_FOUR

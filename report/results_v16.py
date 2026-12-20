@@ -3,7 +3,7 @@
   .venv/Scripts/python.exe report/results_v16.py
 
 Sources
-  labels, query features  data/dataset/pyshare-reachability-v16 (queries.csv, labels.jsonl)
+  labels, query features  data/dataset/fvra-reachability-v16 (queries.csv, labels.jsonl)
   F-VRA answers           data/evaluation/eval/slice-2 (main scope: the vulnerable package and its
                           dependents, the scope PyCG and PyFlow also get), eval/final (whole environment),
                           eval/ablation, eval/context (both on the slice)
@@ -30,7 +30,7 @@ sys.path[:0] = [str(REPO / "evaluation"), str(REPO / "src")]
 import build_store as build  # noqa: E402
 import run_eval as ev  # noqa: E402
 
-DATA = REPO / "data/dataset/pyshare-reachability-v16"
+DATA = REPO / "data/dataset/fvra-reachability-v16"
 RUN = REPO / "data/evaluation"
 SCA = REPO / "data/sca/alerts/query_alerts.csv"
 OUT = HERE / "results"

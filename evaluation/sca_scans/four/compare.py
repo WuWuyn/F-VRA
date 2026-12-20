@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 import ijson
 from packaging.utils import canonicalize_name, canonicalize_version
 
-import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from pyshare import paths  # noqa: E702
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src")); from fvra import paths  # noqa: E702
 ROOT = paths.SCA_FOUR  # the scan folder in data/
 PRIOR = paths.SCA / "scans/projects"
 FRAME = paths.WORKSPACE  # steps 1 and 2 of the benchmark

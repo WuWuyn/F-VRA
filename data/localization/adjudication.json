@@ -1,5 +1,5 @@
 {
-  "schema_version": "pyshare.rq3.adjudication.v1",
+  "schema_version": "fvra.rq3.adjudication.v1",
   "policy": "Only APPROVED rows affect preparation. Pending rows remain unresolved and are never guessed.",
   "cases": [
     {

@@ -20,8 +20,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from packaging.utils import canonicalize_name
 
-from pyshare import paths
-from pyshare.evaluation.reachability_dataset import read_label_sheet
+from fvra import paths
+from fvra.evaluation.reachability_dataset import read_label_sheet
 
 WORK, PATHS, VF = paths.WORKSPACE, paths.PATH_LABELS, paths.VF_LABELS
 INPUTS = paths.INPUTS

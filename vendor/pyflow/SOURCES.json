@@ -1782,7 +1782,7 @@
   ],
   "observed_python": "3.11.17",
   "requirements_sha256": "a7c0053c1e51ad0c0e110b0801fa119c4ebc3b7916a9eefc3c0e1ae194146f89",
-  "schema": "pyshare.pyflow_vendor.2",
+  "schema": "fvra.pyflow_vendor.2",
   "selected_engine_path": "engine/src/pyflow",
   "source_lineage": {
     "base_commit": "b454f8d88e10251107beebcb3414fca129727710",

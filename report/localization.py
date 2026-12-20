@@ -3,7 +3,7 @@
   .venv/Scripts/python.exe report/localization.py
 
 The reference labels name a function by its repository path (src.websockets.legacy.auth.check); the runs name it by
-its import path (websockets.legacy.auth.check). The scorer in src/pyshare/evaluation/vf_metrics.py compares the two
+its import path (websockets.legacy.auth.check). The scorer in src/fvra/evaluation/vf_metrics.py compares the two
 strings and so misses every package kept under src/ or a similar folder. Here a prediction is the labelled function
 when the file is the same and the name is the same once the module prefix taken from the path is removed.
 
@@ -51,7 +51,7 @@ def ranks(labels: list[dict], rows: list[dict], match=same) -> list:
 
 def shard(item: tuple[int, str]) -> list[dict]:
     import zipfile
-    from pyshare.localization.sources.patch import parse_patch_text
+    from fvra.localization.sources.patch import parse_patch_text
 
     number, mode = item
     truth = {}

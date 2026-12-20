@@ -4,7 +4,7 @@
   python evaluation/baselines.py pycg --jobs 6
   python evaluation/baselines.py jarvis
 
-PyCG and PyFlow run in envs/baseline-env, JARVIS in envs/jarvis-env; docs/REPRODUCE.md says how to make them.
+PyCG and PyFlow run in envs/baseline-env, JARVIS in envs/jarvis-env; README.md says how to make them.
 
 Both tools get the application and the sliced package set (packages that hold a
 vulnerable function, and their dependents), the same entry points and the same
@@ -24,12 +24,12 @@ from tempfile import TemporaryDirectory
 import time
 
 import build_store as build
-from pyshare import paths
+from fvra import paths
 
 OUT = build.DATA["out"]
 PYTHON = paths.BASELINE_PYTHON
 ITERATIONS = {"pyflow_iterations": 50_000, "pycg_iterations": 256,
-              "jarvis_root": str(build.REPO / "vendor/pythonJaRvis/Jarvis")}  # upstream commit 8871b864, unchanged
+              "jarvis_root": str(build.REPO / "vendor/pythonJaRvis/Jarvis")}  # tools/fetch_jarvis.py: upstream commit 8871b864, unchanged
 
 
 def python_for(backend: str) -> Path:
@@ -40,7 +40,7 @@ def python_for(backend: str) -> Path:
 
 def worker() -> None:
     """In the baseline environment: one graph, every target."""
-    from pyshare.evaluation import reachability_worker
+    from fvra.evaluation import reachability_worker
 
     backend, source, request = sys.argv[2:]
     if backend == "pycg":
@@ -81,8 +81,8 @@ def worker() -> None:
 def one(project: dict, queries: list[dict], backend: str, args) -> dict:
     import psutil
 
-    from benchmark.step08_pyshare_only import resolve_package_shadows
-    from pyshare.evaluation.reachability_run import _stage
+    from benchmark.step08_fvra_only import resolve_package_shadows
+    from fvra.evaluation.reachability_run import _stage
 
     selected, scope = set(project["wheels"]), project["scope"]
     scope = scope | {"wheels": [ref for ref in scope["wheels"] if ref["sha256"] in selected]}

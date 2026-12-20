@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from pyshare import paths
+from fvra import paths
 
 from . import step01_cves, step02_downstream
 from .common import (

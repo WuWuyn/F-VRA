@@ -14,7 +14,7 @@ import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import build_store as build
-from pyshare import paths
+from fvra import paths
 import run_eval as ev
 
 HOME = paths.REPORT
@@ -36,7 +36,7 @@ def main() -> None:
             files[f"projects/{path.name}"] = path
     files |= {f"report/{path.relative_to(HOME).as_posix()}": path for path in sorted(HOME.rglob("*")) if path.is_file()}
     files |= {f"code/{path.relative_to(build.REPO).as_posix()}": path
-              for folder in (build.REPO / "evaluation", build.REPO / "src/pyshare/fvra") for path in sorted(folder.glob("*.py"))}
+              for folder in (build.REPO / "evaluation", build.REPO / "src/fvra/linker") for path in sorted(folder.glob("*.py"))}
     target.parent.mkdir(parents=True, exist_ok=True)
     partial, sums = target.with_suffix(".partial"), []
     with ZipFile(partial, "w", ZIP_DEFLATED) as archive:

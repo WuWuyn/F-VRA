@@ -2,7 +2,7 @@
 
   python evaluation/facts_cost.py --jobs 4
 
-T1 never reads a package graph (src/pyshare/fvra/link.py, resolved=False), so its build cost is
+T1 never reads a package graph (src/fvra/linker/link.py, resolved=False), so its build cost is
 the time to unpack a wheel and write the facts of its import roots, not the time of the wheels
 step, which also builds the graphs that N and S0-S4 use. Every wheel and application of the
 evaluation is timed again from its archive, and the facts it gives are compared
@@ -49,9 +49,9 @@ def measure(task: tuple) -> tuple[str, dict]:
     """Time one wheel or application from its archive and compare its facts with the stored ones."""
     import warnings
 
-    from pyshare.evaluation.reachability_run import Artifact
-    from pyshare.evaluation.reachability_run import _archive_sources, _artifact_bytes
-    from pyshare.fvra.facts import FACTS_FORMAT, facts_of
+    from fvra.evaluation.reachability_run import Artifact
+    from fvra.evaluation.reachability_run import _archive_sources, _artifact_bytes
+    from fvra.linker.facts import FACTS_FORMAT, facts_of
 
     name, kind, source, facts_folder = task
     warnings.simplefilter("ignore")

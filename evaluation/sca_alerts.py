@@ -21,7 +21,7 @@ import sys
 from packaging.utils import canonicalize_name, canonicalize_version
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from pyshare import paths  # noqa: E402
+from fvra import paths  # noqa: E402
 
 SCAN = paths.SCA_COVERAGE
 TOOLS = ("osv", "pip-audit", "semgrep", "snyk")

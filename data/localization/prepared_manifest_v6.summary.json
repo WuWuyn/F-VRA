@@ -9,7 +9,7 @@
   },
   "benchmark_sha256": "c68dd45f092a017debaf05e8807e01b9279410317775606dc7e4ef22d95c0287",
   "cases_path": "experiments\\vf\\prepared_manifest_v6.jsonl",
-  "cases_sha256": "8d0f3626a087412285c586beae21ed50e362288d6d70dbc1ff9e59dccd8eaeb5",
+  "cases_sha256": "1299ac23ad4cc8c91a5dd5011a5ce8851aa5faf667fd154d2b90248ba5a153ba",
   "cwe_lookup_errors": 0,
   "cwe_metadata_cache": "experiments\\vf\\prepared_manifest_v6.cwe_cache.json",
   "cwe_resolution_complete": true,
@@ -36,7 +36,7 @@
   "reused_manifest_sha256": "a661a56f0dc9260e3cba8cdc79bdd1bbc77401607ad5d3bbd05574ef9999be60",
   "reused_patch_cases": 1670,
   "reused_source_cases": 1694,
-  "snapshot_root": "C:\\Users\\lwh4i\\rq3-snapshots",
+  "snapshot_root": "rq3-snapshots",
   "source_identity_complete": true,
   "status": "FROZEN"
 }

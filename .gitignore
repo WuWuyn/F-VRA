@@ -22,19 +22,12 @@ ENV/
 # Local runtimes, downloaded tools, and caches
 .tools/
 
-# Vendored JARVIS source is intentionally tracked under vendor/.
-vendor/pythonJaRvis/**/__pycache__/
-vendor/pythonJaRvis/**/*.py[cod]
+# JARVIS is downloaded by tools/fetch_jarvis.py, not redistributed.
+/vendor/pythonJaRvis/Jarvis/
 
 # Environment variables
 .env
 
-# Pytest & coverage
-.pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-coverage.xml
 .tmp/
 
 # Editors
@@ -49,10 +42,10 @@ coverage.xml
 Thumbs.db
 desktop.ini
 
-# PyShare runtime data
-.pyshare/
+# Runtime data
+.fvra/
 *.npz
-# Experiment data outside git: see tools/link_data.py (LAYOUT) and docs/REPRODUCE.md.
+# Experiment data outside git: see tools/link_data.py (LAYOUT) and README.md.
 /envs/
 /data/benchmark/workspace/
 /data/benchmark/path_labels/

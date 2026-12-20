@@ -24,7 +24,7 @@ OUT = HERE / "figures/discussion"
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "Times New Roman", "mathtext.fontset": "stix", "font.size": 10,
                      "axes.linewidth": .7, "axes.spines.top": False, "axes.spines.right": False})
-QUERIES = {r["query_id"]: r for r in csv.DictReader(open(REPO / "data/dataset/pyshare-reachability-v16/queries.csv",
+QUERIES = {r["query_id"]: r for r in csv.DictReader(open(REPO / "data/dataset/fvra-reachability-v16/queries.csv",
                                                         encoding="utf-8"))}
 ALERTS = {r["query_id"]: r for r in csv.DictReader(open(REPO / "data/sca/alerts/query_alerts.csv",
                                                         encoding="utf-8"))}
