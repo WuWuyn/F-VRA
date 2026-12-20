@@ -3,12 +3,13 @@
   python evaluation/misses.py
 
 Reads the T1 answers of the main run (data/evaluation/eval/slice-2/T1), the frozen labels and the labelled path
-of each query from the path labels (data/benchmark/path_labels/queries/<id>/decision.json). Each application is
-linked again with T1, 400 seconds at most. Writes data/evaluation/misses.json, which report/results_v16.py reads.
+of each query from the released dataset (labels.jsonl). Each application is linked again with T1, 400 seconds
+at most. Writes data/evaluation/misses.json, which report/results_v16.py reads.
 """
 from __future__ import annotations
 
 from collections import Counter
+import json
 from multiprocessing import Pool
 import sys
 import time
@@ -48,10 +49,11 @@ def lost(task: tuple) -> list[dict]:
 def main() -> None:
     cases = ev.cases(build.STORE / build.store_id(), only_slice=True)
     labels = {row["query_id"]: row for row in build.read_json(paths.INPUTS / "labels.json")}
-    for key, row in labels.items():  # the labelled path; the frozen decision stays the truth
-        drafted = build.read_json(paths.PATH_LABELS / "queries" / key[:16] / "decision.json")
-        same = drafted.get("decision") == row["decision"]
-        row["path"], row["edges"] = (drafted.get("path") or [], drafted.get("edges") or []) if same else ([], [])
+    with (paths.DATASET / "labels.jsonl").open(encoding="utf-8") as handle:
+        released = {row["query_id"]: row for row in map(json.loads, handle)}
+    for key, row in labels.items():  # the labelled path of the released dataset
+        row["path"], row["edges"] = (released[key].get("path") or [], released[key].get("edges") or []) \
+            if key in released else ([], [])
     t1 = {key: value["verdict"] for row in ev.load_answers(paths.EVAL / "slice-2/T1").values()
           for key, value in row["answers"].items()}
     tasks = []
