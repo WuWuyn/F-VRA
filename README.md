@@ -45,6 +45,7 @@ benchmark/            pipeline A: build the benchmark (python -m benchmark.<step
   protocol-v16.json   every setting of the capture: cutoff, seed, search and screening rules, analyzer bounds
   protocol/           the library codebook and the entry-point policy
   dataset-card.md     the README shipped with the released dataset
+  cve-vf/             collecting the CVE-to-VF benchmark (phases 1 to 8, see its README)
 scripts/              setup.ps1 (install the environments) and reproduce.ps1 (run the experiments)
 evaluation/           pipeline B (RQ1): build the store, run F-VRA and the baselines, score; fetch_jarvis.py
   sca_scans/          step 4.5: the SCA scans (OSV, pip-audit, Semgrep Supply Chain, Snyk)
@@ -85,6 +86,7 @@ data/
     prepared_manifest_v6.*   the frozen benchmark: sources, patches, CWE text, eligibility
     inputs/vf-input-aa79242b904b7c68/, shard-plans/   the inputs of each mode and the six machine plans
     outputs/          * the six machine archives of the localization run
+  cve-vf-collection/  * the outputs of each phase of benchmark/cve-vf (955 MB)
 envs/                 * baseline-env (PyCG, PyFlow) and jarvis-env (JARVIS)
 ```
 
@@ -178,6 +180,8 @@ in place below the repository root. Level 1 reads the call graphs (`data/store/6
 facts (`data/store/facts-7`), the JARVIS answers, the SCA scans, the six localization archives and three
 files of the workspace (`lockfiles`, `cves`, `cve_sample`, with the GitHub responses they point to).
 Level 2 needs the whole workspace and the baseline environments; level 3 rebuilds the workspace.
+`data/cve-vf-collection` holds what the collection of the CVE-to-VF benchmark wrote, phase by phase;
+no level reads it.
 
 ## Reproducing the study
 
@@ -248,7 +252,7 @@ The SCA scans of step 4.5 ran once, on the 376 repositories of the cohort, with 
 
 #### RQ2: vulnerable functions localized from the advisory (pipeline C)
 
-The input is the CVE-to-VF benchmark, `data/dataset/fvra-cve-vf` (its README gives the fields).
+The input is the CVE-to-VF benchmark as collected, `data/localization/cve_vf_benchmark_raw.jsonl`; `data/dataset/fvra-cve-vf` is the same benchmark with the function decisions applied (its README gives the fields).
 
 ```powershell
 python -m fvra.cli.main eval vf-freeze --materialize-sources --materialize-patches --reuse-manifest-from data/localization/prepared_manifest_v6.jsonl

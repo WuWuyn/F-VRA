@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DOWN = REPO / "data/dataset/fvra-reachability-v16"
 VF_INPUT = REPO / "data/localization/inputs/vf-input-aa79242b904b7c68"
-VF_SOURCE = REPO / "data/seeds/fvra_cve_vf_benchmark.jsonl"  # the seed of step 1
+VF_SOURCE = REPO / "data/dataset/fvra-cve-vf/cve_vf_benchmark.jsonl"
 OUT = HERE / "figures/dataset"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -134,7 +134,7 @@ parts = [
                           ("Independent VFs", mapping["multiple_independent_vfs"]),
                           ("Multi-function behaviour", mapping["multi_function_behavior"])], "groups"),
     ("(b) Ground-truth evidence", [("Patch verified", evidence["patch_verified"]),
-                                   ("Advisory, PoC, maintainer", n_cases - evidence["patch_verified"])], "groups"),
+                                   ("Advisory or PoC", n_cases - evidence["patch_verified"])], "groups"),
     ("(c) VF role", [("Root-cause VF", roles["root_cause_vf"]),
                      ("Vulnerable usage site", roles["vulnerable_usage_site"])], "functions"),
 ]
@@ -283,7 +283,7 @@ add(f"| Vulnerable functions | {n_fn:,} ({roles['root_cause_vf']:,} root cause, 
 add(f"| Entry points | – | {c['entry_points']:,} |")
 add(f"| Installed environment | – | {c['environment_package_rows']:,} package rows, {c['environment_distinct_wheels']:,} distinct artifacts |")
 add(f"| Label | Verified VF set with role, mapping type and evidence | REACHABLE {stats['labels']['REACHABLE']} / UNREACHABLE_IN_SCOPE {stats['labels']['UNREACHABLE_IN_SCOPE']} |")
-add(f"| Label evidence | Fix patch, advisory, PoC or maintainer | Call path (positive) or frontier (negative) |")
+add(f"| Label evidence | Fix patch, advisory or PoC | Call path (positive) or frontier (negative) |")
 add(f"| Excluded | – | {sum(stats['excluded'].values())} queries, with reason codes |")
 add("")
 

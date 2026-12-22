@@ -57,6 +57,7 @@ desktop.ini
 /data/evaluation/logs/
 /data/sca/scans/
 /data/localization/outputs/
+/data/cve-vf-collection/
 /data/localization/results/
 /data/localization/shards/
 /data/localization/source_cache/

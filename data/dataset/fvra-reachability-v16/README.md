@@ -6,6 +6,10 @@ path to a vulnerable function of the release of the package it installs.
 Every path behind a `REACHABLE` label was checked by a program: it starts at an entry point, ends at the
 vulnerable function, and every call is found on the stated line of the code.
 
+The labels were decided by an LLM agent. A human reviewer, who saw the proposed label and its path, checked 199 queries
+from 47 applications taken in alphabetical order: 177 labels were confirmed, 19 were left unsure and 3 were
+disputed. The 22 open cases are all labeled `REACHABLE` and keep that label.
+
 | Label | Meaning | Queries |
 |---|---|---:|
 | `REACHABLE` | At least one call path leads from an entry point to a vulnerable function | 480 |

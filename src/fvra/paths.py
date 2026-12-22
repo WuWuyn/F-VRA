@@ -53,6 +53,7 @@ SCA_FOUR = SCA / "scans/four"                   # Semgrep Supply Chain and Snyk 
 SCA_ALERTS = SCA / "alerts"                     # query_alerts.csv and summary.json
 
 LOCALIZATION = DATA / "localization"
+CVE_VF_RAW = LOCALIZATION / "cve_vf_benchmark_raw.jsonl"           # as collected, before adjudication.json
 LOCALIZATION_INPUTS = LOCALIZATION / "inputs/vf-input-aa79242b904b7c68"
 LOCALIZATION_OUTPUTS = LOCALIZATION / "outputs"                   # *-vf-cross-machine-v1.zip (outside git)
 

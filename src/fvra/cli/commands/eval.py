@@ -22,10 +22,10 @@ from fvra.evaluation.vf_sharding import (
     run_vf_index_shard,
 )
 from fvra.evaluation.vf_localize import audit_vf_benchmark, freeze_vf_benchmark
-from fvra.paths import CVE_VF_DATASET, LOCALIZATION
+from fvra.paths import CVE_VF_RAW, LOCALIZATION
 
 app = typer.Typer(help="Prepare, run and merge the localization runs", no_args_is_help=True)
-DEFAULT_VF_BENCHMARK = CVE_VF_DATASET / "cve_vf_benchmark.jsonl"
+DEFAULT_VF_BENCHMARK = CVE_VF_RAW
 DEFAULT_VF_ADJUDICATION = LOCALIZATION / "adjudication.json"
 DEFAULT_VF_MANIFEST = LOCALIZATION / "prepared_manifest_v6.jsonl"
 DEFAULT_VF_INPUTS = LOCALIZATION / "inputs"
