@@ -315,7 +315,7 @@ def main() -> None:
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
         parser.error(f"{out} is not empty")
-    # absolute but not resolved: data/ holds links (tools/link_data.py), and the index names repository paths
+    # absolute but not resolved: data/ may hold links, and the index names repository paths
     work, labels = Path(os.path.abspath(args.work)), Path(os.path.abspath(args.labels))
     out.mkdir(parents=True, exist_ok=True)
     export = Export(out)

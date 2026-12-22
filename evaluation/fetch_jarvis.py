@@ -4,7 +4,7 @@ JARVIS (https://github.com/pythonJaRvis/pythonJaRvis.github.io) carries no licen
 redistributed here. This script takes Jarvis/tool/Jarvis and Jarvis/tool/pycg from the pinned upstream
 commit, unchanged, and checks every file against vendor/pythonJaRvis/SOURCES.json.
 
-    python tools/fetch_jarvis.py
+    python evaluation/fetch_jarvis.py
 """
 
 from __future__ import annotations

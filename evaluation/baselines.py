@@ -29,7 +29,7 @@ from fvra import paths
 OUT = build.DATA["out"]
 PYTHON = paths.BASELINE_PYTHON
 ITERATIONS = {"pyflow_iterations": 50_000, "pycg_iterations": 256,
-              "jarvis_root": str(build.REPO / "vendor/pythonJaRvis/Jarvis")}  # tools/fetch_jarvis.py: upstream commit 8871b864, unchanged
+              "jarvis_root": str(build.REPO / "vendor/pythonJaRvis/Jarvis")}  # evaluation/fetch_jarvis.py: upstream commit 8871b864, unchanged
 
 
 def python_for(backend: str) -> Path:

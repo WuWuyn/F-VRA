@@ -1,4 +1,4 @@
-# Byte-exact data: hashed in their manifests, index.json or tools/golden-sha256.txt.
+# Byte-exact data: hashed in their manifests and index.json.
 /vendor/pyflow/** -text
 /data/** -text
 /benchmark/protocol-v16.json -text

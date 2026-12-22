@@ -31,12 +31,12 @@ runtime field `pyshare_sha256`. Its note on `entrypoints.packages` names the mod
 ## Contents
 
 1. [Layout](#layout)
-2. [Environments](#environments)
-3. [Data outside git](#data-outside-git)
-4. [Reproducing the study](#reproducing-the-study): level 1 (tables and figures), level 2 (analyses), level 3 (benchmark)
-5. [Counts and statistics](#counts-and-statistics)
-6. [Checking the outputs](#checking-the-outputs)
-7. [Licences and the Zenodo package](#licences-and-the-zenodo-package)
+2. [Quick start](#quick-start)
+3. [Environments](#environments)
+4. [Data outside git](#data-outside-git)
+5. [Reproducing the study](#reproducing-the-study): level 1 (tables and figures), level 2 (analyses), level 3 (benchmark)
+6. [Counts and statistics](#counts-and-statistics)
+7. [Licences](#licences)
 
 ## Layout
 
@@ -45,7 +45,8 @@ benchmark/            pipeline A: build the benchmark (python -m benchmark.<step
   protocol-v16.json   every setting of the capture: cutoff, seed, search and screening rules, analyzer bounds
   protocol/           the library codebook and the entry-point policy
   dataset-card.md     the README shipped with the released dataset
-evaluation/           pipeline B (RQ1): build the store, run F-VRA and the baselines, score
+scripts/              setup.ps1 (install the environments) and reproduce.ps1 (run the experiments)
+evaluation/           pipeline B (RQ1): build the store, run F-VRA and the baselines, score; fetch_jarvis.py
   sca_scans/          step 4.5: the SCA scans (OSV, pip-audit, Semgrep Supply Chain, Snyk)
   envs/               package lists of the two baseline environments
 src/fvra/             the library
@@ -56,9 +57,7 @@ src/fvra/             the library
   cli/                python -m fvra.cli.main eval vf-* (pipeline C, RQ2), vf-freeze included
   paths.py            every data folder below, in one place
 report/               pipeline D: the scripts behind every table and figure, with results/, data/, figures/
-tools/                check_golden.py and golden-sha256.txt (did a change move any output?), link_data.py,
-                      fetch_jarvis.py, zenodo.py and zenodo-data.txt (the Zenodo package)
-vendor/               PyFlow as run in the study; JARVIS is downloaded into it by tools/fetch_jarvis.py
+vendor/               PyFlow as run in the study; JARVIS is downloaded into it by evaluation/fetch_jarvis.py
 data/
   seeds/              the CVE-to-vulnerable-function seed of step 1
   benchmark/
@@ -92,6 +91,30 @@ envs/                 * baseline-env (PyCG, PyFlow) and jarvis-env (JARVIS)
 Folders marked `*` are not in git: they are too large or hold third-party code (cloned applications,
 wheels). See [Data outside git](#data-outside-git).
 
+## Quick start
+
+On Windows 11 with [uv](https://docs.astral.sh/uv/) installed, from the repository root in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # uv, once
+scripts/setup.ps1                     # .venv with Python 3.12, from uv.lock
+scripts/reproduce.ps1 tables          # every table and figure of the report (level 1)
+```
+
+`tables` needs the data outside git (next sections) and rewrites `report/results`, `report/data` and
+`report/figures` in place; `git status` then shows what, if anything, differs from the study. The other
+parts:
+
+```powershell
+scripts/setup.ps1 -Baselines          # PyCG, PyFlow and JARVIS environments in envs/
+scripts/reproduce.ps1 rq1 -Jobs 3     # RQ1 analyses: store, F-VRA configurations, baselines, SCA, scores
+scripts/setup.ps1 -Localization       # Conda environment fvra-vf (Python 3.11) and .env for the model
+conda activate fvra-vf
+scripts/reproduce.ps1 rq2 -Shard 1    # one of the six shards of the RQ2 localization (1 to 6)
+```
+
+Each command below is what these scripts run, step by step.
+
 ## Environments
 
 Run every command from the repository root in PowerShell. Every Python file reads and writes UTF-8.
@@ -116,12 +139,12 @@ uv pip install -p envs/baseline-env -r evaluation/envs/baseline-env.txt
 ```
 
 **JARVIS environment** at `envs/jarvis-env`. JARVIS carries no licence, so it is not in this repository:
-`tools/fetch_jarvis.py` downloads it, unchanged, from upstream commit `8871b864` into
+`evaluation/fetch_jarvis.py` downloads it, unchanged, from upstream commit `8871b864` into
 `vendor/pythonJaRvis/Jarvis` and checks every file against `vendor/pythonJaRvis/SOURCES.json`. It needs
 networkx 3.1:
 
 ```powershell
-python tools/fetch_jarvis.py
+python evaluation/fetch_jarvis.py
 uv venv -p 3.12 envs/jarvis-env
 uv pip install -p envs/jarvis-env -r evaluation/envs/jarvis-env.txt
 ```
@@ -143,20 +166,18 @@ Retrieval keeps the top 100 functions of BM25 and of the embeddings and fuses th
 robin of the finalists. `.env` is never committed. Steps 3 to 4.3 of the benchmark read `GITHUB_TOKEN`
 from it when they fetch.
 
+The SCA scans ran in containers, once, and are not re-run: Snyk CLI 1.1307.4, Semgrep 1.168.0
+(`semgrep/semgrep:1.168.0`), and OSV-Scanner and pip-audit from images pinned by digest
+(`sha256:fca9be4446310094be881b63f6862879282647f121ad3326e91dd90afbf8ef50` and `sha256:87bd8cd7f31f9a0719eff50d02d688981cebeb0c16a20b2a375c659eb56d0ce8`). The receipt
+`data/sca/scans/coverage/receipt.json` holds the digest of every image and the SHA-256 of each scan report.
+
 ## Data outside git
 
-The folders marked `*` come from the archive of the study, or from a checkout made before the refactor:
-
-```powershell
-python tools/link_data.py --source <old checkout>          # link them in (junctions on Windows)
-python tools/link_data.py --source <old checkout> --check  # show where each one points
-python tools/link_data.py --source <old checkout> --unlink # remove the links
-```
-
-Links are for reading: a command that writes below one writes into the old checkout. Remove them with
-`--unlink` before `git clean -x`, `git worktree remove` or deleting the checkout. `--move` moves the folders
-instead of linking them. Level 1 needs only the part of them listed in `tools/zenodo-data.txt`, which the
-Zenodo package carries (see the last section).
+The folders marked `*` in the layout are not in git; they come with the data archive of the study and go
+in place below the repository root. Level 1 reads the call graphs (`data/store/63fca8065776/graphs`), the
+facts (`data/store/facts-7`), the JARVIS answers, the SCA scans, the six localization archives and three
+files of the workspace (`lockfiles`, `cves`, `cve_sample`, with the GitHub responses they point to).
+Level 2 needs the whole workspace and the baseline environments; level 3 rebuilds the workspace.
 
 ## Reproducing the study
 
@@ -164,13 +185,14 @@ Each level starts from the frozen outputs of the level below it, so a reader can
 
 | Level | What it redoes | Needs | Time |
 |---|---|---|---|
-| 1. Tables and figures | every number, table and figure from the frozen answers | the Zenodo package | about 30 minutes |
+| 1. Tables and figures | every number, table and figure from the frozen answers | the data outside git | about 30 minutes |
 | 2. Analyses | the call graphs, the answers of F-VRA and the baselines, the localization rankings | the frozen inputs and the data outside git | hours to days |
 | 3. Benchmark | the CVEs, applications, environments and queries | network, a GitHub token, about 70 GB | days |
 
 ### Level 1: tables and figures (pipeline D)
 
-Run the scripts in this order; each reads the frozen answers and the outputs of the scripts above it.
+`scripts/reproduce.ps1 tables` runs these in order (with B11 to B13 below first); each reads the frozen
+answers and the outputs of the scripts above it.
 
 | # | Command | Writes | RQ |
 |---|---|---|---|
@@ -185,7 +207,6 @@ Run the scripts in this order; each reads the frozen answers and the outputs of 
 | D8 | `python report/localization_errors.py`, `python report/localization_absent.py` | `report/results/localization_errors.json`, `localization_absent.json`: which errors change a verdict, and why a localized function is not installed | 2 |
 | D9 | `python report/reuse_scale.py`, `graph_stats_v16.py`, `graph_scale_v16.py` | `report/data/reuse_scale.json`, `graph_*` | 1 |
 | D10 | `python report/dataset_figures.py`, `results_figures.py`, `discussion_figures.py`, `reuse_scale_figure.py` | `report/figures/{dataset,results,discussion,reuse}`, `report/results/discussion.json` | 1, 2 |
-| D11 | `python report/fvra_method.py`, `fvra_transform.py`, `research_framework_landscape.py` | `report/figures/framework`: the method and the research framework | |
 
 `reuse_scale.py` reads the wheels through `data/evaluation/reuse/wheel_catalog.json.gz`, which keeps for
 each wheel installed during the evaluation its release and the content key of each import root.
@@ -213,13 +234,12 @@ step resumes where it stopped.
 | B11 | `python evaluation/sca_alerts.py --out data/sca/alerts` | `query_alerts.csv`, from the scans in `data/sca/scans/coverage` |
 | B12 | `python evaluation/semgrep_answers.py` | `eval/baselines/semgrep`, from the reports in `data/sca/scans/four` |
 | B13 | `python evaluation/run_eval.py score --tag slice-2` (and `final`, `ablation`, `context`, `baselines`) | `scores.json` of each run |
-| B14 | `python evaluation/snapshot.py slice --skip eval/final` | `data/snapshots/evaluation-slice.zip`, with the SHA-256 of every file |
 
 The store is keyed by the engine: `build_store.py` builds under a hash of
 `src/fvra/{analysis/callgraph, core/models.py, core/config.py}`, and every reader uses the pinned store
 `63fca8065776` (`fvra.paths.ENGINE_PINNED`), so a change of that code builds a new store instead of
-changing the one the results come from. The current code builds under `f13efef326c7`;
-`check_golden.py graphs` shows that it gives the same graphs and facts as `63fca8065776`.
+changing the one the results come from. The current code builds under `f13efef326c7` and
+gives the same graphs and facts as `63fca8065776`.
 `facts_seconds.json` times every wheel of the sliced scope (1,296) and every application (358), which is
 what the cost results read; B5 run again also times the wheels only the whole environment uses.
 
@@ -311,40 +331,10 @@ of one application are not independent (`report/results_v16.py`, seed 7; `report
 two tools on the same queries use the exact two-sided McNemar test on the queries only one of them
 answers correctly, without correction for multiple comparisons.
 
-## Checking the outputs
-
-`tools/check_golden.py` compares the outputs with those of the study:
-
-```powershell
-python tools/check_golden.py hash       # SHA-256 of 19 trees against tools/golden-sha256.txt
-python tools/check_golden.py rerun      # level 1 again, each output compared with its bytes before the run
-python tools/check_golden.py sca        # B11 again, into a temporary folder
-python tools/check_golden.py t1         # 20 applications linked again with T1
-python tools/check_golden.py facts      # facts of 30 sources extracted again
-python tools/check_golden.py graphs     # graphs and facts of 30 wheels built again
-python tools/check_golden.py runs       # every configuration of B6-B9 again on 5 applications each
-python tools/check_golden.py baselines  # PyCG, PyFlow and JARVIS again on 5 applications each
-python tools/check_golden.py all
-```
-
-Trees outside git are reported as absent when they are missing. `rerun` fails when a script changes,
-adds or removes an output file. In the Zenodo package `rerun` and `sca` apply; the other checks need the
-workspace and the baseline environments.
-
-## Licences and the Zenodo package
+## Licences
 
 - Code: MIT (`LICENSE`). Data in `data/dataset`: CC BY 4.0, as stated in each dataset README.
 - PyFlow (`vendor/pyflow`): Apache-2.0, with the three changed files listed in `vendor/pyflow/SOURCES.json`.
   PyCG is installed from PyPI (Apache-2.0). JARVIS has no licence and is downloaded, not redistributed.
 - Not distributed: `.env`, the sources of the 358 applications and the PyPI packages (fetch them again from
   the commit and SHA-256 in the datasets), the benchmark workspace and the baseline environments.
-
-The Zenodo package is the files of git at HEAD, without the history, and the data outside git that level 1
-reads, listed in `tools/zenodo-data.txt` (about 7 GB, most of it the six localization archives):
-
-```powershell
-python tools/zenodo.py --out <folder>   # writes fvra.zip and fvra.zip.sha256
-```
-
-Unpacked, it reproduces every table and figure: `uv sync --frozen`, then
-`python tools/check_golden.py rerun`.
