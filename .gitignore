@@ -22,7 +22,7 @@ ENV/
 # Local runtimes, downloaded tools, and caches
 .tools/
 
-# JARVIS is downloaded by tools/fetch_jarvis.py, not redistributed.
+# JARVIS is downloaded by evaluation/fetch_jarvis.py, not redistributed.
 /vendor/pythonJaRvis/Jarvis/
 
 # Environment variables
@@ -45,7 +45,7 @@ desktop.ini
 # Runtime data
 .fvra/
 *.npz
-# Experiment data outside git: see tools/link_data.py (LAYOUT) and README.md.
+# Experiment data outside git: see README.md (Data outside git).
 /envs/
 /data/benchmark/workspace/
 /data/benchmark/path_labels/
@@ -54,7 +54,6 @@ desktop.ini
 /data/store/*/graphs/
 /data/store/facts-*/
 /data/evaluation/eval/baselines/jarvis/
-/data/evaluation/eval/golden-check/
 /data/evaluation/logs/
 /data/sca/scans/
 /data/localization/outputs/
@@ -68,3 +67,4 @@ desktop.ini
 /data/localization/inputs/**/embedding_cache.sqlite*
 /data/localization/embedding_cache.sqlite*
 /data/snapshots/
+/tools/
