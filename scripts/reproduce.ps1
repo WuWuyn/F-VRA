@@ -45,10 +45,12 @@ switch ($Part) {
             Invoke-Python "report" @($script)
         }
         # Reuse, graph sizes and the figures.
-        foreach ($script in "reuse_scale.py", "graph_stats_v16.py", "graph_scale_v16.py", "dataset_figures.py",
-                            "results_figures.py", "discussion_figures.py", "reuse_scale_figure.py") {
+        foreach ($script in "reuse_scale.py", "graph_stats_v16.py", "graph_scale_v16.py") {
             Invoke-Python "report" @($script)
         }
+        # Every figure of the paper, the dataset tables and the Discussion numbers come from one notebook.
+        Invoke-Python "report" @("-m", "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
+                                 "springer_figures.ipynb")
     }
     "rq1" {
         Invoke-Python "." @("evaluation/build_store.py", "plan")

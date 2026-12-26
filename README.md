@@ -210,7 +210,7 @@ answers and the outputs of the scripts above it.
 | D7 | `python report/targets_stats.py` | `report/data/targets_stats_v16.json`, `targets_moves_v16.json`: verdicts with localized targets | 2 |
 | D8 | `python report/localization_errors.py`, `python report/localization_absent.py` | `report/results/localization_errors.json`, `localization_absent.json`: which errors change a verdict, and why a localized function is not installed | 2 |
 | D9 | `python report/reuse_scale.py`, `graph_stats_v16.py`, `graph_scale_v16.py` | `report/data/reuse_scale.json`, `graph_*` | 1 |
-| D10 | `python report/dataset_figures.py`, `results_figures.py`, `discussion_figures.py`, `reuse_scale_figure.py` | `report/figures/{dataset,results,discussion,reuse}`, `report/results/discussion.json` | 1, 2 |
+| D10 | `report/springer_figures.ipynb`, run as `jupyter nbconvert --to notebook --execute --inplace report/springer_figures.ipynb` | `report/figures/springer`: every data figure of the paper as PDF and 300 dpi TIFF, in greys, sized for the journal; `report/data/dataset_tables.md`, `report/results/discussion.json` | 1, 2 |
 
 `reuse_scale.py` reads the wheels through `data/evaluation/reuse/wheel_catalog.json.gz`, which keeps for
 each wheel installed during the evaluation its release and the content key of each import root.
