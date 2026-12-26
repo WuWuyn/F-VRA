@@ -27,6 +27,8 @@ dependencies = [
 [project.optional-dependencies]
 experiments = [
     "matplotlib>=3.8",
+    "nbconvert>=7",
+    "ipykernel>=6",
 ]
 reachability = [
     "psutil>=5.9",
